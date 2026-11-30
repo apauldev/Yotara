@@ -55,17 +55,17 @@ function emitOutput(name, value) {
 }
 
 /**
- * True when this version's tag is at HEAD or an ancestor of HEAD — i.e. a
- * release was cut but a later publish step may have failed. That state must
- * remain retryable instead of looking like "nothing to release".
+ * True only when this version's tag points exactly at HEAD — i.e. a release
+ * commit was cut but a later publish step may have failed. A tag that is
+ * merely an ancestor of HEAD (e.g. after a chore(deploy) pin) means the
+ * release already finished and must not be republished.
  */
-function headIsAtTaggedRelease() {
+function headIsTaggedRelease() {
   const tag = `v${currentVersion}`;
   try {
     const taggedSha = run(`git rev-list -n 1 "${tag}" 2>/dev/null`);
-    if (!taggedSha) return false;
-    run(`git merge-base --is-ancestor "${taggedSha}" HEAD 2>/dev/null`);
-    return true;
+    const headSha = run('git rev-parse HEAD 2>/dev/null');
+    return !!taggedSha && taggedSha === headSha;
   } catch {
     return false;
   }
@@ -123,7 +123,7 @@ const rawCommitsAll = rawLog
 if (rawCommitsAll.length === 0) {
   console.log('ℹ️  No new commits since last release — nothing to bump.');
   emitOutput('released', 'false');
-  emitOutput('retry', headIsAtTaggedRelease() ? 'true' : 'false');
+  emitOutput('retry', headIsTaggedRelease() ? 'true' : 'false');
   process.exit(0);
 }
 
@@ -140,7 +140,7 @@ const rawCommits = rawCommitsAll.filter((msg) => !ignoredRe.test(subject(msg)));
 if (rawCommits.length === 0) {
   console.log('ℹ️  Only chore(release)/chore(deploy) commits since last tag — nothing to bump.');
   emitOutput('released', 'false');
-  emitOutput('retry', headIsAtTaggedRelease() ? 'true' : 'false');
+  emitOutput('retry', headIsTaggedRelease() ? 'true' : 'false');
   process.exit(0);
 }
 

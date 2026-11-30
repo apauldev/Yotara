@@ -80,9 +80,13 @@ test('release workflow can retry publishing an already-tagged release', () => {
   assert.match(script, /emitOutput\('released', '(?:true|false)'\)/);
   assert.match(
     script,
-    /emitOutput\('retry', (?:'true'|'false'|headIsAtTaggedRelease\(\) \? 'true' : 'false')\)/,
+    /emitOutput\('retry', (?:'true'|'false'|headIsTaggedRelease\(\) \? 'true' : 'false')\)/,
   );
-  assert.match(script, /function headIsAtTaggedRelease/);
+  assert.match(script, /function headIsTaggedRelease/);
+  // Only an exact tag-at-HEAD match is retryable; an ancestral tag is a
+  // finished release and must not trigger a republish.
+  assert.match(script, /taggedSha === headSha/);
+  assert.doesNotMatch(script, /merge-base --is-ancestor/);
 
   const release = read('.github/workflows/release.yml');
   assert.match(release, /retry: \$\{\{ steps\.create_release\.outputs\.retry \}\}/);
