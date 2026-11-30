@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  getAllowedRequestOrigins,
   getAppBaseUrl,
   getCorsOrigins,
   getFrontendBaseUrl,
@@ -99,6 +100,50 @@ test('auth origin helpers merge defaults with configured origins', () => {
       () => getFrontendResetUrl('https://example.com/api/auth/reset-password?callbackURL=x'),
       /missing its token/,
     );
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = value;
+      }
+    }
+  }
+});
+
+test('getAllowedRequestOrigins normalizes origins and tolerates malformed URLs', () => {
+  const previous = {
+    NODE_ENV: process.env['NODE_ENV'],
+    APP_BASE_URL: process.env['APP_BASE_URL'],
+    FRONTEND_BASE_URL: process.env['FRONTEND_BASE_URL'],
+    TRUSTED_ORIGINS: process.env['TRUSTED_ORIGINS'],
+    CORS_ORIGIN: process.env['CORS_ORIGIN'],
+  };
+
+  try {
+    process.env['NODE_ENV'] = 'test';
+    process.env['APP_BASE_URL'] = 'https://api.example.com/base/';
+    process.env['FRONTEND_BASE_URL'] = 'https://app.example.com/some/path/';
+    process.env['TRUSTED_ORIGINS'] = 'https://app.example.com, not a url';
+    process.env['CORS_ORIGIN'] = 'https://admin.example.com:8443/path';
+
+    assert.deepEqual([...getAllowedRequestOrigins()].sort(), [
+      'http://127.0.0.1:4200',
+      'http://localhost:4200',
+      'https://admin.example.com:8443',
+      'https://api.example.com',
+      'https://app.example.com',
+    ]);
+
+    // In production with FRONTEND_BASE_URL unset, getFrontendBaseUrl() derives
+    // from APP_BASE_URL. A malformed value must not throw before the
+    // per-value URL guard runs.
+    process.env['NODE_ENV'] = 'production';
+    delete process.env['FRONTEND_BASE_URL'];
+    process.env['APP_BASE_URL'] = 'not a url';
+    process.env['TRUSTED_ORIGINS'] = 'https://app.example.com';
+    delete process.env['CORS_ORIGIN'];
+    assert.deepEqual([...getAllowedRequestOrigins()], ['https://app.example.com']);
   } finally {
     for (const [key, value] of Object.entries(previous)) {
       if (value === undefined) {

@@ -41,6 +41,12 @@ and `E2E_BASE_URL` override the default local endpoints.
 - Do not add a test that signs out inside the `e2e`, `onboarding`, or `mobile`
   projects. Once the server session is gone, the saved auth state is useless
   for every following spec. Put it in the `logout` project instead.
+- `csrf.spec.ts` serves a malicious page on `localhost:4300` (same-site with
+  the API, but cross-origin) that auto-submits a form to a no-body mutation.
+  Keep 4300 out of `TRUSTED_ORIGINS`/`CORS_ORIGIN`, or the attack would be
+  accepted and the spec would fail. Node-side `APIRequestContext` setup calls
+  must send the trusted `localhost:4200` Origin because the API rejects
+  originless mutations outside test runs.
 - Modals expose two role-based matches for the same label (backdrop and close
   button as well as the save button). Use `{ exact: true }` for modal buttons.
 - Within a spec file, use `test.describe.configure({ mode: 'serial' })` when

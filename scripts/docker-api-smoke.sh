@@ -61,6 +61,7 @@ NODE
 
 compose exec -w /app/apps/api -T "$service" node --input-type=module <<'NODE'
 const baseUrl = 'http://localhost:3000';
+const origin = process.env['APP_BASE_URL'] ?? 'http://localhost:8080';
 
 async function request(path, options = {}) {
   const response = await fetch(`${baseUrl}${path}`, options);
@@ -86,7 +87,7 @@ const signup = await request('/auth/sign-up/email', {
   method: 'POST',
   headers: {
     'content-type': 'application/json',
-    origin: 'http://localhost:3000',
+    origin,
   },
   body: JSON.stringify({
     email,
@@ -109,6 +110,7 @@ const create = await request('/tasks', {
   method: 'POST',
   headers: {
     'content-type': 'application/json',
+    origin,
     cookie,
   },
   body: JSON.stringify({ title: 'Docker architecture smoke task' }),
