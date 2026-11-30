@@ -15,6 +15,7 @@ interface TestAppOptions {
   /** Build with the default strict behavior by temporarily using production env. */
   productionDefaults?: boolean;
   rateLimitMax?: string;
+  corsOrigin?: string;
 }
 
 async function createTestApp(options: TestAppOptions = {}) {
@@ -24,6 +25,7 @@ async function createTestApp(options: TestAppOptions = {}) {
     BETTER_AUTH_SECRET: process.env['BETTER_AUTH_SECRET'],
     APP_BASE_URL: process.env['APP_BASE_URL'],
     TRUSTED_ORIGINS: process.env['TRUSTED_ORIGINS'],
+    CORS_ORIGIN: process.env['CORS_ORIGIN'],
     RATE_LIMIT_MAX: process.env['RATE_LIMIT_MAX'],
   };
 
@@ -32,6 +34,9 @@ async function createTestApp(options: TestAppOptions = {}) {
   process.env['BETTER_AUTH_SECRET'] = 'test-secret-with-enough-entropy-1234567890';
   process.env['APP_BASE_URL'] = 'http://localhost:3000';
   process.env['TRUSTED_ORIGINS'] = TRUSTED_ORIGIN;
+  if (options.corsOrigin !== undefined) {
+    process.env['CORS_ORIGIN'] = options.corsOrigin;
+  }
   if (options.rateLimitMax !== undefined) {
     process.env['RATE_LIMIT_MAX'] = options.rateLimitMax;
   }
@@ -218,6 +223,14 @@ test('cross-site Referer is rejected, and a trusted Referer is accepted as fallb
       payload: { title: 'Referer fallback task', simpleMode: true },
     });
     assert.equal(legitimate.statusCode, 201);
+
+    const refererWithCommas = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie, referer: `${TRUSTED_ORIGIN}/tasks?labels=work,urgent` },
+      payload: { title: 'Referer comma query task', simpleMode: true },
+    });
+    assert.equal(refererWithCommas.statusCode, 201);
   } finally {
     await ctx.cleanup();
   }
@@ -231,7 +244,13 @@ test('malformed, empty and repeated Origin headers are rejected', async () => {
     // app.inject() types headers as strings; duplicate headers arrive at the
     // server as a comma-joined value (HTTP/1.1) or an array (HTTP/2), and the
     // hook rejects both.
-    const origins = ['', 'not a url', 'null', `${TRUSTED_ORIGIN}, ${EVIL_ORIGIN}`];
+    const origins = [
+      '',
+      'not a url',
+      'null',
+      'file:///etc/passwd',
+      `${TRUSTED_ORIGIN}, ${EVIL_ORIGIN}`,
+    ];
     for (const origin of origins) {
       const attack = await ctx.app.inject({
         method: 'POST',
@@ -246,20 +265,49 @@ test('malformed, empty and repeated Origin headers are rejected', async () => {
   }
 });
 
-test('cross-site fetch metadata wins even with a trusted Origin', async () => {
-  const ctx = await createTestApp();
+test('originless cross-site Sec-Fetch-Site is rejected, while allowlisted cross-site Origin succeeds', async () => {
+  const crossSiteFrontend = 'https://app.other-vendor.example';
+  const ctx = await createTestApp({ corsOrigin: crossSiteFrontend });
   try {
     const cookie = await signUpAndGetCookie(`csrf-fetch-site-${randomUUID()}@example.com`);
 
     for (const secFetchSite of ['cross-site', 'CROSS-SITE', 'same-origin, cross-site']) {
-      const attack = await ctx.app.inject({
+      const noOrigin = await ctx.app.inject({
         method: 'POST',
         url: '/tasks',
-        headers: { cookie, origin: TRUSTED_ORIGIN, 'sec-fetch-site': secFetchSite },
+        headers: { cookie, 'sec-fetch-site': secFetchSite },
         payload: { title: 'Metadata attack', simpleMode: true },
       });
-      assert.equal(attack.statusCode, 403, `${secFetchSite} must be rejected`);
+      assert.equal(noOrigin.statusCode, 403, `${secFetchSite} without Origin must be rejected`);
+
+      const refererOnly = await ctx.app.inject({
+        method: 'POST',
+        url: '/tasks',
+        headers: { cookie, referer: `${TRUSTED_ORIGIN}/tasks`, 'sec-fetch-site': secFetchSite },
+        payload: { title: 'Metadata attack with referer', simpleMode: true },
+      });
+      assert.equal(
+        refererOnly.statusCode,
+        403,
+        `${secFetchSite} with Referer only must be rejected`,
+      );
     }
+
+    const untrustedWithSameOriginMeta = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie, origin: EVIL_ORIGIN, 'sec-fetch-site': 'same-origin' },
+      payload: { title: 'Evil origin even with same-origin metadata', simpleMode: true },
+    });
+    assert.equal(untrustedWithSameOriginMeta.statusCode, 403);
+
+    const allowlistedCrossSite = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie, origin: crossSiteFrontend, 'sec-fetch-site': 'cross-site' },
+      payload: { title: 'Allowlisted cross-site task', simpleMode: true },
+    });
+    assert.equal(allowlistedCrossSite.statusCode, 201);
   } finally {
     await ctx.cleanup();
   }

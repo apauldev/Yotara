@@ -144,6 +144,9 @@ test('getAllowedRequestOrigins normalizes origins and tolerates malformed URLs',
     process.env['TRUSTED_ORIGINS'] = 'https://app.example.com';
     delete process.env['CORS_ORIGIN'];
     assert.deepEqual([...getAllowedRequestOrigins()], ['https://app.example.com']);
+
+    process.env['CORS_ORIGIN'] = '*';
+    assert.throws(() => getAllowedRequestOrigins(), /Wildcard origins are not allowed/);
   } finally {
     for (const [key, value] of Object.entries(previous)) {
       if (value === undefined) {

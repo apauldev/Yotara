@@ -108,15 +108,10 @@ export function getAllowedRequestOrigins(): Set<string> {
     try {
       candidates.push(read());
     } catch {
-      // Malformed configuration cannot authorize a request.
+      // Malformed URL config cannot authorize a request.
     }
   }
-  try {
-    candidates.push(...getCorsOrigins());
-  } catch {
-    // Wildcards are rejected at boot; any other parse failure contributes no
-    // allowed origins, which is the safe direction.
-  }
+  candidates.push(...getCorsOrigins());
 
   const allowed = new Set<string>();
   for (const value of candidates) {

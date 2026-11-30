@@ -21,12 +21,17 @@ export interface OriginCheckOptions {
 }
 
 /** `null` means the header was absent; an empty string is a hostile value. */
-function headerValues(value: string | string[] | undefined): string[] | null {
+function headerValues(
+  value: string | string[] | undefined,
+  { splitCommas = true }: { splitCommas?: boolean } = {},
+): string[] | null {
   if (value === undefined) return null;
   const values = Array.isArray(value) ? value : [value];
-  // HTTP/1.1 joins duplicate headers with ", "; HTTP/2 and app.inject can
-  // deliver an array. Inspect every value instead of only the first.
-  return values.flatMap((item) => item.split(',')).map((item) => item.trim());
+  // HTTP/1.1 joins duplicate Origin/Sec-Fetch-Site headers with ", "; HTTP/2
+  // and injected requests can pass arrays. Referer URLs can legitimately hold
+  // commas in query strings, so callers pass splitCommas: false for Referer.
+  const entries = splitCommas ? values.flatMap((item) => item.split(',')) : values;
+  return entries.map((item) => item.trim());
 }
 
 function toOrigin(value: string): string | undefined {
@@ -46,7 +51,7 @@ function toOrigin(value: string): string | undefined {
 function isAllowed(values: string[], allowed: Set<string>): boolean {
   if (values.length !== 1) return false;
   const candidate = values[0];
-  if (candidate === undefined) return false;
+  if (!candidate) return false;
   const origin = toOrigin(candidate);
   return origin !== undefined && allowed.has(origin);
 }
@@ -62,23 +67,31 @@ export function applyOriginCheck(app: FastifyInstance, options: OriginCheckOptio
   app.addHook('onRequest', async (request, reply) => {
     if (!MUTATING_METHODS.has(request.method)) return;
 
-    // Browsers set Sec-Fetch-Site themselves; a malicious page cannot forge it.
-    // Check every value case-insensitively so a joined or duplicated value
-    // cannot hide the cross-site signal.
+    const origin = headerValues(request.headers.origin);
+
+    // Check explicit Origin first so an allowlisted cross-site frontend
+    // (TRUSTED_ORIGINS / CORS_ORIGIN / FRONTEND_BASE_URL) works even when
+    // the browser sets Sec-Fetch-Site: cross-site. Browsers never allow
+    // scripts or forms to spoof Origin, and opaque/tainted Origins ("null")
+    // or multiple values are rejected here.
+    if (origin !== null) {
+      if (!isAllowed(origin, allowed)) return deny(reply);
+      return;
+    }
+
+    // Without Origin, browser Fetch Metadata catches cross-site form posts
+    // even if Referer is suppressed or carries a fallback URL.
     const fetchSite = headerValues(request.headers['sec-fetch-site']);
     if (fetchSite?.some((value) => value.toLowerCase() === 'cross-site')) {
       return deny(reply);
     }
 
-    const origin = headerValues(request.headers.origin);
-    const referer = headerValues(request.headers.referer);
+    const referer = headerValues(request.headers.referer, { splitCommas: false });
 
     // A header that is present but unusable (empty, malformed, multiple
     // values) is treated as hostile. Only a complete absence of browser
     // origin context gets the non-browser/test exemption below.
-    if (origin !== null) {
-      if (!isAllowed(origin, allowed)) return deny(reply);
-    } else if (referer !== null) {
+    if (referer !== null) {
       if (!isAllowed(referer, allowed)) return deny(reply);
     } else if (requireOrigin) {
       return deny(reply);
