@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.94.14](https://github.com/apauldev/Yotara/compare/v0.94.13...v0.94.14) (2026-11-30)
+
+
+### Bug Fixes
+
+* **api:** cleanup timestamp units and unspoofable rate-limit keys ([bd71297](https://github.com/apauldev/Yotara/commit/bd71297d31af1cb9d625c3f812975ba9e524baf3))
+* **api:** close Better Auth password-setup and IP spoofing gaps ([943e8cc](https://github.com/apauldev/Yotara/commit/943e8cc462c5e05311f64fd10d43e2b813bd8679))
+* **api:** guard scalar JSON bodies in auth bridge ([a6e7a20](https://github.com/apauldev/Yotara/commit/a6e7a207111c43f03c7799a1887856d15f63ec92))
+
 ## [0.94.13](https://github.com/apauldev/Yotara/compare/v0.94.12...v0.94.13) (2026-11-30)
 
 
