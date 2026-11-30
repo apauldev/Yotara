@@ -14,38 +14,54 @@ test('unverified account cleanup', async () => {
   delete process.env['REQUIRE_EMAIL_VERIFICATION'];
 
   try {
-    const { sqlite } = await import('../db/client.js');
+    const { db, sqlite } = await import('../db/client.js');
+    const { users } = await import('../db/schema.js');
 
-    // Create users directly: one verified, one legacy unverified, one email-first pending, one email-first new.
+    // Seed users through Drizzle so createdAt is written in the same Unix
+    // SECONDS format production uses. Raw millisecond inserts hid SEC-1.
     const now = Date.now();
-    const insert = sqlite.prepare(
-      `INSERT INTO user (id, name, email, emailVerified, passwordSetupRequired, createdAt, updatedAt)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    );
+    const insertUser = (values: {
+      id: string;
+      name: string;
+      email: string;
+      emailVerified: boolean;
+      passwordSetupRequired: boolean;
+      createdAt: number;
+    }) =>
+      db.insert(users).values({
+        ...values,
+        createdAt: new Date(values.createdAt),
+        updatedAt: new Date(now),
+      });
 
-    insert.run(
-      `verified-${randomUUID()}`,
-      'Verified',
-      `v-${randomUUID()}@test.com`,
-      1,
-      0,
-      now - 48 * 3600_000,
-      now,
-    );
+    await insertUser({
+      id: `verified-${randomUUID()}`,
+      name: 'Verified',
+      email: `v-${randomUUID()}@test.com`,
+      emailVerified: true,
+      passwordSetupRequired: false,
+      createdAt: now - 48 * 3600_000,
+    });
     // Legacy unverified user: passwordSetupRequired = 0 → must survive cleanup.
-    insert.run(
-      `legacy-unverified-${randomUUID()}`,
-      'Legacy Unverified',
-      `l-${randomUUID()}@test.com`,
-      0,
-      0,
-      now - 48 * 3600_000,
-      now,
-    );
+    await insertUser({
+      id: `legacy-unverified-${randomUUID()}`,
+      name: 'Legacy Unverified',
+      email: `l-${randomUUID()}@test.com`,
+      emailVerified: false,
+      passwordSetupRequired: false,
+      createdAt: now - 48 * 3600_000,
+    });
     // Email-first pending: passwordSetupRequired = 1, old → must be deleted.
     const staleId = `stale-${randomUUID()}`;
     const staleEmail = `stale-${randomUUID()}@test.com`;
-    insert.run(staleId, 'Stale', staleEmail, 0, 1, now - 48 * 3600_000, now);
+    await insertUser({
+      id: staleId,
+      name: 'Stale',
+      email: staleEmail,
+      emailVerified: false,
+      passwordSetupRequired: true,
+      createdAt: now - 48 * 3600_000,
+    });
     // Orphan-prone related rows (NO ACTION FKs).
     sqlite
       .prepare(
@@ -72,15 +88,14 @@ test('unverified account cleanup', async () => {
         new Date(now).toISOString(),
       );
     // New email-first pending: passwordSetupRequired = 1, recent → must survive.
-    insert.run(
-      `new-pending-${randomUUID()}`,
-      'New Pending',
-      `n-${randomUUID()}@test.com`,
-      0,
-      1,
-      now - 1 * 3600_000,
-      now,
-    );
+    await insertUser({
+      id: `new-pending-${randomUUID()}`,
+      name: 'New Pending',
+      email: `n-${randomUUID()}@test.com`,
+      emailVerified: false,
+      passwordSetupRequired: true,
+      createdAt: now - 1 * 3600_000,
+    });
 
     // Default (no flag): verification not required → cleanup is a no-op.
     const { cleanupUnverifiedAccounts } = await import('./email-cleanup.js');

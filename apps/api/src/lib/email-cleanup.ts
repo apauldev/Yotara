@@ -26,12 +26,15 @@ export function cleanupUnverifiedAccounts(): number {
     return 0;
   }
 
-  const cutoff = Date.now() - UNVERIFIED_TTL_MS;
+  // Drizzle's `mode: 'timestamp'` stores Unix SECONDS in the integer column,
+  // but raw SQL does no conversion. Compare in the same unit or every pending
+  // account looks ancient and gets deleted on the first hourly tick.
+  const cutoffSeconds = Math.floor((Date.now() - UNVERIFIED_TTL_MS) / 1000);
   const staleUsers = sqlite
     .prepare(
       `SELECT id, email FROM user WHERE emailVerified = 0 AND passwordSetupRequired = 1 AND createdAt < ?`,
     )
-    .all(cutoff) as Array<{ id: string; email: string }>;
+    .all(cutoffSeconds) as Array<{ id: string; email: string }>;
 
   if (staleUsers.length === 0) {
     return 0;
