@@ -18,6 +18,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     outputs:
+      released: ${{ steps.create_release.outputs.released }}
       version: ${{ steps.get_version.outputs.version }}
       release_sha: ${{ steps.get_version.outputs.release_sha }}
     if: >
@@ -50,19 +51,33 @@ jobs:
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
 
       - name: Create Release
-        run: pnpm release
+        id: create_release
+        run: |
+          BEFORE_SHA=$(git rev-parse HEAD)
+          BEFORE_VERSION=$(node -p "require('./package.json').version")
+          pnpm release
+          AFTER_SHA=$(git rev-parse HEAD)
+          AFTER_VERSION=$(node -p "require('./package.json').version")
+          if [ "$AFTER_SHA" != "$BEFORE_SHA" ] && [ "$AFTER_VERSION" != "$BEFORE_VERSION" ] && git rev-parse -q --verify "refs/tags/v${AFTER_VERSION}" >/dev/null; then
+            echo "released=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "released=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Get Version
         id: get_version
+        if: steps.create_release.outputs.released == 'true'
         run: |
           VERSION=$(node -p "require('./package.json').version")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "release_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Push changes
+        if: steps.create_release.outputs.released == 'true'
         run: git push --follow-tags origin HEAD:main
 
       - name: Create GitHub Release
+        if: steps.create_release.outputs.released == 'true'
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3
         with:
           tag_name: v${{ steps.get_version.outputs.version }}
@@ -76,10 +91,13 @@ jobs:
     runs-on: ${{ matrix.runner }}
     needs: release
     if: >
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       !startsWith(github.event.workflow_run.head_commit.message, 'chore(release):') &&
-       !startsWith(github.event.workflow_run.head_commit.message, 'chore(deploy):'))
+      needs.release.outputs.released == 'true' &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         !startsWith(github.event.workflow_run.head_commit.message, 'chore(release):') &&
+         !startsWith(github.event.workflow_run.head_commit.message, 'chore(deploy):'))
+      )
     strategy:
       fail-fast: false
       matrix:
@@ -135,10 +153,13 @@ jobs:
     runs-on: ubuntu-latest
     needs: [release, docker-build]
     if: >
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       !startsWith(github.event.workflow_run.head_commit.message, 'chore(release):') &&
-       !startsWith(github.event.workflow_run.head_commit.message, 'chore(deploy):'))
+      needs.release.outputs.released == 'true' &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         !startsWith(github.event.workflow_run.head_commit.message, 'chore(release):') &&
+         !startsWith(github.event.workflow_run.head_commit.message, 'chore(deploy):'))
+      )
     steps:
       - uses: docker/login-action@371161bbe7024a29a25c5e19bfcbc0804fe9ad2c # v4.5.2
         with:
