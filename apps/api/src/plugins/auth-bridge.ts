@@ -60,7 +60,7 @@ function getRequestBody(method: string, body: unknown, headers: Headers) {
 }
 
 /** Parse the request body into a Record, handling JSON strings. */
-function parseRequestBody(body: unknown): Record<string, unknown> | null {
+function parseRequestBody(body: unknown): unknown {
   if (typeof body === 'string') {
     try {
       return JSON.parse(body);
@@ -68,7 +68,12 @@ function parseRequestBody(body: unknown): Record<string, unknown> | null {
       return null;
     }
   }
-  return body as Record<string, unknown> | null;
+  return body;
+}
+
+/** Valid JSON can be a scalar or array — only objects have named fields. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 export function applyCorsHeaders(reply: Pick<FastifyReply, 'header'>, origin: string | undefined) {
@@ -135,7 +140,7 @@ export default async function authBridgePlugin(app: FastifyInstance) {
       // Sign-up can carry an `image` field. Normalize it the same way /me does
       // so remote URLs, SVG, and malformed data URLs never reach the database.
       let forwardBody = request.body;
-      if (isSignUp && parsedBody && 'image' in parsedBody) {
+      if (isSignUp && isRecord(parsedBody) && 'image' in parsedBody) {
         try {
           parsedBody['image'] = normalizeAvatarImage(parsedBody['image'] as string | null);
           forwardBody = parsedBody;
@@ -157,7 +162,7 @@ export default async function authBridgePlugin(app: FastifyInstance) {
       // (regardless of the website field), so a bot that stops filling the
       // honeypot still cannot create an account.
       if (isSignUp) {
-        const website = parsedBody?.['website'];
+        const website = isRecord(parsedBody) ? parsedBody['website'] : undefined;
         const honeypotTripped = typeof website === 'string' && website.trim() !== '';
         if (honeypotTripped) {
           banIp(clientIp);
@@ -171,12 +176,12 @@ export default async function authBridgePlugin(app: FastifyInstance) {
       // key as the lowercased email Better Auth stores. Without this,
       // `Alice@x.com` and `alice@example.com` get separate rate-limit buckets.
       const loginEmail =
-        isSignIn && parsedBody && typeof parsedBody.email === 'string'
+        isSignIn && isRecord(parsedBody) && typeof parsedBody.email === 'string'
           ? normalizeEmail(parsedBody.email)
           : null;
       const actionEmail =
         (isSignUp || isForgetPassword || isSendVerificationEmail) &&
-        parsedBody &&
+        isRecord(parsedBody) &&
         typeof parsedBody.email === 'string'
           ? normalizeEmail(parsedBody.email)
           : null;

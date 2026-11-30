@@ -71,6 +71,26 @@ test('passwordSetupRequired is not writable through the Better Auth API', async 
   assert.equal(user?.passwordSetupRequired, false);
 });
 
+test('scalar JSON sign-up bodies get a validation response, not a 500', async () => {
+  const app = await buildApp();
+  try {
+    for (const payload of ['"hello"', '42', '[]']) {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/auth/sign-up/email',
+        headers: { 'content-type': 'application/json' },
+        payload,
+      });
+      assert.ok(
+        response.statusCode >= 400 && response.statusCode < 500,
+        `${payload} should be a client error, got ${response.statusCode}`,
+      );
+    }
+  } finally {
+    await app.close();
+  }
+});
+
 test('auth bridge rejects an unvalidated sign-up image', async () => {
   const app = await buildApp();
   try {
