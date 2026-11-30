@@ -8,10 +8,16 @@ import { sendUnauthorized } from '../lib/api-errors.js';
 import { normalizeAvatarImage } from '../lib/avatar.js';
 import { normalizeStarterContent, type NormalizedStarterContent } from '../lib/starter-content.js';
 import requireAuthenticatedUser from '../plugins/auth-required.js';
+import { createUserRateLimit } from '../plugins/user-rate-limit.js';
 import { toPublicUser } from '../lib/public-user.js';
 import { seedDefaultLabelsForOwner } from '../services/label-service.js';
 import { seedDefaultProjectsForOwner } from '../services/project-service.js';
 import { deleteAccountForUser, setPasswordForUser } from '../services/user-service.js';
+
+const deleteAccountRateLimit = createUserRateLimit(
+  Number(process.env['DELETE_ACCOUNT_RATE_LIMIT_MAX'] ?? 5),
+  Number(process.env['DELETE_ACCOUNT_RATE_LIMIT_WINDOW_MINUTES'] ?? 15) * 60 * 1000,
+);
 
 export default async function meRoutes(fastify: FastifyInstance) {
   fastify.addHook('preHandler', requireAuthenticatedUser);
@@ -274,19 +280,9 @@ export default async function meRoutes(fastify: FastifyInstance) {
   }>(
     '/me',
     {
-      config: {
-        rateLimit: {
-          max: Number(process.env['DELETE_ACCOUNT_RATE_LIMIT_MAX'] ?? 5),
-          timeWindow:
-            Number(process.env['DELETE_ACCOUNT_RATE_LIMIT_WINDOW_MINUTES'] ?? 15) * 60 * 1000,
-          keyGenerator: (request) => {
-            const cookie = request.headers.cookie ?? '';
-            const match = cookie.match(/better-auth\.session_token=([^;]+)/);
-            const token = match?.[1] ?? 'anonymous';
-            return `${token}:${request.ip}`;
-          },
-        },
-      },
+      // Must not use config.rateLimit: that replaces the global IP limiter on
+      // this route. The per-user hook below adds a stricter cap instead.
+      preHandler: [deleteAccountRateLimit],
       schema: withJsonResponse({
         tags: ['auth'],
         summary: 'Permanently delete the current user account and all data',

@@ -16,6 +16,7 @@ import { bypassLoginLockout } from '../lib/dev-mode.js';
 import { shouldValidateSignupEmail, validateSignupEmail } from '../lib/email-validator.js';
 import { scanDueNotifications } from '../services/notification-service.js';
 import { normalizeEmail } from '@yotara/shared';
+import { normalizeAvatarImage } from '../lib/avatar.js';
 
 function toHeaders(source: Record<string, string | string[] | undefined>) {
   const headers = new Headers();
@@ -59,7 +60,7 @@ function getRequestBody(method: string, body: unknown, headers: Headers) {
 }
 
 /** Parse the request body into a Record, handling JSON strings. */
-function parseRequestBody(body: unknown): Record<string, unknown> | null {
+function parseRequestBody(body: unknown): unknown {
   if (typeof body === 'string') {
     try {
       return JSON.parse(body);
@@ -67,7 +68,12 @@ function parseRequestBody(body: unknown): Record<string, unknown> | null {
       return null;
     }
   }
-  return body as Record<string, unknown> | null;
+  return body;
+}
+
+/** Valid JSON can be a scalar or array — only objects have named fields. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 export function applyCorsHeaders(reply: Pick<FastifyReply, 'header'>, origin: string | undefined) {
@@ -124,6 +130,27 @@ export default async function authBridgePlugin(app: FastifyInstance) {
         return reply.code(400).send({ message: 'Invalid JSON body' });
       }
 
+      // The app owns profile updates at PATCH /me, which validates avatars.
+      // Better Auth's /auth/update-user accepts arbitrary additionalFields and
+      // an unvalidated `image`, so it must not be reachable through the bridge.
+      if (url.pathname === '/auth/update-user') {
+        return reply.code(403).send({ message: 'Use PATCH /me to update your profile.' });
+      }
+
+      // Sign-up can carry an `image` field. Normalize it the same way /me does
+      // so remote URLs, SVG, and malformed data URLs never reach the database.
+      let forwardBody = request.body;
+      if (isSignUp && isRecord(parsedBody) && 'image' in parsedBody) {
+        try {
+          parsedBody['image'] = normalizeAvatarImage(parsedBody['image'] as string | null);
+          forwardBody = parsedBody;
+        } catch (err) {
+          return reply.code(400).send({
+            message: err instanceof Error ? err.message : 'Invalid profile photo',
+          });
+        }
+      }
+
       // Honeypot: hidden "website" field on the signup form. Bots fill it;
       // humans never see it. On trigger: ban the IP, return a fake success so
       // the bot can't tell it was caught, and create no user / send no email.
@@ -135,7 +162,7 @@ export default async function authBridgePlugin(app: FastifyInstance) {
       // (regardless of the website field), so a bot that stops filling the
       // honeypot still cannot create an account.
       if (isSignUp) {
-        const website = parsedBody?.['website'];
+        const website = isRecord(parsedBody) ? parsedBody['website'] : undefined;
         const honeypotTripped = typeof website === 'string' && website.trim() !== '';
         if (honeypotTripped) {
           banIp(clientIp);
@@ -149,12 +176,12 @@ export default async function authBridgePlugin(app: FastifyInstance) {
       // key as the lowercased email Better Auth stores. Without this,
       // `Alice@x.com` and `alice@example.com` get separate rate-limit buckets.
       const loginEmail =
-        isSignIn && parsedBody && typeof parsedBody.email === 'string'
+        isSignIn && isRecord(parsedBody) && typeof parsedBody.email === 'string'
           ? normalizeEmail(parsedBody.email)
           : null;
       const actionEmail =
         (isSignUp || isForgetPassword || isSendVerificationEmail) &&
-        parsedBody &&
+        isRecord(parsedBody) &&
         typeof parsedBody.email === 'string'
           ? normalizeEmail(parsedBody.email)
           : null;
@@ -222,7 +249,15 @@ export default async function authBridgePlugin(app: FastifyInstance) {
       }
 
       const headers = toHeaders(request.headers);
-      const body = getRequestBody(request.method, request.body, headers);
+      // Better Auth derives its own rate-limit buckets and session.ipAddress
+      // from a raw x-forwarded-for header. Always give it Fastify's validated
+      // client IP instead, so a spoofed header cannot select a fresh bucket or
+      // poison the stored session IP.
+      headers.delete('x-forwarded-for');
+      if (clientIp !== 'unknown') {
+        headers.set('x-forwarded-for', clientIp);
+      }
+      const body = getRequestBody(request.method, forwardBody, headers);
       const response = await auth.handler(
         new Request(url, {
           method: request.method,

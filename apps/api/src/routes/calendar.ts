@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 import type {
   CalendarEventDto,
   CalendarSource,
@@ -14,6 +14,7 @@ import {
 } from '../docs/openapi.js';
 import { sendNotFound, sendUnauthorized } from '../lib/api-errors.js';
 import requireAuthenticatedUser from '../plugins/auth-required.js';
+import { createUserRateLimit } from '../plugins/user-rate-limit.js';
 import { assertCalendarDate } from '../lib/calendar-date.js';
 import { BadRequestError } from '../lib/app-error.js';
 import {
@@ -42,29 +43,16 @@ import { resolveTimezone } from '../lib/timezone.js';
 const CALENDAR_WRITE_RATE_LIMIT_MAX = 10;
 const CALENDAR_WRITE_RATE_LIMIT_WINDOW_MS = 60 * 1000;
 
-/**
- * Rate-limit key for the write routes: the session, not the address.
- *
- * Several people can share an address behind a proxy, so the limit follows
- * the person rather than the network they happen to be on.
- */
-function calendarRateLimitKey(request: FastifyRequest): string {
-  const cookie = request.headers['cookie'];
-  const header = Array.isArray(cookie) ? cookie.join(';') : (cookie ?? '');
-  const match = String(header).match(/better-auth\.session_token=([^;]+)/);
-  return match?.[1] ?? `anonymous:${request.ip}`;
-}
-
 export default async function calendarRoutes(fastify: FastifyInstance) {
   fastify.addHook('preHandler', requireAuthenticatedUser);
 
-  const writeRouteConfig = {
-    rateLimit: {
-      max: CALENDAR_WRITE_RATE_LIMIT_MAX,
-      timeWindow: CALENDAR_WRITE_RATE_LIMIT_WINDOW_MS,
-      keyGenerator: calendarRateLimitKey,
-    },
-  };
+  // config.rateLimit would replace the global 200/min IP limiter on these
+  // routes. A per-user preHandler adds the stricter write cap while keeping
+  // the global limiter active. It runs after requireAuthenticatedUser.
+  const calendarWriteRateLimit = createUserRateLimit(
+    CALENDAR_WRITE_RATE_LIMIT_MAX,
+    CALENDAR_WRITE_RATE_LIMIT_WINDOW_MS,
+  );
 
   fastify.get<{ Reply: CalendarSource[] | { message: string } }>(
     '/calendar/sources',
@@ -98,7 +86,7 @@ export default async function calendarRoutes(fastify: FastifyInstance) {
   fastify.post<{ Body: CreateCalendarSourceDto; Reply: CalendarSource | { message: string } }>(
     '/calendar/sources',
     {
-      config: writeRouteConfig,
+      preHandler: [calendarWriteRateLimit],
       schema: withJsonResponse({
         tags: ['calendar'],
         summary: 'Connect a calendar feed',
@@ -216,7 +204,7 @@ export default async function calendarRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string }; Reply: CalendarSyncStatus | { message: string } }>(
     '/calendar/sources/:id/refresh',
     {
-      config: writeRouteConfig,
+      preHandler: [calendarWriteRateLimit],
       schema: withJsonResponse({
         tags: ['calendar'],
         summary: 'Refresh a calendar source now',

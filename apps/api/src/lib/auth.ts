@@ -61,6 +61,11 @@ export const auth = betterAuth({
         required: false,
         defaultValue: false,
         returned: true,
+        // Set only by the verified email-first signup hook and cleared by
+        // /me/password/set. If clients could write it through Better Auth's
+        // /auth/update-user, any session holder could flip it on and reset the
+        // password without knowing the current one.
+        input: false,
       },
     },
   },

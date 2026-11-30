@@ -992,6 +992,36 @@ test('DELETE /me rate limits are per-session, not per-IP', async () => {
   }
 });
 
+test('DELETE /me rate limit cannot be bypassed by rotating a dummy cookie', async () => {
+  const ctx = await createAuthedApp();
+
+  try {
+    const cookie = await signUpAndGetCookie(`rotate-${randomUUID()}@example.com`);
+    // The old keyGenerator matched a raw cookie substring, so this prefix
+    // rotated the bucket on every request while Better Auth still used the
+    // real session cookie to authenticate.
+    for (let i = 0; i < 5; i += 1) {
+      const response = await ctx.app.inject({
+        method: 'DELETE',
+        url: '/me',
+        headers: { cookie: `x-better-auth.session_token=nonce-${i}; ${cookie}` },
+        payload: { password: 'wrong-password' },
+      });
+      assert.equal(response.statusCode, 403);
+    }
+
+    const limited = await ctx.app.inject({
+      method: 'DELETE',
+      url: '/me',
+      headers: { cookie: 'x-better-auth.session_token=nonce-final; ' + cookie },
+      payload: { password: 'wrong-password' },
+    });
+    assert.equal(limited.statusCode, 429);
+  } finally {
+    await ctx.cleanup();
+  }
+});
+
 test('GET /me/counts returns 401 without authentication', async () => {
   const ctx = await createAuthedApp();
 

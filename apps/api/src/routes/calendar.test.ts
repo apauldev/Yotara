@@ -130,6 +130,40 @@ test('calendar events validate the range', async () => {
   }
 });
 
+test('calendar write rate limit cannot be bypassed by rotating a dummy cookie', async () => {
+  const previousRateLimit = process.env['RATE_LIMIT_MAX'];
+  process.env['RATE_LIMIT_MAX'] = '5000'; // avoid the shared global IP limiter
+  const ctx = await createAuthedApp();
+
+  try {
+    const cookie = await signUpAndGetCookie(`cal-rate-${randomUUID()}@example.com`);
+    // A well-formed payload that fails the URL check reaches the per-user
+    // preHandler after authentication. An empty payload would be rejected by
+    // schema validation before the hook runs.
+    for (let i = 0; i < 10; i += 1) {
+      const response = await ctx.app.inject({
+        method: 'POST',
+        url: '/calendar/sources',
+        headers: { cookie: `x-better-auth.session_token=nonce-${i}; ${cookie}` },
+        payload: { url: 'not-a-url' },
+      });
+      assert.equal(response.statusCode, 422);
+    }
+
+    const limited = await ctx.app.inject({
+      method: 'POST',
+      url: '/calendar/sources',
+      headers: { cookie: 'x-better-auth.session_token=nonce-final; ' + cookie },
+      payload: { url: 'not-a-url' },
+    });
+    assert.equal(limited.statusCode, 429);
+  } finally {
+    await ctx.cleanup();
+    if (previousRateLimit === undefined) delete process.env['RATE_LIMIT_MAX'];
+    else process.env['RATE_LIMIT_MAX'] = previousRateLimit;
+  }
+});
+
 test('connecting collects the secret URL and keeps it out of every response', async () => {
   const ctx = await createAuthedApp();
 
