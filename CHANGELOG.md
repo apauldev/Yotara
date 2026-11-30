@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.94.12](https://github.com/apauldev/Yotara/compare/v0.94.11...v0.94.12) (2026-11-30)
+
+
+### Bug Fixes
+
+* **security:** block cross-site state-changing requests ([52912a7](https://github.com/apauldev/Yotara/commit/52912a748b07fee2ef055540f9f35d26ccc8eeee))
+* **security:** honor allowlisted origins and comma referers in CSRF check ([f163980](https://github.com/apauldev/Yotara/commit/f16398013db5ef9efb37a05d5c9a1a949b5f80c5))
+
 ## [0.94.11](https://github.com/apauldev/Yotara/compare/v0.94.10...v0.94.11) (2026-11-28)
 
 
