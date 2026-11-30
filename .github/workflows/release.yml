@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       released: ${{ steps.create_release.outputs.released }}
+      retry: ${{ steps.create_release.outputs.retry }}
       version: ${{ steps.get_version.outputs.version }}
       release_sha: ${{ steps.get_version.outputs.release_sha }}
     if: >
@@ -50,34 +51,30 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
 
+      # release.mjs emits `released` when it cuts a new tag, and `retry` when
+      # HEAD is already tagged at this version (a prior publish may have
+      # failed). Both states must reach the publish steps below.
       - name: Create Release
         id: create_release
-        run: |
-          BEFORE_SHA=$(git rev-parse HEAD)
-          BEFORE_VERSION=$(node -p "require('./package.json').version")
-          pnpm release
-          AFTER_SHA=$(git rev-parse HEAD)
-          AFTER_VERSION=$(node -p "require('./package.json').version")
-          if [ "$AFTER_SHA" != "$BEFORE_SHA" ] && [ "$AFTER_VERSION" != "$BEFORE_VERSION" ] && git rev-parse -q --verify "refs/tags/v${AFTER_VERSION}" >/dev/null; then
-            echo "released=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "released=false" >> "$GITHUB_OUTPUT"
-          fi
+        run: pnpm release
 
       - name: Get Version
         id: get_version
-        if: steps.create_release.outputs.released == 'true'
         run: |
           VERSION=$(node -p "require('./package.json').version")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "release_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Push changes
-        if: steps.create_release.outputs.released == 'true'
+        if: >-
+          steps.create_release.outputs.released == 'true' ||
+          steps.create_release.outputs.retry == 'true'
         run: git push --follow-tags origin HEAD:main
 
       - name: Create GitHub Release
-        if: steps.create_release.outputs.released == 'true'
+        if: >-
+          steps.create_release.outputs.released == 'true' ||
+          steps.create_release.outputs.retry == 'true'
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3
         with:
           tag_name: v${{ steps.get_version.outputs.version }}
@@ -91,7 +88,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     needs: release
     if: >
-      needs.release.outputs.released == 'true' &&
+      (needs.release.outputs.released == 'true' || needs.release.outputs.retry == 'true') &&
       (
         github.event_name == 'workflow_dispatch' ||
         (github.event.workflow_run.conclusion == 'success' &&
@@ -153,7 +150,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [release, docker-build]
     if: >
-      needs.release.outputs.released == 'true' &&
+      (needs.release.outputs.released == 'true' || needs.release.outputs.retry == 'true') &&
       (
         github.event_name == 'workflow_dispatch' ||
         (github.event.workflow_run.conclusion == 'success' &&

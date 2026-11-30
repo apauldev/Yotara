@@ -20,7 +20,7 @@
  */
 
 import { execSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 
 // ---------------------------------------------------------------------------
 // CLI flags
@@ -44,6 +44,42 @@ function run(cmd, opts = {}) {
   return result == null ? '' : result.trim();
 }
 
+/** Version in package.json before any bump. */
+const currentVersion = JSON.parse(readFileSync('./package.json', 'utf-8')).version;
+
+/** Emit machine-readable state to GitHub Actions (no-op outside CI / dry runs). */
+function emitOutput(name, value) {
+  if (!dryRun && process.env.GITHUB_OUTPUT) {
+    appendFileSync(process.env.GITHUB_OUTPUT, `${name}=${value}\n`);
+  }
+}
+
+/**
+ * True when this version's tag is at HEAD or an ancestor of HEAD — i.e. a
+ * release was cut but a later publish step may have failed. That state must
+ * remain retryable instead of looking like "nothing to release".
+ */
+function headIsAtTaggedRelease() {
+  const tag = `v${currentVersion}`;
+  try {
+    const taggedSha = run(`git rev-list -n 1 "${tag}" 2>/dev/null`);
+    if (!taggedSha) return false;
+    run(`git merge-base --is-ancestor "${taggedSha}" HEAD 2>/dev/null`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Fresh runners need tags before deciding whether to bump or retry.
+if (!dryRun) {
+  try {
+    run('git fetch --tags --force 2>/dev/null');
+  } catch {
+    /* no remote */
+  }
+}
+
 /** Extract the subject (first line) from a raw commit message. */
 function subject(raw) {
   return raw.split('\n')[0] ?? '';
@@ -55,7 +91,7 @@ function subject(raw) {
 
 let latestTag;
 try {
-  latestTag = run('git describe --tags --abbrev=0 --match "v*"');
+  latestTag = run('git describe --tags --abbrev=0 --match "v*" 2>/dev/null');
 } catch {
   latestTag = null;
 }
@@ -86,6 +122,8 @@ const rawCommitsAll = rawLog
 
 if (rawCommitsAll.length === 0) {
   console.log('ℹ️  No new commits since last release — nothing to bump.');
+  emitOutput('released', 'false');
+  emitOutput('retry', headIsAtTaggedRelease() ? 'true' : 'false');
   process.exit(0);
 }
 
@@ -101,6 +139,8 @@ const rawCommits = rawCommitsAll.filter((msg) => !ignoredRe.test(subject(msg)));
 
 if (rawCommits.length === 0) {
   console.log('ℹ️  Only chore(release)/chore(deploy) commits since last tag — nothing to bump.');
+  emitOutput('released', 'false');
+  emitOutput('retry', headIsAtTaggedRelease() ? 'true' : 'false');
   process.exit(0);
 }
 
@@ -170,7 +210,6 @@ if (hasBreaking) {
 // 5. Pre-flight summary
 // ---------------------------------------------------------------------------
 
-const currentVersion = JSON.parse(readFileSync('./package.json', 'utf-8')).version;
 console.log('');
 console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 console.log('  Yotara Release');
@@ -203,13 +242,6 @@ console.log('━━━━━━━━━━━━━━━━━━━━━━�
 //      skip this version entirely since it was already released.
 
 if (!dryRun) {
-  // fetch remote so a fresh runner sees a previously-pushed tag
-  try {
-    run('git fetch --tags --force 2>/dev/null');
-  } catch {
-    /* no remote */
-  }
-
   const [major, minor, patch] = currentVersion.split('.').map(Number);
   const targetVersion =
     bumpType === 'major'
@@ -231,6 +263,8 @@ if (!dryRun) {
   if (remoteExists) {
     console.log(`  Tag ${targetTag} already exists on remote — release was already completed.`);
     console.log(`  Nothing to do.`);
+    emitOutput('released', 'false');
+    emitOutput('retry', 'false');
     process.exit(0);
   }
 
@@ -256,6 +290,8 @@ try {
   run(cmd, { stdio: 'inherit' });
   if (!dryRun) {
     console.log(`✅ Release complete: ${bumpType} bump applied.`);
+    emitOutput('released', 'true');
+    emitOutput('retry', 'false');
   }
 } catch (err) {
   console.error('❌ Release failed:', err.message);
