@@ -59,12 +59,21 @@ The API opens every connection with `journal_mode = WAL`,
 | Variable | Default | Purpose |
 |:---|:---|:---|
 | `BETTER_AUTH_SECRET` | **required in production** | Session signing key. Must be canonical hex or Base64 representing at least 32 decoded bytes. The API refuses to boot on missing, placeholder, plain-text passphrase, malformed, or undersized values. Development and test intentionally allow it to be absent. |
-| `TRUSTED_ORIGINS` | `http://localhost:4200` and `http://127.0.0.1:4200` in dev; **empty** in production | Comma-separated origins allowed for auth/CSRF checks. Must be set explicitly in production. |
-| `CORS_ORIGIN` | inherits `TRUSTED_ORIGINS` | Extra CORS origins. |
+| `TRUSTED_ORIGINS` | `http://localhost:4200` and `http://127.0.0.1:4200` in dev; **empty** in production | Comma-separated origins allowed for auth callbacks, CORS and the CSRF origin check. Must be set explicitly in production. |
+| `CORS_ORIGIN` | inherits `TRUSTED_ORIGINS` | Extra CORS origins, also accepted by the CSRF check. |
 | `REQUIRE_EMAIL_VERIFICATION` | `true` when `NODE_ENV=production`, otherwise `false` | Force email verification on or off regardless of environment. `DEV_MODE` overrides it off. |
 
 Wildcard origins (`*`) are rejected at boot, because a wildcard would match every
 site and disable origin checking.
+
+State-changing requests (`POST`, `PUT`, `PATCH`, `DELETE`) are checked against
+this allowlist using the browser's `Origin` header (falling back to `Referer`),
+plus `Sec-Fetch-Site` when present. Cross-site mutations receive a `403`; safe
+`GET`/`HEAD` requests are never blocked. Outside test runs (including local
+development), mutations with no origin context at all are also rejected —
+non-browser clients need a separate authenticated path rather than a wildcard
+origin. Test runs relax only that last rule so route tests don't have to attach
+browser headers.
 
 Generate a secret with:
 

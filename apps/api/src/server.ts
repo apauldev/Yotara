@@ -7,6 +7,7 @@ import { AppError } from './lib/app-error.js';
 import { assertAuthSecretConfigured } from './lib/auth-secret.js';
 import corsPlugin from './plugins/cors.js';
 import authBridgePlugin, { applyCorsHeaders } from './plugins/auth-bridge.js';
+import { applyOriginCheck, type OriginCheckOptions } from './plugins/origin-check.js';
 import { registerOpenApi } from './docs/openapi.js';
 import { startUnverifiedCleanupJob } from './lib/email-cleanup.js';
 import { startCalendarRefreshJob } from './lib/calendar-refresh.js';
@@ -40,7 +41,11 @@ const SECURITY_HEADERS: Record<string, string> = {
   'Content-Security-Policy': CONTENT_SECURITY_POLICY,
 };
 
-export async function buildApp() {
+export interface BuildAppOptions {
+  originCheck?: OriginCheckOptions;
+}
+
+export async function buildApp(options: BuildAppOptions = {}) {
   // Fail fast if Better Auth has no strong secret in production. Session
   // tokens are HMAC-signed with this secret, so a missing/weak value lets
   // anyone forge sessions for any account. Better Auth reads
@@ -55,6 +60,11 @@ export async function buildApp() {
 
   await registerOpenApi(app);
   await app.register(corsPlugin);
+
+  // CSRF gate. Registered on the root instance (not `app.register`) so the
+  // hook covers every route, including the /auth/* bridge added next. It also
+  // runs before rate limiting so cross-site noise cannot consume quota.
+  applyOriginCheck(app, options.originCheck);
 
   // Global rate limiting (read at registration time so tests can configure via env).
   // request.ip is derived from the socket address unless it comes through a

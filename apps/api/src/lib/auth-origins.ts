@@ -89,3 +89,37 @@ export function getCorsOrigins() {
 
   return Array.from(new Set([...getTrustedOrigins(), ...configuredOrigins]));
 }
+
+/**
+ * Origins allowed to send cookie-authenticated, state-changing requests.
+ *
+ * The frontend and API origins are included so a normal same-origin POST works
+ * without extra configuration; TRUSTED_ORIGINS/CORS_ORIGIN cover split-origin
+ * and proxied deployments. Keeping this next to the CORS allowlist means the
+ * two checks cannot silently disagree about what a legitimate client is.
+ */
+export function getAllowedRequestOrigins(): Set<string> {
+  const candidates: string[] = [];
+
+  // Read each helper independently: getFrontendBaseUrl() derives from
+  // APP_BASE_URL and would throw on a malformed value before the per-value
+  // try/catch below if it were evaluated inside the array literal.
+  for (const read of [getFrontendBaseUrl, getAppBaseUrl]) {
+    try {
+      candidates.push(read());
+    } catch {
+      // Malformed URL config cannot authorize a request.
+    }
+  }
+  candidates.push(...getCorsOrigins());
+
+  const allowed = new Set<string>();
+  for (const value of candidates) {
+    try {
+      allowed.add(new URL(value).origin);
+    } catch {
+      // A malformed configured origin simply cannot authorize a request.
+    }
+  }
+  return allowed;
+}
