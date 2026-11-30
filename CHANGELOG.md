@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.94.13](https://github.com/apauldev/Yotara/compare/v0.94.12...v0.94.13) (2026-11-30)
+
+
+### Bug Fixes
+
+* **ci:** allow publish retry for an already-tagged release ([b28f30c](https://github.com/apauldev/Yotara/commit/b28f30c93fabefaa8d5b8d29d3d080e8e3b3daa1))
+* **ci:** lock down pr-agent trigger and gate releases on actual tag ([b9a5f33](https://github.com/apauldev/Yotara/commit/b9a5f33319cfde7250250e66e1e80f408fea7bb2))
+* **ci:** restrict release retry to a tag exactly at HEAD ([4e1032a](https://github.com/apauldev/Yotara/commit/4e1032a712aab58b4e6f22a84db40eba70fa4472))
+
 ## [0.94.12](https://github.com/apauldev/Yotara/compare/v0.94.11...v0.94.12) (2026-11-30)
 
 
