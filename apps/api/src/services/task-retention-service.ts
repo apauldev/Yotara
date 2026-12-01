@@ -169,9 +169,46 @@ export function restoreTaskForOwner(ownerId: string, taskId: string): boolean {
     }
 
     const now = nowIsoTimestamp();
+    let detachFromRetiredProject = false;
+    if (target.projectId) {
+      const [projectRow] = client
+        .select({ retiredAt: projects.retiredAt })
+        .from(projects)
+        .where(and(eq(projects.id, target.projectId), eq(projects.ownerId, ownerId)))
+        .limit(1)
+        .all();
+
+      if (projectRow?.retiredAt) {
+        if (projectRow.retiredAt === target.deletedAt) {
+          // The project was retired with the same stamp; un-retire it so the
+          // tasks land back in their original project.
+          client
+            .update(projects)
+            .set({ retiredAt: null, updatedAt: now })
+            .where(
+              and(
+                eq(projects.id, target.projectId),
+                eq(projects.ownerId, ownerId),
+                eq(projects.retiredAt, target.deletedAt),
+              ),
+            )
+            .run();
+        } else {
+          // The project was retired separately under another stamp and must stay
+          // retired; detach restored tasks rather than leaving active tasks
+          // pointing at a retired (404) project.
+          detachFromRetiredProject = true;
+        }
+      }
+    }
+
     const restored = client
       .update(tasks)
-      .set({ deletedAt: null, updatedAt: now })
+      .set(
+        detachFromRetiredProject
+          ? { deletedAt: null, projectId: null, sectionId: null, updatedAt: now }
+          : { deletedAt: null, updatedAt: now },
+      )
       .where(
         target.projectId
           ? and(
@@ -182,23 +219,6 @@ export function restoreTaskForOwner(ownerId: string, taskId: string): boolean {
           : and(eq(tasks.userId, ownerId), eq(tasks.deletedAt, target.deletedAt)),
       )
       .run();
-
-    // The project was retired with the same stamp; un-retire it only when its
-    // retiredAt stamp matches this task batch so restoring an earlier task
-    // cannot resurrect a project that was deleted separately afterwards.
-    if (target.projectId) {
-      client
-        .update(projects)
-        .set({ retiredAt: null, updatedAt: now })
-        .where(
-          and(
-            eq(projects.id, target.projectId),
-            eq(projects.ownerId, ownerId),
-            eq(projects.retiredAt, target.deletedAt),
-          ),
-        )
-        .run();
-    }
 
     return restored.changes > 0;
   };

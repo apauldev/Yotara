@@ -252,6 +252,14 @@ test('Task Retention Service Lifecycle', async (t) => {
           t2,
           'project retired at T2 must stay retired when restoring a task deleted at T1',
         );
+
+        const restoredTask = ctx.taskQueryService.getTaskForOwnerSync(earlierTaskId, ownerId);
+        assert.ok(restoredTask);
+        assert.equal(
+          restoredTask.projectId,
+          null,
+          'restored task must be detached from a project that remains retired',
+        );
       },
     );
 
