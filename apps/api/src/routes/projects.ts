@@ -206,20 +206,10 @@ export default async function projectRoutes(fastify: FastifyInstance) {
         return sendUnauthorized(reply);
       }
 
-      const existing = await getProjectForOwner(request.params.id, userId);
-      if (!existing) {
-        return sendNotFound(reply, 'Project not found');
-      }
-
-      const updated = await updateProjectForOwner(
-        userId,
-        request.params.id,
-        request.body,
-        existing,
-      );
+      const updated = await updateProjectForOwner(userId, request.params.id, request.body);
 
       if (!updated) {
-        return reply.code(500).send({ message: 'Failed to update project' });
+        return sendNotFound(reply, 'Project not found');
       }
 
       return toProject(updated);

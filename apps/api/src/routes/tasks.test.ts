@@ -2581,3 +2581,139 @@ test('POST /tasks rejects public baseTaskId with 400 (SEC-6)', async () => {
     await ctx.cleanup();
   }
 });
+
+test('PATCH /tasks/:id re-reads inside transaction for concurrent completions, partial patches, and delete races (DATA-3)', async () => {
+  const ctx = await createAuthedApp();
+
+  try {
+    const cookie = await signUpAndGetCookie(`data3-tasks-${randomUUID()}@example.com`);
+
+    // 1. Concurrent completion of a recurring task must materialize only ONE next instance.
+    const recurringProjectRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/projects',
+      headers: { cookie },
+      payload: { name: 'Recurring Race Project' },
+    });
+    assert.equal(recurringProjectRes.statusCode, 201);
+    const recurringProjectId = recurringProjectRes.json().id as string;
+
+    const recurringRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie },
+      payload: {
+        title: 'Concurrent Recurring',
+        dueDate: '2026-12-01',
+        recurrenceRule: { frequency: 'daily', interval: 1 },
+      },
+    });
+    assert.equal(recurringRes.statusCode, 201);
+    const recurringId = recurringRes.json().id as string;
+
+    const [compA, compB] = await Promise.all([
+      ctx.app.inject({
+        method: 'PATCH',
+        url: `/tasks/${recurringId}`,
+        headers: { cookie },
+        payload: { completed: true, projectId: recurringProjectId },
+      }),
+      ctx.app.inject({
+        method: 'PATCH',
+        url: `/tasks/${recurringId}`,
+        headers: { cookie },
+        payload: { completed: true, projectId: recurringProjectId },
+      }),
+    ]);
+    assert.equal(compA.statusCode, 200);
+    assert.equal(compB.statusCode, 200);
+
+    const listAfterComplete = await ctx.app.inject({
+      method: 'GET',
+      url: '/tasks?completed=false',
+      headers: { cookie },
+    });
+    assert.equal(listAfterComplete.statusCode, 200);
+    const openChildren = (listAfterComplete.json().data as Array<{ baseTaskId?: string }>).filter(
+      (task) => task.baseTaskId === recurringId,
+    );
+    assert.equal(
+      openChildren.length,
+      1,
+      'concurrent completion must materialize only one instance',
+    );
+
+    // 2. Concurrent partial patches must both survive without clobbering each other.
+    const partialRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie },
+      payload: { title: 'Original Title', priority: 'low' },
+    });
+    assert.equal(partialRes.statusCode, 201);
+    const partialId = partialRes.json().id as string;
+
+    const [patchTitle, patchPriority] = await Promise.all([
+      ctx.app.inject({
+        method: 'PATCH',
+        url: `/tasks/${partialId}`,
+        headers: { cookie },
+        payload: { title: 'Updated Title' },
+      }),
+      ctx.app.inject({
+        method: 'PATCH',
+        url: `/tasks/${partialId}`,
+        headers: { cookie },
+        payload: { priority: 'high' },
+      }),
+    ]);
+    assert.equal(patchTitle.statusCode, 200);
+    assert.equal(patchPriority.statusCode, 200);
+
+    const fetchedPartial = await ctx.app.inject({
+      method: 'GET',
+      url: `/tasks/${partialId}`,
+      headers: { cookie },
+    });
+    assert.equal(fetchedPartial.statusCode, 200);
+    assert.equal(fetchedPartial.json().title, 'Updated Title');
+    assert.equal(fetchedPartial.json().priority, 'high');
+
+    // 3. Racing PATCH against DELETE must return 404 (not 500).
+    const projectRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/projects',
+      headers: { cookie },
+      payload: { name: 'Race Project' },
+    });
+    assert.equal(projectRes.statusCode, 201);
+    const projectId = projectRes.json().id as string;
+
+    const doomedRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie },
+      payload: { title: 'Doomed Task' },
+    });
+    assert.equal(doomedRes.statusCode, 201);
+    const doomedId = doomedRes.json().id as string;
+
+    const [racePatch, raceDelete] = await Promise.all([
+      ctx.app.inject({
+        method: 'PATCH',
+        url: `/tasks/${doomedId}`,
+        headers: { cookie },
+        payload: { projectId, priority: 'high' },
+      }),
+      ctx.app.inject({
+        method: 'DELETE',
+        url: `/tasks/${doomedId}`,
+        headers: { cookie },
+      }),
+    ]);
+    assert.equal(raceDelete.statusCode, 200);
+    assert.equal(racePatch.statusCode, 404);
+  } finally {
+    await ctx.cleanup();
+  }
+});

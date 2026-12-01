@@ -42,3 +42,37 @@ test('task-recurrence: yearly leap year handling', () => {
   });
   assert.equal(nonLeapNextYear, '2029-02-28T10:00:00Z');
 });
+
+test('task-recurrence: weekly BYDAY handles intervals 1, 2, 8, and >= 9 including same-as-DTSTART', () => {
+  // 2026-11-19 is a Thursday (jsDay = 4).
+  const thursday = '2026-11-19T10:00:00Z';
+
+  // Another day in the same week (Saturday = 6) hits week 0 regardless of interval.
+  assert.equal(
+    advanceDueDate(thursday, { frequency: 'weekly', interval: 1, daysOfWeek: [4, 6] }),
+    '2026-11-21T10:00:00Z',
+  );
+  assert.equal(
+    advanceDueDate(thursday, { frequency: 'weekly', interval: 9, daysOfWeek: [4, 6] }),
+    '2026-11-21T10:00:00Z',
+  );
+
+  // Same-as-DTSTART only (Thursday = 4) must advance by n full weeks.
+  assert.equal(
+    advanceDueDate(thursday, { frequency: 'weekly', interval: 1, daysOfWeek: [4] }),
+    '2026-11-26T10:00:00Z',
+  );
+  assert.equal(
+    advanceDueDate(thursday, { frequency: 'weekly', interval: 2, daysOfWeek: [4] }),
+    '2026-12-03T10:00:00Z',
+  );
+  assert.equal(
+    advanceDueDate(thursday, { frequency: 'weekly', interval: 8, daysOfWeek: [4] }),
+    '2027-01-14T10:00:00Z',
+  );
+  // Interval 9 is 63 days; the old 60-day loop broke here and returned dt + 61 days.
+  assert.equal(
+    advanceDueDate(thursday, { frequency: 'weekly', interval: 9, daysOfWeek: [4] }),
+    '2027-01-21T10:00:00Z',
+  );
+});

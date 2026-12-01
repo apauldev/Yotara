@@ -369,7 +369,6 @@ test('Subtasks and Recurring Tasks Service Logic', async (t) => {
         ownerId,
         futureTask.id,
         { completed: false },
-        undefined,
         'America/New_York',
       );
 
@@ -1017,7 +1016,7 @@ test('adding a due time to a date-only task retires its due_today reminder', asy
     assert.equal(scanDueNotifications(ownerId, tz, db, at(today, 9)), 1);
 
     // Midday: the user adds an exact time. The instant has not passed yet.
-    await updateTaskForOwner(ownerId, task.id, { dueTime: '15:00' }, null, tz, db);
+    await updateTaskForOwner(ownerId, task.id, { dueTime: '15:00' }, tz, db);
     assert.equal(scanDueNotifications(ownerId, tz, db, at(today, 12)), 0);
 
     // The instant passes: the exact-time reminder is the only one owed.
@@ -1052,7 +1051,7 @@ test('removing a due time retires the exact-time reminder and restores the date-
 
     // The user drops the time. The task is date-only again, so the stale
     // exact-time reminder goes and the date-only one takes over.
-    await updateTaskForOwner(ownerId, task.id, { dueTime: null }, null, tz, db);
+    await updateTaskForOwner(ownerId, task.id, { dueTime: null }, tz, db);
 
     const rows = getNotificationsForOwner(ownerId, 50, db);
     assert.equal(rows.length, 1, 'the exact-time reminder is retired, not kept alongside');
@@ -1083,7 +1082,7 @@ test('clearing the whole schedule retires the reminder it earned today', async (
     // Clearing both fields is not a timing change on an unchanged date, so the
     // retirement has to recognise the cleared schedule itself. Otherwise the
     // scheduler would still announce this reminder on its next load.
-    await updateTaskForOwner(ownerId, task.id, { dueDate: null, dueTime: null }, null, tz, db);
+    await updateTaskForOwner(ownerId, task.id, { dueDate: null, dueTime: null }, tz, db);
 
     assert.equal(getNotificationsForOwner(ownerId, 50, db).length, 0);
   } finally {
@@ -1108,7 +1107,7 @@ test('moving a task to another date while timing it keeps the other day\u2019s r
 
     // Now the task gets both a new date and a time: only the new day's state
     // is at stake, so the earlier day's reminder must survive.
-    await updateTaskForOwner(ownerId, task.id, { dueDate: today, dueTime: '15:00' }, null, tz, db);
+    await updateTaskForOwner(ownerId, task.id, { dueDate: today, dueTime: '15:00' }, tz, db);
 
     const rows = getNotificationsForOwner(ownerId, 50, db);
     assert.ok(
@@ -1141,7 +1140,7 @@ test('a zone-less reschedule still lets the reminder for the new time through', 
 
     // A client that sends no timezone moves the task to 15:00. Nothing about
     // that response is allowed to depend on the zone being echoed back.
-    await updateTaskForOwner(ownerId, task.id, { dueTime: '15:00' }, null, undefined, db);
+    await updateTaskForOwner(ownerId, task.id, { dueTime: '15:00' }, undefined, db);
 
     // The next timezone-aware scan owes a reminder for the new instant.
     assert.equal(scanDueNotifications(ownerId, tz, db, at(today, 16)), 1);
@@ -1178,14 +1177,7 @@ test('a zone-less edit that leaves the timing alone retires nothing', async () =
 
     // Retiring a widened window must not leak through the gate on schedule
     // changes: renaming the task leaves the timing it was reminded for intact.
-    await updateTaskForOwner(
-      ownerId,
-      task.id,
-      { title: 'Call Sam about tax' },
-      null,
-      undefined,
-      db,
-    );
+    await updateTaskForOwner(ownerId, task.id, { title: 'Call Sam about tax' }, undefined, db);
 
     const rows = getNotificationsForOwner(ownerId, 50, db);
     assert.equal(rows.length, 1);
@@ -1214,27 +1206,13 @@ test('scheduling a simple-mode task stores the due date and exits simple mode', 
 
     // Scheduling it sends only a due date; it must stick rather than being
     // dropped by the simple-mode rule.
-    const scheduled = await updateTaskForOwner(
-      ownerId,
-      task.id,
-      { dueDate: today },
-      null,
-      'UTC',
-      db,
-    );
+    const scheduled = await updateTaskForOwner(ownerId, task.id, { dueDate: today }, 'UTC', db);
     assert.ok(scheduled);
     assert.equal(scheduled.dueDate, today);
     assert.equal(scheduled.simpleMode, false);
 
     // An explicit simpleMode: true still means "take the schedule off".
-    const stripped = await updateTaskForOwner(
-      ownerId,
-      task.id,
-      { simpleMode: true },
-      null,
-      'UTC',
-      db,
-    );
+    const stripped = await updateTaskForOwner(ownerId, task.id, { simpleMode: true }, 'UTC', db);
     assert.ok(stripped);
     assert.equal(stripped.dueDate, null);
     assert.equal(stripped.simpleMode, true);
