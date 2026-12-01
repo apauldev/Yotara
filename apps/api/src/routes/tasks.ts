@@ -372,6 +372,18 @@ export default async function taskRoutes(fastify: FastifyInstance) {
           500: errorResponseSchema('Task could not be created', 'Failed to create task'),
         },
       }),
+      // Fastify's default Ajv config strips unknown properties silently; reject
+      // explicit baseTaskId attempts loudly so callers get a clear 400.
+      preValidation: async (request) => {
+        if (
+          request.body !== null &&
+          typeof request.body === 'object' &&
+          !Array.isArray(request.body) &&
+          Object.hasOwn(request.body, 'baseTaskId')
+        ) {
+          throw new BadRequestError('baseTaskId is managed internally and cannot be set on create');
+        }
+      },
     },
     async (request, reply) => {
       if (!request.userId) {

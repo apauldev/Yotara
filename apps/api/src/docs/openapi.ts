@@ -110,7 +110,6 @@ const createTaskSchema = {
     },
     parentId: { type: 'string' },
     recurrenceRule: { $ref: 'RecurrenceRule#' },
-    baseTaskId: { type: 'string' },
     labels: {
       type: 'array',
       maxItems: 50,

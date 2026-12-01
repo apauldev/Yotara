@@ -195,7 +195,6 @@ export interface CreateTaskDto {
   sectionId?: string | null;
   parentId?: string;
   recurrenceRule?: RecurrenceRule;
-  baseTaskId?: string;
   labels?: string[];
   subtasks?: { title: string; completed?: boolean }[];
 }

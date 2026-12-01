@@ -159,6 +159,64 @@ test('Task Write Service Workflows', async (t) => {
       assert.equal(updatedA?.priority, 'high');
       assert.equal(updatedB?.priority, 'high');
     });
+
+    await t.test(
+      '365-instance recurrence cap is scoped per user and ignores foreign baseTaskId rows (SEC-6)',
+      async () => {
+        const { tasks } = await import('../db/schema.js');
+        const attackerId = randomUUID();
+        const now = new Date().toISOString();
+
+        await ctx.db.insert(users).values({
+          id: attackerId,
+          name: 'Attacker User',
+          email: `${attackerId}@example.com`,
+          emailVerified: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        });
+
+        const victimTemplate = await ctx.taskWriteService.createTaskForOwner(ownerId, {
+          title: 'Victim Recurring Task',
+          dueDate: '2026-11-19T09:00:00Z',
+          recurrenceRule: {
+            frequency: 'daily',
+            interval: 1,
+          },
+        });
+        assert.ok(victimTemplate);
+
+        // Seed 365 attacker rows pointing baseTaskId at the victim template.
+        const attackerRows = Array.from({ length: 365 }, (_, index) => ({
+          id: randomUUID(),
+          userId: attackerId,
+          title: `Attacker filler ${index}`,
+          status: 'inbox' as const,
+          priority: 'medium' as const,
+          completed: false,
+          simpleMode: false,
+          order: 0,
+          baseTaskId: victimTemplate.id,
+          createdAt: now,
+          updatedAt: now,
+        }));
+        ctx.db.insert(tasks).values(attackerRows).run();
+
+        const updated = await ctx.taskWriteService.updateTaskForOwner(ownerId, victimTemplate.id, {
+          completed: true,
+        });
+        assert.ok(updated);
+
+        const victimList = await ctx.taskQueryService.listTasksForOwner(ownerId, 1, 20);
+        const materialized = victimList.data.find(
+          (task) => task.baseTaskId === victimTemplate.id && task.id !== victimTemplate.id,
+        );
+        assert.ok(
+          materialized,
+          'Victim recurring task must still materialize despite 365 attacker rows',
+        );
+      },
+    );
   } finally {
     ctx.cleanup();
   }

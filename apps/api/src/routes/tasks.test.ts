@@ -2432,3 +2432,136 @@ test('batch patch enforces atomicity, reports missing/trashed ids, and rejects >
     await ctx.cleanup();
   }
 });
+
+test('PATCH /tasks/:id rejects missing or foreign parentId with 404 (SEC-6)', async () => {
+  const ctx = await createAuthedApp();
+
+  try {
+    const ownerCookie = await signUpAndGetCookie(`sec6-owner-${randomUUID()}@example.com`);
+    const otherCookie = await signUpAndGetCookie(`sec6-other-${randomUUID()}@example.com`);
+
+    const ownerTaskRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie: ownerCookie },
+      payload: { title: 'Owner task' },
+    });
+    assert.equal(ownerTaskRes.statusCode, 201);
+    const ownerTaskId = ownerTaskRes.json().id as string;
+
+    const foreignTaskRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie: otherCookie },
+      payload: { title: 'Foreign task' },
+    });
+    assert.equal(foreignTaskRes.statusCode, 201);
+    const foreignTaskId = foreignTaskRes.json().id as string;
+
+    const crossUserPatch = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/tasks/${ownerTaskId}`,
+      headers: { cookie: ownerCookie },
+      payload: { parentId: foreignTaskId },
+    });
+    assert.equal(crossUserPatch.statusCode, 404);
+
+    const missingParentPatch = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/tasks/${ownerTaskId}`,
+      headers: { cookie: ownerCookie },
+      payload: { parentId: randomUUID() },
+    });
+    assert.equal(missingParentPatch.statusCode, 404);
+
+    const fetchRes = await ctx.app.inject({
+      method: 'GET',
+      url: `/tasks/${ownerTaskId}`,
+      headers: { cookie: ownerCookie },
+    });
+    assert.equal(fetchRes.statusCode, 200);
+    assert.equal(fetchRes.json().parentId, undefined);
+  } finally {
+    await ctx.cleanup();
+  }
+});
+
+test('reparenting a task that already has subtasks is rejected with 400 (SEC-6)', async () => {
+  const ctx = await createAuthedApp();
+
+  try {
+    const cookie = await signUpAndGetCookie(`sec6-reparent-${randomUUID()}@example.com`);
+
+    const targetParentRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie },
+      payload: { title: 'Top-level target parent' },
+    });
+    assert.equal(targetParentRes.statusCode, 201);
+    const targetParentId = targetParentRes.json().id as string;
+
+    const parentWithChildRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie },
+      payload: {
+        title: 'Task that already has a subtask',
+        subtasks: [{ title: 'Existing subtask' }],
+      },
+    });
+    assert.equal(parentWithChildRes.statusCode, 201);
+    const parentWithChildId = parentWithChildRes.json().id as string;
+
+    const reparentRes = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/tasks/${parentWithChildId}`,
+      headers: { cookie },
+      payload: { parentId: targetParentId },
+    });
+    assert.equal(reparentRes.statusCode, 400);
+
+    const createWithParentAndSubtasksRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie },
+      payload: {
+        title: 'Nested subtask attempt',
+        parentId: targetParentId,
+        subtasks: [{ title: 'Grandchild' }],
+      },
+    });
+    assert.equal(createWithParentAndSubtasksRes.statusCode, 400);
+
+    const fetchRes = await ctx.app.inject({
+      method: 'GET',
+      url: `/tasks/${parentWithChildId}`,
+      headers: { cookie },
+    });
+    assert.equal(fetchRes.statusCode, 200);
+    assert.equal(fetchRes.json().parentId, undefined);
+  } finally {
+    await ctx.cleanup();
+  }
+});
+
+test('POST /tasks rejects public baseTaskId with 400 (SEC-6)', async () => {
+  const ctx = await createAuthedApp();
+
+  try {
+    const cookie = await signUpAndGetCookie(`sec6-basetask-${randomUUID()}@example.com`);
+
+    const createRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie },
+      payload: {
+        title: 'Injected baseTaskId',
+        baseTaskId: randomUUID(),
+      },
+    });
+    assert.equal(createRes.statusCode, 400);
+  } finally {
+    await ctx.cleanup();
+  }
+});
