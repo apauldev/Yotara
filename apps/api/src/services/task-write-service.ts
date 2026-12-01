@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import type {
   BatchTaskPatchDto,
   CreateTaskDto,
@@ -249,7 +249,9 @@ export function updateTaskForOwnerSync(
         client
           .select({ id: tasks.id })
           .from(tasks)
-          .where(and(eq(tasks.parentId, taskId), eq(tasks.userId, ownerId)))
+          .where(
+            and(eq(tasks.parentId, taskId), eq(tasks.userId, ownerId), isNull(tasks.deletedAt)),
+          )
           .limit(1)
           .all().length > 0;
       if (hasExistingSubtask) {

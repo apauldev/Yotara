@@ -2540,6 +2540,22 @@ test('reparenting a task that already has subtasks is rejected with 400 (SEC-6)'
     });
     assert.equal(fetchRes.statusCode, 200);
     assert.equal(fetchRes.json().parentId, undefined);
+
+    // If the only subtask is trashed (deletedAt set), reparenting should be allowed.
+    const { db } = await import('../db/client.js');
+    db.update(tasks)
+      .set({ deletedAt: new Date().toISOString() })
+      .where(eq(tasks.parentId, parentWithChildId))
+      .run();
+
+    const reparentAfterTrashRes = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/tasks/${parentWithChildId}`,
+      headers: { cookie },
+      payload: { parentId: targetParentId },
+    });
+    assert.equal(reparentAfterTrashRes.statusCode, 200);
+    assert.equal(reparentAfterTrashRes.json().parentId, targetParentId);
   } finally {
     await ctx.cleanup();
   }
