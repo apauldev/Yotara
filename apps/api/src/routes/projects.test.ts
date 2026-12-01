@@ -1188,3 +1188,59 @@ test('PATCH /projects/:id preserves concurrent partial edits and returns 404 on 
     await ctx.cleanup();
   }
 });
+
+test('DELETE /projects/:id?keepTasks=false retires instead of erasing when previously trashed tasks exist (DATA-4)', async () => {
+  const ctx = await createAuthedApp();
+
+  try {
+    const cookie = await signUpAndGetCookie(`data4-proj-trash-${randomUUID()}@example.com`);
+
+    const projectRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/projects',
+      headers: { cookie },
+      payload: { name: 'Project With Trashed Task' },
+    });
+    assert.equal(projectRes.statusCode, 201);
+    const projectId = projectRes.json().id as string;
+
+    const taskRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie },
+      payload: { title: 'Previously Trashed Task', projectId },
+    });
+    assert.equal(taskRes.statusCode, 201);
+    const taskId = taskRes.json().id as string;
+
+    const { db } = await import('../db/client.js');
+    db.update(tasks)
+      .set({ deletedAt: new Date(Date.now() - 60_000).toISOString() })
+      .where(eq(tasks.id, taskId))
+      .run();
+
+    const deleteProjectRes = await ctx.app.inject({
+      method: 'DELETE',
+      url: `/projects/${projectId}?keepTasks=false`,
+      headers: { cookie },
+    });
+    assert.equal(deleteProjectRes.statusCode, 200);
+
+    const [storedProject] = await db
+      .select({ id: projects.id, retiredAt: projects.retiredAt })
+      .from(projects)
+      .where(eq(projects.id, projectId))
+      .limit(1);
+    assert.ok(storedProject, 'project must be retired rather than hard-deleted');
+    assert.ok(storedProject.retiredAt);
+
+    const [storedTask] = await db
+      .select({ projectId: tasks.projectId })
+      .from(tasks)
+      .where(eq(tasks.id, taskId))
+      .limit(1);
+    assert.equal(storedTask?.projectId, projectId, 'trashed task must keep its projectId');
+  } finally {
+    await ctx.cleanup();
+  }
+});
