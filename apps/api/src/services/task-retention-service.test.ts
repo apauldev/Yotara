@@ -388,6 +388,102 @@ test('Task Retention Service Lifecycle', async (t) => {
         );
       },
     );
+
+    await t.test(
+      'clearCompletedTasksForOwner and cleanupExpiredArchivedTasks preserve permanentArchive subtasks',
+      async () => {
+        const expiredIso = new Date(Date.now() - 40 * 24 * 60 * 60 * 1000).toISOString();
+        const clearParentId = randomUUID();
+        const keptClearSubtaskId = randomUUID();
+
+        await ctx.db.insert(tasks).values([
+          {
+            id: clearParentId,
+            userId: ownerId,
+            title: 'Cleared Parent',
+            status: 'done',
+            priority: 'medium',
+            completed: true,
+            permanentArchive: false,
+            simpleMode: false,
+            archivedAt: now,
+            order: 0,
+            createdAt: now,
+            updatedAt: now,
+          },
+          {
+            id: keptClearSubtaskId,
+            userId: ownerId,
+            parentId: clearParentId,
+            title: 'Kept Completed Subtask (Clear)',
+            status: 'done',
+            priority: 'medium',
+            completed: true,
+            permanentArchive: true,
+            simpleMode: false,
+            archivedAt: now,
+            order: 0,
+            createdAt: now,
+            updatedAt: now,
+          },
+        ]);
+
+        const cleared = ctx.taskRetentionService.clearCompletedTasksForOwner(ownerId);
+        assert.equal(cleared, 1);
+
+        const [keptClearRow] = ctx.db
+          .select()
+          .from(tasks)
+          .where(eq(tasks.id, keptClearSubtaskId))
+          .all();
+        assert.ok(keptClearRow, 'kept subtask must survive clearCompletedTasksForOwner');
+        assert.equal(keptClearRow.parentId, null);
+
+        const expiredParentId = randomUUID();
+        const keptExpiredSubtaskId = randomUUID();
+        await ctx.db.insert(tasks).values([
+          {
+            id: expiredParentId,
+            userId: ownerId,
+            title: 'Expired Parent',
+            status: 'done',
+            priority: 'medium',
+            completed: true,
+            permanentArchive: false,
+            simpleMode: false,
+            archivedAt: expiredIso,
+            order: 0,
+            createdAt: expiredIso,
+            updatedAt: expiredIso,
+          },
+          {
+            id: keptExpiredSubtaskId,
+            userId: ownerId,
+            parentId: expiredParentId,
+            title: 'Kept Completed Subtask (Expired)',
+            status: 'done',
+            priority: 'medium',
+            completed: true,
+            permanentArchive: true,
+            simpleMode: false,
+            archivedAt: expiredIso,
+            order: 0,
+            createdAt: expiredIso,
+            updatedAt: expiredIso,
+          },
+        ]);
+
+        await ctx.taskRetentionService.cleanupExpiredArchivedTasks(ownerId);
+
+        const [keptExpiredRow] = ctx.db
+          .select()
+          .from(tasks)
+          .where(eq(tasks.id, keptExpiredSubtaskId))
+          .all();
+        assert.ok(keptExpiredRow, 'kept subtask must survive cleanupExpiredArchivedTasks');
+        assert.equal(keptExpiredRow.parentId, null);
+      },
+    );
   } finally {
     ctx.cleanup();
   }

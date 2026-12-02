@@ -9,9 +9,11 @@ import { getArchiveAutoDeleteForOwner } from './task-policy.js';
 const DELETE_BATCH_SIZE = 500;
 
 /**
- * Collect matching parent task ids first, delete their subtasks, then delete
- * the matched tasks inside the caller's transaction so SQLite's ON DELETE SET
- * NULL never promotes surviving subtasks to top-level tasks.
+ * Collect matching parent task ids first, delete their non-kept subtasks,
+ * then delete the matched tasks inside the caller's transaction so SQLite's
+ * ON DELETE SET NULL never promotes unkept subtasks to top-level tasks while
+ * keeping any subtask explicitly marked `permanentArchive` (which SQLite then
+ * detaches via ON DELETE SET NULL).
  */
 function deleteTasksWithSubtasks(
   client: Database,
@@ -38,7 +40,13 @@ function deleteTasksWithSubtasks(
     const chunk = ids.slice(i, i + DELETE_BATCH_SIZE);
     totalChanges += client
       .delete(tasks)
-      .where(and(inArray(tasks.parentId, chunk), eq(tasks.userId, ownerId)))
+      .where(
+        and(
+          inArray(tasks.parentId, chunk),
+          eq(tasks.userId, ownerId),
+          eq(tasks.permanentArchive, false),
+        ),
+      )
       .run().changes;
     totalChanges += client
       .delete(tasks)
