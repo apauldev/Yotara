@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.94.15](https://github.com/apauldev/Yotara/compare/v0.94.14...v0.94.15) (2026-12-02)
+
+
+### Bug Fixes
+
+* **api:** enforce task parentId and baseTaskId ownership (SEC-6) ([b539108](https://github.com/apauldev/Yotara/commit/b539108e8509d83cfea5fc0f371b9bc44d197495))
+* **api:** ignore trashed subtasks on reparent and use relative dates in calendar spec ([866a47e](https://github.com/apauldev/Yotara/commit/866a47e01a432acf634d1acb5a277238d5418a22))
+
 ## [0.94.14](https://github.com/apauldev/Yotara/compare/v0.94.13...v0.94.14) (2026-11-30)
 
 
