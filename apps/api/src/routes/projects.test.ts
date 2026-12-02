@@ -1118,3 +1118,73 @@ test('projects can be reordered and foreign or duplicate ids are rejected', asyn
     await ctx.cleanup();
   }
 });
+
+test('PATCH /projects/:id preserves concurrent partial edits and returns 404 on delete race (DATA-3)', async () => {
+  const ctx = await createAuthedApp();
+
+  try {
+    const cookie = await signUpAndGetCookie(`data3-projects-${randomUUID()}@example.com`);
+
+    const createRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/projects',
+      headers: { cookie },
+      payload: { name: 'Initial Project', color: 'olive' },
+    });
+    assert.equal(createRes.statusCode, 201);
+    const projectId = createRes.json().id as string;
+
+    const [patchName, patchColor] = await Promise.all([
+      ctx.app.inject({
+        method: 'PATCH',
+        url: `/projects/${projectId}`,
+        headers: { cookie },
+        payload: { name: 'Renamed Project' },
+      }),
+      ctx.app.inject({
+        method: 'PATCH',
+        url: `/projects/${projectId}`,
+        headers: { cookie },
+        payload: { color: 'forest' },
+      }),
+    ]);
+    assert.equal(patchName.statusCode, 200);
+    assert.equal(patchColor.statusCode, 200);
+
+    const fetchRes = await ctx.app.inject({
+      method: 'GET',
+      url: `/projects/${projectId}`,
+      headers: { cookie },
+    });
+    assert.equal(fetchRes.statusCode, 200);
+    assert.equal(fetchRes.json().name, 'Renamed Project');
+    assert.equal(fetchRes.json().color, 'forest');
+
+    const doomedRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/projects',
+      headers: { cookie },
+      payload: { name: 'Doomed Project' },
+    });
+    assert.equal(doomedRes.statusCode, 201);
+    const doomedId = doomedRes.json().id as string;
+
+    const [racePatch, raceDelete] = await Promise.all([
+      ctx.app.inject({
+        method: 'PATCH',
+        url: `/projects/${doomedId}`,
+        headers: { cookie },
+        payload: { name: 'Updated After Delete' },
+      }),
+      ctx.app.inject({
+        method: 'DELETE',
+        url: `/projects/${doomedId}`,
+        headers: { cookie },
+      }),
+    ]);
+    assert.equal(raceDelete.statusCode, 200);
+    assert.equal(racePatch.statusCode, 404);
+  } finally {
+    await ctx.cleanup();
+  }
+});

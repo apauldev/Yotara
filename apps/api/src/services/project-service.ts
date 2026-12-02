@@ -17,8 +17,8 @@ type ProjectWithCountsRow = typeof projects.$inferSelect & {
   openTaskCount: number;
 };
 
-async function loadProjectById(projectId: string, ownerId: string) {
-  const [project] = await db
+function loadProjectByIdSync(projectId: string, ownerId: string, client: Database = db) {
+  const [project] = client
     .select({
       id: projects.id,
       ownerId: projects.ownerId,
@@ -44,9 +44,14 @@ async function loadProjectById(projectId: string, ownerId: string) {
       and(eq(projects.id, projectId), eq(projects.ownerId, ownerId), isNull(projects.retiredAt)),
     )
     .groupBy(projects.id)
-    .limit(1);
+    .limit(1)
+    .all();
 
   return project as ProjectWithCountsRow | undefined;
+}
+
+async function loadProjectById(projectId: string, ownerId: string) {
+  return loadProjectByIdSync(projectId, ownerId);
 }
 
 /** A project the onboarding seeder may insert. */
@@ -195,39 +200,43 @@ export async function updateProjectForOwner(
   ownerId: string,
   projectId: string,
   body: UpdateProjectDto,
-  existing?: ProjectWithCountsRow | null,
 ) {
-  const current = existing ?? (await loadProjectById(projectId, ownerId));
-  if (!current) {
-    return null;
-  }
+  return db.transaction(
+    (tx) => {
+      const current = loadProjectByIdSync(projectId, ownerId, tx);
+      if (!current) {
+        return null;
+      }
 
-  const patch = normalizeProjectUpdatePayload(body);
-  const nextKind = patch.kind ?? current.kind;
+      const patch = normalizeProjectUpdatePayload(body);
+      const nextKind = patch.kind ?? current.kind;
 
-  await db
-    .update(projects)
-    .set({
-      name: patch.name ?? current.name,
-      description:
-        body.description !== undefined
-          ? (patch.description ?? null)
-          : (current.description ?? null),
-      color: body.color !== undefined ? (patch.color ?? null) : (current.color ?? null),
-      kind: nextKind,
-      targetDate:
-        nextKind === 'ongoing'
-          ? null
-          : body.targetDate !== undefined
-            ? (patch.targetDate ?? null)
-            : (current.targetDate ?? null),
-      pinned: patch.pinned !== undefined ? patch.pinned : current.pinned,
-      sortOrder: patch.sortOrder !== undefined ? patch.sortOrder : current.sortOrder,
-      updatedAt: nowIsoTimestamp(),
-    })
-    .where(and(eq(projects.id, projectId), eq(projects.ownerId, ownerId)));
+      tx.update(projects)
+        .set({
+          name: patch.name ?? current.name,
+          description:
+            body.description !== undefined
+              ? (patch.description ?? null)
+              : (current.description ?? null),
+          color: body.color !== undefined ? (patch.color ?? null) : (current.color ?? null),
+          kind: nextKind,
+          targetDate:
+            nextKind === 'ongoing'
+              ? null
+              : body.targetDate !== undefined
+                ? (patch.targetDate ?? null)
+                : (current.targetDate ?? null),
+          pinned: patch.pinned !== undefined ? patch.pinned : current.pinned,
+          sortOrder: patch.sortOrder !== undefined ? patch.sortOrder : current.sortOrder,
+          updatedAt: nowIsoTimestamp(),
+        })
+        .where(and(eq(projects.id, projectId), eq(projects.ownerId, ownerId)))
+        .run();
 
-  return loadProjectById(projectId, ownerId);
+      return loadProjectByIdSync(projectId, ownerId, tx) ?? null;
+    },
+    { behavior: 'immediate' },
+  );
 }
 
 /**

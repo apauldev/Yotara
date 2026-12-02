@@ -179,12 +179,11 @@ export function updateTaskForOwnerSync(
   ownerId: string,
   taskId: string,
   body: UpdateTaskDto,
-  existing?: TaskRow | null,
   tz?: string,
   tx?: Database,
 ): (TaskRow & { labels: string[] }) | null {
   const run = (client: Database) => {
-    const current = existing ?? getTaskForOwnerSync(taskId, ownerId, client);
+    const current = getTaskForOwnerSync(taskId, ownerId, client);
     if (!current) {
       return null;
     }
@@ -449,11 +448,10 @@ export async function updateTaskForOwner(
   ownerId: string,
   taskId: string,
   body: UpdateTaskDto,
-  existing?: TaskRow | null,
   tz?: string,
   tx?: Database,
 ): Promise<(TaskRow & { labels: string[] }) | null> {
-  return updateTaskForOwnerSync(ownerId, taskId, body, existing, tz, tx);
+  return updateTaskForOwnerSync(ownerId, taskId, body, tz, tx);
 }
 
 /** Applies one patch to several owned tasks atomically. */
@@ -470,13 +468,10 @@ export function updateTasksForOwner(
   db.transaction(
     (tx) => {
       for (const id of ids) {
-        const existing = getTaskForOwnerSync(id, ownerId, tx);
-        if (!existing) {
-          missing.push(id);
-          continue;
-        }
-        if (updateTaskForOwnerSync(ownerId, id, patch, existing, tz, tx)) {
+        if (updateTaskForOwnerSync(ownerId, id, patch, tz, tx)) {
           updated += 1;
+        } else {
+          missing.push(id);
         }
       }
     },

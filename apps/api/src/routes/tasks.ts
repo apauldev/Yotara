@@ -549,11 +549,6 @@ export default async function taskRoutes(fastify: FastifyInstance) {
       }
 
       const userId = request.userId;
-      const existing = await getTaskForOwner(request.params.id, userId);
-      if (!existing) {
-        return sendNotFound(reply, 'Task not found');
-      }
-
       if (request.body.projectId != null) {
         const project = await resolveProjectIdForTaskWrite(userId, request.body.projectId);
         if (!project.ok) {
@@ -566,11 +561,10 @@ export default async function taskRoutes(fastify: FastifyInstance) {
         userId,
         request.params.id,
         request.body,
-        existing,
         request.query.tz,
       );
       if (!updated) {
-        return reply.code(500).send({ message: 'Failed to update task' });
+        return sendNotFound(reply, 'Task not found');
       }
 
       return toTask(updated, updated.labels);
