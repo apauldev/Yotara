@@ -23,6 +23,12 @@ export const CALENDAR_WINDOW_FUTURE_DAYS = 366;
 export const CALENDAR_MAX_RANGE_DAYS = 400;
 
 /**
+ * Maximum rows per multi-row INSERT / DELETE chunk so SQLite's 32,766
+ * bound-parameter limit is never exceeded (17 columns * 500 + 1 = 8,501).
+ */
+const CALENDAR_EVENT_BATCH_SIZE = 500;
+
+/**
  * The half-open instant range the ingest window covers.
  *
  * The bounds are UTC calendar days: the window is a server-side concern, and
@@ -72,78 +78,85 @@ export function replaceCalendarEventsForSource(
   sourceId: string,
   window: { start: string; end: string },
   events: readonly CalendarEventInput[],
+  tx?: Database,
 ): number {
   const now = nowIsoTimestamp();
 
-  db.transaction(
-    (tx) => {
-      const rows = events.map((event) => ({
-        id: calendarEventId(sourceId, event.uid, event.recurrenceId),
-        sourceId,
-        userId: ownerId,
-        uid: event.uid,
-        recurrenceId: event.recurrenceId,
-        summary: event.summary,
-        description: event.description,
-        location: event.location,
-        startAt: event.startAt,
-        endAt: event.endAt,
-        allDay: event.allDay,
-        startDate: event.startDate,
-        endDate: event.endDate,
-        timezone: event.timezone,
-        floating: event.floating,
-        status: event.status,
-        updatedAt: now,
-      }));
+  const run = (client: Database) => {
+    const rows = events.map((event) => ({
+      id: calendarEventId(sourceId, event.uid, event.recurrenceId),
+      sourceId,
+      userId: ownerId,
+      uid: event.uid,
+      recurrenceId: event.recurrenceId,
+      summary: event.summary,
+      description: event.description,
+      location: event.location,
+      startAt: event.startAt,
+      endAt: event.endAt,
+      allDay: event.allDay,
+      startDate: event.startDate,
+      endDate: event.endDate,
+      timezone: event.timezone,
+      floating: event.floating,
+      status: event.status,
+      updatedAt: now,
+    }));
 
-      if (rows.length > 0) {
-        tx.insert(calendarEvents)
-          .values(rows)
-          .onConflictDoUpdate({
-            target: [calendarEvents.sourceId, calendarEvents.uid, calendarEvents.recurrenceId],
-            set: {
-              summary: sql`excluded.summary`,
-              description: sql`excluded.description`,
-              location: sql`excluded.location`,
-              startAt: sql`excluded.start_at`,
-              endAt: sql`excluded.end_at`,
-              allDay: sql`excluded.all_day`,
-              startDate: sql`excluded.start_date`,
-              endDate: sql`excluded.end_date`,
-              timezone: sql`excluded.timezone`,
-              floating: sql`excluded.floating`,
-              status: sql`excluded.status`,
-              updatedAt: now,
-            },
-          })
-          .run();
-      }
+    for (let i = 0; i < rows.length; i += CALENDAR_EVENT_BATCH_SIZE) {
+      const chunk = rows.slice(i, i + CALENDAR_EVENT_BATCH_SIZE);
+      client
+        .insert(calendarEvents)
+        .values(chunk)
+        .onConflictDoUpdate({
+          target: [calendarEvents.sourceId, calendarEvents.uid, calendarEvents.recurrenceId],
+          set: {
+            summary: sql`excluded.summary`,
+            description: sql`excluded.description`,
+            location: sql`excluded.location`,
+            startAt: sql`excluded.start_at`,
+            endAt: sql`excluded.end_at`,
+            allDay: sql`excluded.all_day`,
+            startDate: sql`excluded.start_date`,
+            endDate: sql`excluded.end_date`,
+            timezone: sql`excluded.timezone`,
+            floating: sql`excluded.floating`,
+            status: sql`excluded.status`,
+            updatedAt: now,
+          },
+        })
+        .run();
+    }
 
-      // Everything for this source inside the window that the new set does
-      // not mention is gone: an event was deleted from the feed, or it was
-      // cancelled.
-      const keep = new Set(rows.map((row) => row.id));
-      const stale = tx
-        .select({ id: calendarEvents.id })
-        .from(calendarEvents)
-        .where(
-          and(
-            eq(calendarEvents.sourceId, sourceId),
-            lt(calendarEvents.startAt, window.end),
-            gt(calendarEvents.endAt, window.start),
-          ),
-        )
-        .all()
-        .map((row) => row.id)
-        .filter((id) => !keep.has(id));
+    // Everything for this source inside the window that the new set does
+    // not mention is gone: an event was deleted from the feed, or it was
+    // cancelled.
+    const keep = new Set(rows.map((row) => row.id));
+    const stale = client
+      .select({ id: calendarEvents.id })
+      .from(calendarEvents)
+      .where(
+        and(
+          eq(calendarEvents.sourceId, sourceId),
+          lt(calendarEvents.startAt, window.end),
+          gt(calendarEvents.endAt, window.start),
+        ),
+      )
+      .all()
+      .map((row) => row.id)
+      .filter((id) => !keep.has(id));
 
-      if (stale.length > 0) {
-        tx.delete(calendarEvents).where(inArray(calendarEvents.id, stale)).run();
-      }
-    },
-    { behavior: 'immediate' },
-  );
+    for (let i = 0; i < stale.length; i += CALENDAR_EVENT_BATCH_SIZE) {
+      const chunk = stale.slice(i, i + CALENDAR_EVENT_BATCH_SIZE);
+      client.delete(calendarEvents).where(inArray(calendarEvents.id, chunk)).run();
+    }
+  };
+
+  if (tx) {
+    run(tx);
+  } else {
+    db.transaction(run, { behavior: 'immediate' });
+  }
 
   return events.length;
 }
@@ -176,14 +189,14 @@ export function listCalendarEventsForOwner(
   tz?: string,
 ): CalendarEventDto[] {
   const range = calendarRangeToInstants(from, to, tz);
-  // Floating events are stored as UTC-shaped values whose date and time parts
-  // represent the feed's wall clock. Filter them against the requested dates
-  // interpreted as UTC so the reader's timezone cannot shift them out of the
-  // range before projectEventToZone preserves their wall clock.
+  // Floating and all-day events are stored as UTC-shaped midnight/wall-clock
+  // values. Filter them against the requested calendar dates interpreted as UTC
+  // so the reader's timezone cannot shift adjacent days into or out of range
+  // before projectEventToZone formats their dates.
   const floatingRange = calendarRangeToInstants(from, to, 'UTC');
 
   // An inverted range matches nothing rather than erroring.
-  if (range.end <= range.start) {
+  if (range.end <= range.start || floatingRange.end <= floatingRange.start) {
     return [];
   }
 
@@ -213,12 +226,13 @@ export function listCalendarEventsForOwner(
         eq(calendarSources.enabled, true),
         or(
           and(
-            eq(calendarEvents.floating, true),
+            or(eq(calendarEvents.floating, true), eq(calendarEvents.allDay, true)),
             lt(calendarEvents.startAt, floatingRange.end),
             gt(calendarEvents.endAt, floatingRange.start),
           ),
           and(
             eq(calendarEvents.floating, false),
+            eq(calendarEvents.allDay, false),
             lt(calendarEvents.startAt, range.end),
             gt(calendarEvents.endAt, range.start),
           ),

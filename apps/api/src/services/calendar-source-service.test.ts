@@ -14,8 +14,9 @@ process.env['CALENDAR_ENCRYPTION_KEY'] = calendarSecret;
 const { db, sqlite } = await import('../db/client.js');
 const { calendarSources, users } = await import('../db/schema.js');
 const { decryptUrl, hashUrl } = await import('../lib/calendar-encryption.js');
-const { ConflictError } = await import('../lib/app-error.js');
+const { ConflictError, UnprocessableEntityError } = await import('../lib/app-error.js');
 const { createCalendarSourceForOwner } = await import('./calendar-source-service.js');
+const { calendarIngestWindow } = await import('./calendar-event-service.js');
 
 after(() => {
   sqlite.close();
@@ -78,4 +79,78 @@ test('connecting with a webcal URL normalizes and stores the HTTPS feed URL', as
     1,
     'a second source should not be stored for the same HTTPS feed',
   );
+});
+
+test('connecting syncs > 1,927 events and leaves no orphan source on bad feeds (DATA-1)', async () => {
+  const ownerId = randomUUID();
+  await db.insert(users).values({
+    id: ownerId,
+    name: 'Bulk Calendar User',
+    email: `${ownerId}@example.com`,
+    emailVerified: true,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  });
+
+  const sourcesBeforeFail = db
+    .select({ id: calendarSources.id })
+    .from(calendarSources)
+    .all().length;
+  await assert.rejects(
+    createCalendarSourceForOwner(
+      ownerId,
+      { url: 'https://calendar.example.test/not-ical.ics' },
+      {
+        fetchFeed: async () => ({
+          body: '<html>not a calendar</html>',
+          notModified: false,
+          status: 200,
+          etag: null,
+          lastModified: null,
+        }),
+      },
+    ),
+    UnprocessableEntityError,
+  );
+  assert.equal(
+    db.select({ id: calendarSources.id }).from(calendarSources).all().length,
+    sourcesBeforeFail,
+    'failed initial sync must never leave an orphaned calendar_sources row',
+  );
+
+  // Build >1,927 valid VEVENT entries inside the current ingest window.
+  const window = calendarIngestWindow();
+  const dtStamp = window.start.slice(0, 10).replaceAll('-', '') + 'T120000Z';
+  const startDate = new Date(Date.parse(window.start) + 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10)
+    .replaceAll('-', '');
+  const vevents = Array.from({ length: 2100 }, (_, i) => [
+    'BEGIN:VEVENT',
+    `UID:bulk-${i}@example.test`,
+    `DTSTAMP:${dtStamp}`,
+    `DTSTART:${startDate}T090000Z`,
+    `DTEND:${startDate}T093000Z`,
+    `SUMMARY:Event ${i}`,
+    'END:VEVENT',
+  ]).flat();
+  const largeFeed = ['BEGIN:VCALENDAR', 'VERSION:2.0', ...vevents, 'END:VCALENDAR', ''].join(
+    '\r\n',
+  );
+
+  const created = await createCalendarSourceForOwner(
+    ownerId,
+    { url: 'https://calendar.example.test/large.ics', name: 'Large Feed' },
+    {
+      fetchFeed: async () => ({
+        body: largeFeed,
+        notModified: false,
+        status: 200,
+        etag: null,
+        lastModified: null,
+      }),
+    },
+  );
+
+  assert.equal(created.eventCount, 2100);
 });

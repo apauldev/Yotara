@@ -137,6 +137,58 @@ function assertLooksLikeCalendar(body: string): void {
   }
 }
 
+type FetchAndParseResult =
+  | { ok: false; errorMessage: string }
+  | { ok: true; notModified: true; etag: string | null; lastModified: string | null }
+  | {
+      ok: true;
+      notModified: false;
+      etag: string | null;
+      lastModified: string | null;
+      parsed: ReturnType<typeof parseCalendarFeed>;
+    };
+
+async function fetchAndParseCalendarFeed(
+  url: string,
+  fetchFeed: CalendarFeedFetcher,
+  fetchOptions: CalendarFetchOptions,
+  ingestWindow: { start: string; end: string },
+): Promise<FetchAndParseResult> {
+  let response: CalendarFetchResult;
+  try {
+    response = await fetchFeed(url, fetchOptions);
+  } catch (error) {
+    return { ok: false, errorMessage: describeFetchFailure(error) };
+  }
+
+  if (response.notModified) {
+    return {
+      ok: true,
+      notModified: true,
+      etag: response.etag,
+      lastModified: response.lastModified,
+    };
+  }
+
+  try {
+    assertLooksLikeCalendar(response.body);
+    const parsed = parseCalendarFeed(response.body, { window: ingestWindow });
+    return {
+      ok: true,
+      notModified: false,
+      etag: response.etag,
+      lastModified: response.lastModified,
+      parsed,
+    };
+  } catch (error) {
+    const errorMessage =
+      error instanceof UnprocessableEntityError
+        ? error.message
+        : 'The calendar feed could not be read.';
+    return { ok: false, errorMessage };
+  }
+}
+
 /** The fields of a source that become a `CalendarSource`. */
 interface CalendarSourceView {
   id: string;
@@ -247,11 +299,40 @@ export async function createCalendarSourceForOwner(
     throw new UnprocessableEntityError(describeFetchFailure(error));
   }
 
+  const existingDuplicate = db
+    .select({ id: calendarSources.id })
+    .from(calendarSources)
+    .where(and(eq(calendarSources.userId, ownerId), eq(calendarSources.urlHash, urlHash)))
+    .limit(1)
+    .get();
+  if (existingDuplicate) {
+    throw new ConflictError('That calendar is already connected.');
+  }
+
+  // Fetch and parse before opening the write transaction so failed/invalid feeds
+  // never persist a calendar_sources row, and the initial events commit
+  // atomically alongside the new source row.
+  const fetchFeed = options.fetchFeed ?? fetchCalendarFeed;
+  const ingestWindow = calendarIngestWindow();
+  const fetched = await fetchAndParseCalendarFeed(
+    url,
+    fetchFeed,
+    { allowInsecureUrls: insecureUrlsAllowed(), etag: null, lastModified: null },
+    ingestWindow,
+  );
+  if (!fetched.ok) {
+    throw new UnprocessableEntityError(fetched.errorMessage);
+  }
+
+  const events = fetched.notModified ? [] : fetched.parsed.events;
   const host = describeSourceUrl(url);
   const id = randomUUID();
   const now = nowIsoTimestamp();
+  const name = normalizeSourceName(body.name, host);
+  const color = normalizeSourceColor(body.color);
+  const urlCiphertext = encryptUrl(url);
 
-  db.transaction(
+  const createdRow = db.transaction(
     (tx) => {
       const duplicate = tx
         .select({ id: calendarSources.id })
@@ -264,37 +345,33 @@ export async function createCalendarSourceForOwner(
         throw new ConflictError('That calendar is already connected.');
       }
 
-      tx.insert(calendarSources)
-        .values({
-          id,
-          userId: ownerId,
-          name: normalizeSourceName(body.name, host),
-          urlCiphertext: encryptUrl(url),
-          urlHash,
-          color: normalizeSourceColor(body.color),
-          enabled: true,
-          createdAt: now,
-          updatedAt: now,
-        })
-        .run();
+      const row = {
+        id,
+        userId: ownerId,
+        name,
+        urlCiphertext,
+        urlHash,
+        color,
+        enabled: true,
+        etag: fetched.etag,
+        lastModified: fetched.lastModified,
+        lastFetchedAt: now,
+        lastSuccessAt: now,
+        lastError: null,
+        nextAttemptAt: null,
+        failureCount: 0,
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      tx.insert(calendarSources).values(row).run();
+      replaceCalendarEventsForSource(ownerId, id, ingestWindow, events, tx);
+      return row;
     },
     { behavior: 'immediate' },
   );
 
-  // The first fetch is part of connecting: a source that cannot be read is
-  // not worth having, and the person should find out now rather than later.
-  const status = await syncCalendarSource(id, ownerId, { ...options, plainUrl: url });
-  if (status.lastError) {
-    db.delete(calendarSources).where(eq(calendarSources.id, id)).run();
-    throw new UnprocessableEntityError(status.lastError);
-  }
-
-  const row = await getCalendarSourceForOwner(id, ownerId);
-  if (!row) {
-    throw new NotFoundError('Calendar not found');
-  }
-
-  return toCalendarSource({ ...row, eventCount: status.eventCount }, host);
+  return toCalendarSource({ ...createdRow, eventCount: events.length }, host);
 }
 
 /**
@@ -396,7 +473,7 @@ export async function syncCalendarSource(
   const source = db
     .select()
     .from(calendarSources)
-    .where(eq(calendarSources.id, sourceId))
+    .where(and(eq(calendarSources.id, sourceId), eq(calendarSources.userId, ownerId)))
     .limit(1)
     .get();
 
@@ -418,25 +495,28 @@ export async function syncCalendarSource(
     }
   }
 
-  const fetchOptions: CalendarFetchOptions = {
-    allowInsecureUrls: insecureUrlsAllowed(),
-    etag: source.etag,
-    lastModified: source.lastModified,
-  };
-
-  let response;
-  try {
-    response = await fetchFeed(url, fetchOptions);
-  } catch (error) {
-    return recordCalendarFailure(source, describeFetchFailure(error));
+  const ingestWindow = calendarIngestWindow();
+  const fetched = await fetchAndParseCalendarFeed(
+    url,
+    fetchFeed,
+    {
+      allowInsecureUrls: insecureUrlsAllowed(),
+      etag: source.etag,
+      lastModified: source.lastModified,
+    },
+    ingestWindow,
+  );
+  if (!fetched.ok) {
+    return recordCalendarFailure(source, fetched.errorMessage);
   }
 
   const now = nowIsoTimestamp();
 
-  if (response.notModified) {
+  if (fetched.notModified) {
     // Nothing changed, so the stored events are still current. Only the fetch
     // timestamp moves.
-    db.update(calendarSources)
+    const updated = db
+      .update(calendarSources)
       .set({
         lastFetchedAt: now,
         updatedAt: now,
@@ -444,8 +524,12 @@ export async function syncCalendarSource(
         nextAttemptAt: null,
         failureCount: 0,
       })
-      .where(eq(calendarSources.id, sourceId))
+      .where(and(eq(calendarSources.id, sourceId), eq(calendarSources.userId, ownerId)))
       .run();
+
+    if (updated.changes === 0) {
+      throw new NotFoundError('Calendar not found');
+    }
 
     return {
       sourceId,
@@ -457,42 +541,52 @@ export async function syncCalendarSource(
     };
   }
 
-  const ingestWindow = calendarIngestWindow();
-  let parsed;
   try {
-    assertLooksLikeCalendar(response.body);
-    parsed = parseCalendarFeed(response.body, { window: ingestWindow });
+    db.transaction(
+      (tx) => {
+        const current = tx
+          .select({ id: calendarSources.id })
+          .from(calendarSources)
+          .where(and(eq(calendarSources.id, sourceId), eq(calendarSources.userId, ownerId)))
+          .limit(1)
+          .get();
+
+        if (!current) {
+          throw new NotFoundError('Calendar not found');
+        }
+
+        replaceCalendarEventsForSource(ownerId, sourceId, ingestWindow, fetched.parsed.events, tx);
+
+        tx.update(calendarSources)
+          .set({
+            lastFetchedAt: now,
+            lastSuccessAt: now,
+            etag: fetched.etag,
+            lastModified: fetched.lastModified,
+            lastError: null,
+            nextAttemptAt: null,
+            failureCount: 0,
+            updatedAt: now,
+          })
+          .where(and(eq(calendarSources.id, sourceId), eq(calendarSources.userId, ownerId)))
+          .run();
+      },
+      { behavior: 'immediate' },
+    );
   } catch (error) {
-    const message =
-      error instanceof UnprocessableEntityError
-        ? error.message
-        : 'The calendar feed could not be read.';
-    return recordCalendarFailure(source, message);
+    if (error instanceof NotFoundError) {
+      throw error;
+    }
+    return recordCalendarFailure(source, 'The calendar events could not be saved.');
   }
-
-  replaceCalendarEventsForSource(ownerId, sourceId, ingestWindow, parsed.events);
-
-  db.update(calendarSources)
-    .set({
-      lastFetchedAt: now,
-      lastSuccessAt: now,
-      etag: response.etag,
-      lastModified: response.lastModified,
-      lastError: null,
-      nextAttemptAt: null,
-      failureCount: 0,
-      updatedAt: now,
-    })
-    .where(eq(calendarSources.id, sourceId))
-    .run();
 
   return {
     sourceId,
-    eventCount: parsed.events.length,
+    eventCount: fetched.parsed.events.length,
     lastFetchedAt: now,
     lastSuccessAt: now,
     lastError: null,
-    truncated: parsed.truncated,
+    truncated: fetched.parsed.truncated,
   };
 }
 
