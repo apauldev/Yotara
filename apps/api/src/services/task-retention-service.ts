@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
 import { db, type Database } from '../db/client.js';
 import { projects, tasks } from '../db/schema.js';
 import { nowIsoTimestamp } from '../lib/timestamps.js';
@@ -6,55 +6,101 @@ import type { TaskRow } from './task-mapper.js';
 import { getTaskForOwnerSync } from './task-query-service.js';
 import { getArchiveAutoDeleteForOwner } from './task-policy.js';
 
+const DELETE_BATCH_SIZE = 500;
+
+/**
+ * Collect matching parent task ids first, delete their non-kept subtasks,
+ * then delete the matched tasks inside the caller's transaction so SQLite's
+ * ON DELETE SET NULL never promotes unkept subtasks to top-level tasks while
+ * keeping any subtask explicitly marked `permanentArchive` (which SQLite then
+ * detaches via ON DELETE SET NULL).
+ */
+function deleteTasksWithSubtasks(
+  client: Database,
+  ownerId: string,
+  conditions: [SQL, ...SQL[]],
+): number {
+  if (conditions.length === 0) {
+    throw new Error('deleteTasksWithSubtasks requires at least one filter condition');
+  }
+
+  const matched = client
+    .select({ id: tasks.id })
+    .from(tasks)
+    .where(and(eq(tasks.userId, ownerId), ...conditions))
+    .all();
+  if (matched.length === 0) {
+    return 0;
+  }
+
+  const ids = matched.map((row) => row.id);
+  let totalChanges = 0;
+
+  for (let i = 0; i < ids.length; i += DELETE_BATCH_SIZE) {
+    const chunk = ids.slice(i, i + DELETE_BATCH_SIZE);
+    totalChanges += client
+      .delete(tasks)
+      .where(
+        and(
+          inArray(tasks.parentId, chunk),
+          eq(tasks.userId, ownerId),
+          eq(tasks.permanentArchive, false),
+        ),
+      )
+      .run().changes;
+    totalChanges += client
+      .delete(tasks)
+      .where(and(inArray(tasks.id, chunk), eq(tasks.userId, ownerId)))
+      .run().changes;
+  }
+
+  return totalChanges;
+}
+
 export async function cleanupExpiredArchivedTasks(ownerId: string): Promise<number> {
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - 30);
   const cutoffIso = cutoff.toISOString();
 
-  // Soft-deleted tasks stay in Trash for the same 30-day recovery window as
-  // completed tasks. Only purge rows that have aged past it — deleting every
-  // deletedAt row here made "recover within 30 days" impossible.
-  await db
-    .delete(tasks)
-    .where(
-      and(
-        eq(tasks.userId, ownerId),
+  return db.transaction(
+    (tx) => {
+      // Soft-deleted tasks stay in Trash for the same 30-day recovery window as
+      // completed tasks. Only purge rows that have aged past it — deleting every
+      // deletedAt row here made "recover within 30 days" impossible.
+      deleteTasksWithSubtasks(tx, ownerId, [
         isNotNull(tasks.deletedAt),
         sql`${tasks.deletedAt} < ${cutoffIso}`,
-      ),
-    );
+      ]);
 
-  // Retired projects whose tasks have aged past the recovery window are
-  // also purged so soft-deleted projects don't linger in SQLite forever.
-  await db
-    .delete(projects)
-    .where(
-      and(
-        eq(projects.ownerId, ownerId),
-        isNotNull(projects.retiredAt),
-        sql`${projects.retiredAt} < ${cutoffIso}`,
-      ),
-    );
+      // Retired projects whose tasks have aged past the recovery window are
+      // also purged so soft-deleted projects don't linger in SQLite forever.
+      tx.delete(projects)
+        .where(
+          and(
+            eq(projects.ownerId, ownerId),
+            isNotNull(projects.retiredAt),
+            sql`${projects.retiredAt} < ${cutoffIso}`,
+          ),
+        )
+        .run();
 
-  const archiveAutoDelete = await getArchiveAutoDeleteForOwner(ownerId);
-  if (!archiveAutoDelete) {
-    return 0;
-  }
+      const archiveAutoDelete = getArchiveAutoDeleteForOwner(ownerId, tx);
+      if (!archiveAutoDelete) {
+        return 0;
+      }
 
-  await db
-    .delete(tasks)
-    .where(
-      and(
-        eq(tasks.userId, ownerId),
+      deleteTasksWithSubtasks(tx, ownerId, [
         eq(tasks.completed, true),
         eq(tasks.permanentArchive, false),
         isNotNull(tasks.archivedAt),
         isNull(tasks.deletedAt),
         sql`${tasks.archivedAt} < ${cutoffIso}`,
-      ),
-    );
+      ]);
 
-  return 1;
+      return 1;
+    },
+    { behavior: 'immediate' },
+  );
 }
 
 /**
@@ -65,16 +111,10 @@ export async function cleanupExpiredArchivedTasks(ownerId: string): Promise<numb
  */
 export function clearCompletedTasksForOwner(ownerId: string, tx?: Database): number {
   const run = (client: Database) =>
-    client
-      .delete(tasks)
-      .where(
-        and(
-          eq(tasks.userId, ownerId),
-          eq(tasks.completed, true),
-          eq(tasks.permanentArchive, false),
-        ),
-      )
-      .run().changes;
+    deleteTasksWithSubtasks(client, ownerId, [
+      eq(tasks.completed, true),
+      eq(tasks.permanentArchive, false),
+    ]);
 
   return tx ? run(tx) : db.transaction(run, { behavior: 'immediate' });
 }
@@ -137,9 +177,46 @@ export function restoreTaskForOwner(ownerId: string, taskId: string): boolean {
     }
 
     const now = nowIsoTimestamp();
+    let detachFromRetiredProject = false;
+    if (target.projectId) {
+      const [projectRow] = client
+        .select({ retiredAt: projects.retiredAt })
+        .from(projects)
+        .where(and(eq(projects.id, target.projectId), eq(projects.ownerId, ownerId)))
+        .limit(1)
+        .all();
+
+      if (projectRow?.retiredAt) {
+        if (projectRow.retiredAt === target.deletedAt) {
+          // The project was retired with the same stamp; un-retire it so the
+          // tasks land back in their original project.
+          client
+            .update(projects)
+            .set({ retiredAt: null, updatedAt: now })
+            .where(
+              and(
+                eq(projects.id, target.projectId),
+                eq(projects.ownerId, ownerId),
+                eq(projects.retiredAt, target.deletedAt),
+              ),
+            )
+            .run();
+        } else {
+          // The project was retired separately under another stamp and must stay
+          // retired; detach restored tasks rather than leaving active tasks
+          // pointing at a retired (404) project.
+          detachFromRetiredProject = true;
+        }
+      }
+    }
+
     const restored = client
       .update(tasks)
-      .set({ deletedAt: null, updatedAt: now })
+      .set(
+        detachFromRetiredProject
+          ? { deletedAt: null, projectId: null, sectionId: null, updatedAt: now }
+          : { deletedAt: null, updatedAt: now },
+      )
       .where(
         target.projectId
           ? and(
@@ -150,22 +227,6 @@ export function restoreTaskForOwner(ownerId: string, taskId: string): boolean {
           : and(eq(tasks.userId, ownerId), eq(tasks.deletedAt, target.deletedAt)),
       )
       .run();
-
-    // The project was retired with the same stamp; un-retire it so the tasks
-    // land back in their original project instead of as orphaned Inbox items.
-    if (target.projectId) {
-      client
-        .update(projects)
-        .set({ retiredAt: null, updatedAt: now })
-        .where(
-          and(
-            eq(projects.id, target.projectId),
-            eq(projects.ownerId, ownerId),
-            isNotNull(projects.retiredAt),
-          ),
-        )
-        .run();
-    }
 
     return restored.changes > 0;
   };

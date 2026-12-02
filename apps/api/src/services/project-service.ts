@@ -405,55 +405,64 @@ export async function deleteProjectForOwner(
   ownerId: string,
   options: DeleteProjectOptions = { keepTasks: true },
 ): Promise<boolean> {
-  const current = await loadProjectById(projectId, ownerId);
-  if (!current) {
-    return false;
-  }
-
   const now = nowIsoTimestamp();
   const keepTasks = options.keepTasks !== false;
 
-  db.transaction((tx) => {
-    let softDeletedTasksCount = 0;
-    if (keepTasks) {
-      tx.update(tasks)
-        .set({
-          projectId: null,
-          sectionId: null,
-          updatedAt: now,
-        })
-        .where(and(eq(tasks.projectId, projectId), eq(tasks.userId, ownerId)))
-        .run();
-    } else {
-      const updateResult = tx
-        .update(tasks)
-        .set({
-          deletedAt: now,
-          updatedAt: now,
-        })
-        .where(
-          and(eq(tasks.projectId, projectId), eq(tasks.userId, ownerId), isNull(tasks.deletedAt)),
-        )
-        .run();
-      softDeletedTasksCount = updateResult.changes;
-    }
+  return db.transaction(
+    (tx) => {
+      const current = loadProjectByIdSync(projectId, ownerId, tx);
+      if (!current) {
+        return false;
+      }
 
-    if (keepTasks || softDeletedTasksCount === 0) {
-      tx.delete(projects)
-        .where(and(eq(projects.id, projectId), eq(projects.ownerId, ownerId)))
-        .run();
-    } else {
-      // Keep the project row with a retired stamp matching its tasks, so the
-      // whole deletion can be undone from Trash as one unit. Retired projects
-      // are filtered out of every normal project listing.
-      tx.update(projects)
-        .set({ retiredAt: now, updatedAt: now })
-        .where(and(eq(projects.id, projectId), eq(projects.ownerId, ownerId)))
-        .run();
-    }
-  });
+      let hasRemainingTasks = false;
+      if (keepTasks) {
+        tx.update(tasks)
+          .set({
+            projectId: null,
+            sectionId: null,
+            updatedAt: now,
+          })
+          .where(and(eq(tasks.projectId, projectId), eq(tasks.userId, ownerId)))
+          .run();
+      } else {
+        tx.update(tasks)
+          .set({
+            deletedAt: now,
+            updatedAt: now,
+          })
+          .where(
+            and(eq(tasks.projectId, projectId), eq(tasks.userId, ownerId), isNull(tasks.deletedAt)),
+          )
+          .run();
 
-  return true;
+        // Count all non-purged tasks (including previously trashed rows) so
+        // hard-deleting the project cannot wipe their projectId/sectionId.
+        const [{ remaining }] = tx
+          .select({ remaining: sql<number>`count(*)` })
+          .from(tasks)
+          .where(and(eq(tasks.projectId, projectId), eq(tasks.userId, ownerId)))
+          .all();
+        hasRemainingTasks = remaining > 0;
+      }
+
+      if (keepTasks || !hasRemainingTasks) {
+        tx.delete(projects)
+          .where(and(eq(projects.id, projectId), eq(projects.ownerId, ownerId)))
+          .run();
+      } else {
+        // Keep the project row with a retired stamp matching its newly trashed
+        // tasks, so the deletion can be undone from Trash as one unit.
+        tx.update(projects)
+          .set({ retiredAt: now, updatedAt: now })
+          .where(and(eq(projects.id, projectId), eq(projects.ownerId, ownerId)))
+          .run();
+      }
+
+      return true;
+    },
+    { behavior: 'immediate' },
+  );
 }
 
 /**

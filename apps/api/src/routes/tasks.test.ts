@@ -2717,3 +2717,58 @@ test('PATCH /tasks/:id re-reads inside transaction for concurrent completions, p
     await ctx.cleanup();
   }
 });
+
+test('POST /tasks/:id/restore restores unfiled tasks sharing the same deletedAt batch (DATA-4)', async () => {
+  const ctx = await createAuthedApp();
+
+  try {
+    const cookie = await signUpAndGetCookie(`data4-batch-restore-${randomUUID()}@example.com`);
+
+    const createOne = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie },
+      payload: { title: 'Unfiled Batch A' },
+    });
+    const createTwo = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie },
+      payload: { title: 'Unfiled Batch B' },
+    });
+    assert.equal(createOne.statusCode, 201);
+    assert.equal(createTwo.statusCode, 201);
+    const idA = createOne.json().id as string;
+    const idB = createTwo.json().id as string;
+
+    const sharedDeletedAt = new Date().toISOString();
+    const { db } = await import('../db/client.js');
+    const { inArray } = await import('drizzle-orm');
+    db.update(tasks)
+      .set({ deletedAt: sharedDeletedAt })
+      .where(inArray(tasks.id, [idA, idB]))
+      .run();
+
+    const restoreRes = await ctx.app.inject({
+      method: 'POST',
+      url: `/tasks/${idA}/restore`,
+      headers: { cookie },
+    });
+    assert.equal(restoreRes.statusCode, 200);
+
+    const fetchA = await ctx.app.inject({
+      method: 'GET',
+      url: `/tasks/${idA}`,
+      headers: { cookie },
+    });
+    const fetchB = await ctx.app.inject({
+      method: 'GET',
+      url: `/tasks/${idB}`,
+      headers: { cookie },
+    });
+    assert.equal(fetchA.statusCode, 200);
+    assert.equal(fetchB.statusCode, 200);
+  } finally {
+    await ctx.cleanup();
+  }
+});
