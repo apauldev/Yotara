@@ -168,6 +168,28 @@ test('replace-on-refresh', async (t) => {
       'a row outside the window is not touched by a replace inside it',
     );
   });
+
+  await t.test('chunks large inserts and deletes past SQLite bind variable limit (DATA-1)', () => {
+    const outsideCount = countCalendarEventsForSource(sourceId);
+    const bulkCount = 2500;
+    const bulkEvents = Array.from({ length: bulkCount }, (_, index) =>
+      event({
+        uid: `bulk-${index}@example.com`,
+        startAt: '2026-03-10T10:00:00.000Z',
+        endAt: '2026-03-10T10:30:00.000Z',
+      }),
+    );
+
+    const inserted = replaceCalendarEventsForSource(ownerId, sourceId, WINDOW, bulkEvents);
+    assert.equal(inserted, bulkCount);
+    assert.equal(countCalendarEventsForSource(sourceId), outsideCount + bulkCount);
+
+    // Replace with a single event so >2,499 stale rows are deleted in chunks too.
+    replaceCalendarEventsForSource(ownerId, sourceId, WINDOW, [
+      event({ uid: 'survivor@example.com' }),
+    ]);
+    assert.equal(countCalendarEventsForSource(sourceId), outsideCount + 1);
+  });
 });
 
 test('the window query', async (t) => {
@@ -299,6 +321,50 @@ test('the window query', async (t) => {
     assert.equal(allDay.startTime, null);
     assert.equal(allDay.endTime, null);
     assert.deepEqual(allDay.dayKeys, ['2026-03-08', '2026-03-09']);
+  });
+
+  await t.test('filters all-day events against UTC range across timezones (DATA-2)', () => {
+    replaceCalendarEventsForSource(ownerId, sourceId, WINDOW, [
+      event({
+        uid: 'allday-prev@example.com',
+        summary: 'Prev Day',
+        startAt: '2026-03-07T00:00:00.000Z',
+        endAt: '2026-03-08T00:00:00.000Z',
+        allDay: true,
+        floating: false,
+        startDate: '2026-03-07',
+        endDate: '2026-03-08',
+      }),
+      event({
+        uid: 'allday-target@example.com',
+        summary: 'Target Day',
+        startAt: '2026-03-08T00:00:00.000Z',
+        endAt: '2026-03-09T00:00:00.000Z',
+        allDay: true,
+        floating: false,
+        startDate: '2026-03-08',
+        endDate: '2026-03-09',
+      }),
+      event({
+        uid: 'allday-next@example.com',
+        summary: 'Next Day',
+        startAt: '2026-03-09T00:00:00.000Z',
+        endAt: '2026-03-10T00:00:00.000Z',
+        allDay: true,
+        floating: false,
+        startDate: '2026-03-09',
+        endDate: '2026-03-10',
+      }),
+    ]);
+
+    for (const tz of ['America/New_York', 'Asia/Tokyo']) {
+      const events = listCalendarEventsForOwner(ownerId, '2026-03-08', '2026-03-08', tz);
+      assert.deepEqual(
+        events.map((entry) => entry.summary),
+        ['Target Day'],
+        `only target all-day event should match in ${tz}`,
+      );
+    }
   });
 
   await t.test('leaves out the events of a disabled source', async () => {
