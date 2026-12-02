@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.94.17](https://github.com/apauldev/Yotara/compare/v0.94.16...v0.94.17) (2026-12-02)
+
+
+### Bug Fixes
+
+* **api:** detach restored tasks from separately retired projects ([5af26bc](https://github.com/apauldev/Yotara/commit/5af26bcf2b356260293eafd3489c9edb6fc56531))
+* **api:** guard project retire and cascade subtasks in retention cleanup (DATA-4) ([f825e59](https://github.com/apauldev/Yotara/commit/f825e5918c57c2b9888f33e0b121f5aae437af32))
+* **api:** preserve permanentArchive subtasks on retention cleanup ([ba3edf8](https://github.com/apauldev/Yotara/commit/ba3edf8de3eec7861d93ae9d025cf4f317ec9514))
+
 ## [0.94.16](https://github.com/apauldev/Yotara/compare/v0.94.15...v0.94.16) (2026-12-02)
 
 
