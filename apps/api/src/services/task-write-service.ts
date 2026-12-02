@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import type {
   BatchTaskPatchDto,
   CreateTaskDto,
@@ -26,9 +26,14 @@ import {
 } from './task-policy.js';
 import { advanceDueDate } from './task-recurrence.js';
 
-export function createTaskForOwnerSync(
+type InternalCreateTaskDto = CreateTaskDto & { baseTaskId?: string };
+
+const SUBTASK_NESTING_ERROR =
+  'Subtasks cannot have subtasks — only one level of nesting is supported';
+
+function createTaskInternalSync(
   ownerId: string,
-  body: CreateTaskDto,
+  body: InternalCreateTaskDto,
   tz?: string,
   tx?: Database,
 ): (TaskRow & { labels: string[] }) | null {
@@ -45,14 +50,15 @@ export function createTaskForOwnerSync(
       if (payload.parentId === id) {
         throw new BadRequestError('A task cannot be its own parent');
       }
+      if (payload.subtasks?.length) {
+        throw new BadRequestError(SUBTASK_NESTING_ERROR);
+      }
       const parent = getTaskForOwnerSync(payload.parentId, ownerId, client);
       if (!parent) {
         throw new NotFoundError('Parent task not found');
       }
       if (parent.parentId) {
-        throw new BadRequestError(
-          'Subtasks cannot have subtasks — only one level of nesting is supported',
-        );
+        throw new BadRequestError(SUBTASK_NESTING_ERROR);
       }
       if (!payload.projectId) {
         payload.projectId = parent.projectId ?? undefined;
@@ -90,7 +96,7 @@ export function createTaskForOwnerSync(
         sectionId,
         parentId: payload.parentId ?? null,
         recurrenceRule: payload.recurrenceRule ? JSON.stringify(payload.recurrenceRule) : null,
-        baseTaskId: payload.baseTaskId ?? null,
+        baseTaskId: body.baseTaskId ?? null,
         completed: false,
         archivedAt: null,
         permanentArchive: false,
@@ -148,6 +154,16 @@ export function createTaskForOwnerSync(
   };
 
   return tx ? run(tx) : db.transaction(run, { behavior: 'immediate' });
+}
+
+export function createTaskForOwnerSync(
+  ownerId: string,
+  body: CreateTaskDto,
+  tz?: string,
+  tx?: Database,
+): (TaskRow & { labels: string[] }) | null {
+  const { baseTaskId: _ignored, ...publicBody } = body as InternalCreateTaskDto;
+  return createTaskInternalSync(ownerId, publicBody, tz, tx);
 }
 
 export async function createTaskForOwner(
@@ -218,14 +234,33 @@ export function updateTaskForOwnerSync(
       throw new BadRequestError('A task cannot be its own parent');
     }
 
-    // Validate no nested subtasks: if we're setting a parent, that parent must not be a subtask itself
+    // Validate no nested subtasks: if we're setting a parent, that parent must exist,
+    // belong to the same owner, and not be a subtask itself; also block converting a
+    // task that already has subtasks into a subtask.
     if (nextParentId && nextParentId !== current.parentId) {
       const newParent = getTaskForOwnerSync(nextParentId, ownerId, client);
-      if (newParent?.parentId) {
-        throw new BadRequestError(
-          'Subtasks cannot have subtasks — only one level of nesting is supported',
-        );
+      if (!newParent) {
+        throw new NotFoundError('Parent task not found');
       }
+      if (newParent.parentId) {
+        throw new BadRequestError(SUBTASK_NESTING_ERROR);
+      }
+      const hasExistingSubtask =
+        client
+          .select({ id: tasks.id })
+          .from(tasks)
+          .where(
+            and(eq(tasks.parentId, taskId), eq(tasks.userId, ownerId), isNull(tasks.deletedAt)),
+          )
+          .limit(1)
+          .all().length > 0;
+      if (hasExistingSubtask) {
+        throw new BadRequestError(SUBTASK_NESTING_ERROR);
+      }
+    }
+
+    if (nextParentId && body.subtasks?.length) {
+      throw new BadRequestError(SUBTASK_NESTING_ERROR);
     }
 
     // null clears a persisted date; undefined leaves it unchanged.
@@ -279,7 +314,7 @@ export function updateTaskForOwnerSync(
         const [{ instanceCount }] = client
           .select({ instanceCount: sql<number>`count(*)` })
           .from(tasks)
-          .where(eq(tasks.baseTaskId, templateId))
+          .where(and(eq(tasks.baseTaskId, templateId), eq(tasks.userId, ownerId)))
           .all();
 
         if (instanceCount >= 365) {
@@ -287,7 +322,7 @@ export function updateTaskForOwnerSync(
         } else {
           const currentLabels = getTaskLabels(current.id, client).map((l) => l.id);
 
-          createTaskForOwnerSync(
+          createTaskInternalSync(
             ownerId,
             {
               title: current.title,

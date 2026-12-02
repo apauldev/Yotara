@@ -785,16 +785,19 @@ describe('CalendarPageComponent', () => {
       moveTask: (request: { task: Task; date: string }) => Promise<void>;
     };
 
+    const nextDayISO = today.plus({ days: 1 }).toISODate() as string;
+    const twoDaysOutISO = today.plus({ days: 2 }).toISODate() as string;
+
     taskService.updateTask.and.resolveTo({ id: 'due-1' });
-    await component.moveTask({ task: rangeTasks()[0], date: '2026-12-01' });
+    await component.moveTask({ task: rangeTasks()[0], date: nextDayISO });
     expect(taskService.updateTask).toHaveBeenCalledWith(
       'due-1',
-      { dueDate: '2026-12-01' },
+      { dueDate: nextDayISO },
       { skipErrorToast: true },
     );
 
     taskService.updateTask.and.returnValue(Promise.reject(new Error('boom')));
-    await component.moveTask({ task: rangeTasks()[0], date: '2026-12-02' });
+    await component.moveTask({ task: rangeTasks()[0], date: twoDaysOutISO });
     expect(statusService.error).toHaveBeenCalledWith('Could not move the task. Please try again.');
   });
 
