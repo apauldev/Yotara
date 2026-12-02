@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.94.16](https://github.com/apauldev/Yotara/compare/v0.94.15...v0.94.16) (2026-12-02)
+
+
+### Bug Fixes
+
+* **api:** re-read inside transactions and fix weekly interval >= 9 (DATA-3, DATA-6) ([cbbddc1](https://github.com/apauldev/Yotara/commit/cbbddc19bc784c3b5daa2c4242a5599ec383844e))
+
 ## [0.94.15](https://github.com/apauldev/Yotara/compare/v0.94.14...v0.94.15) (2026-12-02)
 
 
