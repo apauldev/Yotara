@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.94.20](https://github.com/apauldev/Yotara/compare/v0.94.19...v0.94.20) (2026-12-03)
+
+
+### Bug Fixes
+
+* **api:** complete search task DTOs and match reasons (DATA-7) ([5ea091f](https://github.com/apauldev/Yotara/commit/5ea091f936ac8cdae4172649c7335323e6169294))
+* **frontend:** keep search streams alive and align task counts (FE-BUG-4) ([b0c7b16](https://github.com/apauldev/Yotara/commit/b0c7b16ea9a5a63c51f585ec2dc770833960512a))
+* **frontend:** surface search retry errors and drop whitebox spec cast ([5c4ddef](https://github.com/apauldev/Yotara/commit/5c4ddefaeaf4a7ab64ddcf072e0918f9e6cc135e))
+* **search:** show task hits on partial failure and cover retry ([5871392](https://github.com/apauldev/Yotara/commit/5871392041307d1ff44fd0686355df0b64a05175))
+
 ## [0.94.19](https://github.com/apauldev/Yotara/compare/v0.94.18...v0.94.19) (2026-12-03)
 
 
