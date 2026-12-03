@@ -1,5 +1,15 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import { APP_VERSION } from '../../../core/constants/version';
@@ -13,7 +23,7 @@ import { LogoutConfirmModalComponent } from '../../../shared/ui/logout-confirm-m
 import { AuthStateService } from '../../../core/services/auth-state.service';
 import { LogService } from '../../../core/services/log.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TaskService } from '../../../core/services/task.service';
 import { ProjectService } from '../../../core/services/project.service';
 import { LabelService } from '../../../core/services/label.service';
@@ -1089,13 +1099,16 @@ import type { CalendarSource } from '@yotara/shared';
     `,
   ],
 })
-export class SettingsPageComponent {
+export class SettingsPageComponent implements AfterViewInit {
   protected readonly faTriangleExclamation = faTriangleExclamation;
   protected readonly appVersion = APP_VERSION;
   protected readonly themes = THEMES;
   protected readonly themeService = inject(ThemeService);
   private readonly authState = inject(AuthStateService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly taskService = inject(TaskService);
   private readonly projectService = inject(ProjectService);
   private readonly labelService = inject(LabelService);
@@ -1145,6 +1158,20 @@ export class SettingsPageComponent {
   constructor() {
     void this.calendarService.loadSources().catch(() => {
       this.calendarLoadError.set('Could not load connected calendars. Please try again.');
+    });
+  }
+
+  ngAfterViewInit(): void {
+    // Router anchor scrolling is disabled app-wide, so a deep link such as
+    // /settings#calendars (from the startup wizard) needs local handling once
+    // the view DOM has been rendered.
+    this.route.fragment.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((fragment) => {
+      if (!fragment || !/^[A-Za-z][\w-]*$/.test(fragment)) {
+        return;
+      }
+      this.host.nativeElement
+        .querySelector(`#${fragment}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   }
 

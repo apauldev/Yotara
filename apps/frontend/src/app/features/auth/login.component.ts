@@ -267,10 +267,13 @@ export class LoginComponent implements OnInit, OnDestroy {
     // landed yet, wait for the in-flight initialization once — the login form
     // renders before it, but a submission must never use a stale form flow.
     if (!this.authState.configLoaded()) {
-      await this.authState.initialize();
+      // A user retrying an action is an explicit request to try config again;
+      // routine navigation must not re-hit a down endpoint (see AuthStateService).
+      await this.authState.initialize({ retryConfig: true });
     }
 
-    if (!this.authState.configLoaded()) {
+    if (!this.isLogin() && !this.authState.configLoaded()) {
+      this.error.set('Could not load server settings. Please try again.');
       return;
     }
 

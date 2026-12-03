@@ -116,19 +116,159 @@ describe('VerifyEmailComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/']);
   });
 
-  it('treats a consumed link as success when the profile is already verified', async () => {
+  function createTokenWithEmail(email: string): string {
+    const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+    const payload = btoa(JSON.stringify({ email }))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+    return `${header}.${payload}.signature`;
+  }
+
+  it('treats a consumed link as success when the matching profile is already verified and set up', async () => {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [VerifyEmailComponent],
+      providers: [
+        { provide: Router, useValue: router },
+        { provide: StatusService, useValue: status },
+        { provide: AuthStateService, useValue: authState },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              queryParamMap: new Map([['token', createTokenWithEmail('x@example.com')]]),
+            },
+          },
+        },
+      ],
+    }).compileComponents();
+
     const getProfileSpy = spyOn(AuthService, 'getProfile');
     getProfileSpy.and.resolveTo({
-      user: { id: 'u1', email: 'x@example.com', name: 'X', createdAt: 0, emailVerified: true },
+      user: {
+        id: 'u1',
+        email: 'x@example.com',
+        name: 'X',
+        createdAt: 0,
+        emailVerified: true,
+        passwordSetupRequired: false,
+      },
     });
     authState.verifyEmail.and.resolveTo({ error: { message: 'Token already used' } });
+
+    const f = TestBed.createComponent(VerifyEmailComponent);
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+
+    expect(f.componentInstance.state()).toBe('done');
+    expect(f.componentInstance.doneMessage()).toContain('already have an account');
+    expect(router.navigate).toHaveBeenCalledWith(['/']);
+  });
+
+  it('shows invalid when a verified user opens a malformed or non-JWT token', async () => {
+    const getProfileSpy = spyOn(AuthService, 'getProfile').and.resolveTo({
+      user: {
+        id: 'u1',
+        email: 'x@example.com',
+        name: 'X',
+        createdAt: 0,
+        emailVerified: true,
+        passwordSetupRequired: false,
+      },
+    });
+    authState.verifyEmail.and.resolveTo({ error: { message: 'Invalid token' } });
+
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(component.state()).toBe('done');
-    expect(component.doneMessage()).toContain('already have an account');
-    expect(router.navigate).toHaveBeenCalledWith(['/']);
+    expect(getProfileSpy).not.toHaveBeenCalled();
+    expect(component.state()).toBe('invalid');
+    expect(component.error()).toBe('Invalid token');
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('shows invalid when an active verified user opens another user’s expired link', async () => {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [VerifyEmailComponent],
+      providers: [
+        { provide: Router, useValue: router },
+        { provide: StatusService, useValue: status },
+        { provide: AuthStateService, useValue: authState },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              queryParamMap: new Map([['token', createTokenWithEmail('other@example.com')]]),
+            },
+          },
+        },
+      ],
+    }).compileComponents();
+
+    spyOn(AuthService, 'getProfile').and.resolveTo({
+      user: {
+        id: 'u1',
+        email: 'x@example.com',
+        name: 'X',
+        createdAt: 0,
+        emailVerified: true,
+        passwordSetupRequired: false,
+      },
+    });
+    authState.verifyEmail.and.resolveTo({ error: { message: 'Token expired' } });
+
+    const f = TestBed.createComponent(VerifyEmailComponent);
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+
+    expect(f.componentInstance.state()).toBe('invalid');
+    expect(f.componentInstance.error()).toBe('Token expired');
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('shows invalid when the matching verified user still has passwordSetupRequired', async () => {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [VerifyEmailComponent],
+      providers: [
+        { provide: Router, useValue: router },
+        { provide: StatusService, useValue: status },
+        { provide: AuthStateService, useValue: authState },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              queryParamMap: new Map([['token', createTokenWithEmail('x@example.com')]]),
+            },
+          },
+        },
+      ],
+    }).compileComponents();
+
+    spyOn(AuthService, 'getProfile').and.resolveTo({
+      user: {
+        id: 'u1',
+        email: 'x@example.com',
+        name: 'X',
+        createdAt: 0,
+        emailVerified: true,
+        passwordSetupRequired: true,
+      },
+    });
+    authState.verifyEmail.and.resolveTo({ error: { message: 'Token expired' } });
+
+    const f = TestBed.createComponent(VerifyEmailComponent);
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+
+    expect(f.componentInstance.state()).toBe('invalid');
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 
   it('sets the password and navigates to onboarding with a toast', async () => {

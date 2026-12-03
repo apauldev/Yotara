@@ -302,7 +302,7 @@ export class StartupWizardComponent {
   }
 
   openCalendarSettings(): void {
-    void this.router.navigate(['/app/settings']);
+    void this.complete('/settings#calendars');
   }
 
   private async loadCalendarSources(): Promise<void> {
@@ -557,7 +557,7 @@ export class StartupWizardComponent {
     }
   }
 
-  async complete(): Promise<void> {
+  async complete(redirectTo?: string): Promise<void> {
     if (this.completing()) {
       return;
     }
@@ -615,7 +615,7 @@ export class StartupWizardComponent {
         }
       }
 
-      await this.router.navigateByUrl(this.authState.getPostAuthRedirectUrl());
+      await this.router.navigateByUrl(redirectTo ?? this.authState.getPostAuthRedirectUrl());
     } catch (error) {
       if (this.isSessionError(error)) {
         await this.router.navigateByUrl('/login');

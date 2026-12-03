@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { Task, Project, Label } from '@yotara/shared';
 import { SettingsPageComponent } from './settings-page.component';
 import { TaskService } from '../../../core/services/task.service';
@@ -167,6 +168,7 @@ describe('SettingsPageComponent', () => {
   let createObjectURLSpy: jasmine.Spy;
   let anchor: { href: string; download: string; click: jasmine.Spy };
   let themeSignal: ReturnType<typeof signal<string>>;
+  let fragment: BehaviorSubject<string | null>;
 
   function lastBlobContent(): Promise<string> {
     const blob = createObjectURLSpy.calls.mostRecent().args[0] as Blob;
@@ -188,6 +190,7 @@ describe('SettingsPageComponent', () => {
     themeSignal = signal('dark-forest');
 
     anchor = { href: '', download: '', click: jasmine.createSpy('click') };
+    fragment = new BehaviorSubject<string | null>(null);
     createObjectURLSpy = spyOn(URL, 'createObjectURL').and.returnValue('blob:test');
     spyOn(URL, 'revokeObjectURL').and.returnValue();
     spyOn(document, 'createElement').and.callFake((tag: string) =>
@@ -230,6 +233,7 @@ describe('SettingsPageComponent', () => {
           },
         },
         { provide: AuthStateService, useValue: mockAuthState },
+        { provide: ActivatedRoute, useValue: { fragment } },
         {
           provide: ThemeService,
           useValue: { theme: themeSignal, setTheme: jasmine.createSpy() },
@@ -270,6 +274,17 @@ describe('SettingsPageComponent', () => {
     expect(section).toBeTruthy();
     expect(section.textContent).toContain('Events come from your calendar and are read-only.');
     expect(section.querySelector('app-calendar-source-form')).toBeTruthy();
+  });
+
+  it('scrolls to the section named by the URL fragment', async () => {
+    const scrollIntoView = spyOn(Element.prototype, 'scrollIntoView');
+    const section = fixture.nativeElement.querySelector('#calendars') as HTMLElement;
+
+    fragment.next('calendars');
+    await fixture.whenStable();
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    expect(scrollIntoView.calls.mostRecent().object).toBe(section);
   });
 
   describe('export tasks', () => {
