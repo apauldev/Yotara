@@ -1183,7 +1183,20 @@ test('PATCH /projects/:id preserves concurrent partial edits and returns 404 on 
       }),
     ]);
     assert.equal(raceDelete.statusCode, 200);
-    assert.equal(racePatch.statusCode, 404);
+    // Whichever transaction enters BEGIN IMMEDIATE first wins: PATCH before
+    // DELETE returns 200; PATCH after DELETE returns 404 (never 500).
+    assert.ok(
+      racePatch.statusCode === 200 || racePatch.statusCode === 404,
+      `expected 200 or 404 from PATCH during delete race, got ${racePatch.statusCode}`,
+    );
+
+    const postDeletePatch = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/projects/${doomedId}`,
+      headers: { cookie },
+      payload: { name: 'Definitely Gone' },
+    });
+    assert.equal(postDeletePatch.statusCode, 404);
   } finally {
     await ctx.cleanup();
   }
