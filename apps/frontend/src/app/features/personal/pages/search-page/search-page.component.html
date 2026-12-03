@@ -68,23 +68,33 @@
       }
 
       <div aria-live="polite">
+        @if (searchError() || allTasksError()) {
+          <div class="search-error" role="alert">
+            <span>{{ searchError() ?? allTasksError() }}</span>
+            <button type="button" class="search-retry-button" (click)="retrySearch()">
+              Try again
+            </button>
+          </div>
+        }
         @if (!searchQuery()) {
           <app-empty-state
             title="Start with a title, project, or keyword"
             description="Search looks through task titles, descriptions, project names, and status keywords like inbox, today, upcoming, done, and archived."
             [icon]="faMagnifyingGlass"
           />
-        } @else if (resultCount() === 0 && !archiveSearched()) {
+        } @else if (
+          !hasVisibleResults() && !archiveSearched() && !searchError() && !allTasksError()
+        ) {
           <app-empty-state
             title="No matches found"
             description="Try a different phrase, project name, or status keyword."
             [icon]="faMagnifyingGlass"
           />
-        } @else {
+        } @else if (hasVisibleResults() || archiveSearched()) {
           @if (activeTab() === 'all') {
             @if (taskResults().length > 0) {
               <section class="result-group">
-                <app-section-header title="Tasks" [count]="results().tasks.length + ' matches'" />
+                <app-section-header title="Tasks" [count]="totalTasksCount() + ' matches'" />
 
                 <div class="task-stack">
                   @for (taskResult of taskResults(); track taskResult.task.id) {
@@ -152,7 +162,7 @@
 
           @if (activeTab() === 'tasks') {
             <section class="result-group">
-              <app-section-header title="Tasks" [count]="allTaskResults().length + ' matches'">
+              <app-section-header title="Tasks" [count]="totalTasksCount() + ' matches'">
                 <div section-header-actions class="view-controls">
                   <div class="control-group">
                     <button
@@ -226,7 +236,7 @@
               </div>
 
               <app-pagination
-                [totalItems]="allTaskResults().length"
+                [totalItems]="visibleAllTaskResults().length"
                 [pageSize]="pageSize()"
                 [currentPage]="currentPage()"
                 (pageChange)="currentPage.set($event)"

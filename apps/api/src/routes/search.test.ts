@@ -69,6 +69,8 @@ async function createTask(
     status?: string;
     priority?: string;
     projectId?: string;
+    dueDate?: string;
+    dueTime?: string;
   },
 ) {
   const res = await app.inject({
@@ -377,6 +379,91 @@ test('search results include match reasons', async () => {
   assert.equal(res.json().tasks.length, 1);
   assert.ok(res.json().tasks[0].matchReasons.includes('title'));
   assert.ok(res.json().tasks[0].matchReasons.includes('description'));
+});
+
+test('search results carry dueTime', async () => {
+  const app = await getApp();
+  const cookie = await signUpAndGetCookie(`due-time-${randomUUID()}@example.com`);
+
+  // simpleMode clears due dates, so create a full task directly.
+  const created = await app.inject({
+    method: 'POST',
+    url: '/tasks',
+    headers: { cookie },
+    payload: { title: 'Timed search task', dueDate: '2026-10-02', dueTime: '15:30' },
+  });
+  assert.equal(created.statusCode, 201);
+
+  const res = await app.inject({
+    method: 'GET',
+    url: '/tasks/search?q=timed%20search',
+    headers: { cookie },
+  });
+  assert.equal(res.statusCode, 200);
+  const result = res.json().tasks.find((t: any) => t.task.title === 'Timed search task');
+  assert.ok(result);
+  assert.equal(result.task.dueDate, '2026-10-02');
+  assert.equal(result.task.dueTime, '15:30');
+});
+
+test('search reports label matches as a match reason', async () => {
+  const app = await getApp();
+  const cookie = await signUpAndGetCookie(`label-reason-${randomUUID()}@example.com`);
+
+  const label = await createLabel(app, cookie, { name: 'labelonly', color: '#3b82f6' });
+  const otherLabel = await createLabel(app, cookie, { name: 'unrelated', color: '#22c55e' });
+  const task = await createTask(app, cookie, { title: 'Plain task title' });
+  await attachLabel(app, cookie, task.id, label.id);
+  const attached = await app.inject({
+    method: 'PATCH',
+    url: `/tasks/${task.id}`,
+    headers: { cookie },
+    payload: { labels: [label.id, otherLabel.id] },
+  });
+  assert.equal(attached.statusCode, 200);
+
+  const res = await app.inject({
+    method: 'GET',
+    url: '/tasks/search?q=labelonly',
+    headers: { cookie },
+  });
+  assert.equal(res.statusCode, 200);
+  const result = res.json().tasks.find((t: any) => t.task.id === task.id);
+  assert.ok(result);
+  assert.ok(result.matchReasons.includes('label'));
+  // All labels still come back, not just the ones matching the query.
+  assert.deepEqual(new Set(result.task.labels), new Set([label.id, otherLabel.id]));
+});
+
+test('search does not fabricate a Project for a task in a retired project', async () => {
+  const app = await getApp();
+  const cookie = await signUpAndGetCookie(`retired-project-${randomUUID()}@example.com`);
+
+  const project = await createProject(app, cookie, { name: 'Retired Search Project' });
+  const task = await createTask(app, cookie, {
+    title: 'Retired project task',
+    projectId: project.id,
+  });
+  // Retire the project while leaving the task linked to it, the state the
+  // search LEFT JOIN has to cope with.
+  const { db } = await import('../db/client.js');
+  const { projects } = await import('../db/schema.js');
+  const { eq } = await import('drizzle-orm');
+  db.update(projects)
+    .set({ retiredAt: new Date().toISOString() })
+    .where(eq(projects.id, project.id))
+    .run();
+
+  const res = await app.inject({
+    method: 'GET',
+    url: '/tasks/search?q=retired%20project%20task',
+    headers: { cookie },
+  });
+  assert.equal(res.statusCode, 200);
+  const result = res.json().tasks.find((t: any) => t.task.id === task.id);
+  assert.ok(result);
+  assert.equal(result.task.projectId, project.id);
+  assert.equal(result.project, null);
 });
 
 test('search returns project results with task counts', async () => {

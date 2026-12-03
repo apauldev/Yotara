@@ -3,7 +3,7 @@ import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { provideMarkdown } from 'ngx-markdown';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { SearchPageComponent } from './search-page.component';
 import { SearchService } from '../../../../core/services/search.service';
 import { TaskService } from '../../../../core/services/task.service';
@@ -249,6 +249,157 @@ describe('SearchPageComponent', () => {
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('Polish search results');
     expect(text).toContain('1 matches');
+  }));
+
+  it('survives a failed search request and recovers on the next query', fakeAsync(() => {
+    searchServiceSpy.search.and.callFake((query: string) =>
+      query === 'broken'
+        ? throwError(() => new Error('boom'))
+        : of(query ? mockSearchResults : emptySearchResults),
+    );
+    searchServiceSpy.searchAllTasks.and.callFake((query: string) =>
+      query === 'broken'
+        ? throwError(() => new Error('boom'))
+        : of(query ? mockSearchResults.tasks : []),
+    );
+
+    queryParams$.next(convertToParamMap({ q: 'broken' }));
+    const fixture = TestBed.createComponent(SearchPageComponent);
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Could not load search results');
+    expect(fixture.nativeElement.textContent).not.toContain('No matches found');
+
+    queryParams$.next(convertToParamMap({ q: 'search' }));
+    tick();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Polish search results');
+    expect(fixture.nativeElement.textContent).not.toContain('Could not load search results');
+  }));
+
+  it('retries the same query when resubmitting the search form after an error', fakeAsync(() => {
+    let attempts = 0;
+    searchServiceSpy.search.and.callFake(() => {
+      attempts += 1;
+      return attempts === 1 ? throwError(() => new Error('boom')) : of(mockSearchResults);
+    });
+    searchServiceSpy.searchAllTasks.and.returnValue(of(mockSearchResults.tasks));
+
+    queryParams$.next(convertToParamMap({ q: 'search' }));
+    const fixture = TestBed.createComponent(SearchPageComponent);
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Could not load search results');
+
+    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+    form.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Polish search results');
+    expect(fixture.nativeElement.textContent).not.toContain('Could not load search results');
+  }));
+
+  it('renders task results on the Tasks tab when search() fails but searchAllTasks() succeeds', fakeAsync(() => {
+    searchServiceSpy.search.and.returnValue(throwError(() => new Error('boom')));
+    searchServiceSpy.searchAllTasks.and.returnValue(of(mockSearchResults.tasks));
+
+    queryParams$.next(convertToParamMap({ q: 'search', tab: 'tasks' }));
+    const fixture = TestBed.createComponent(SearchPageComponent);
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Could not load search results');
+    expect(fixture.nativeElement.textContent).toContain('Polish search results');
+    expect(fixture.nativeElement.querySelectorAll('app-personal-task-card').length).toBe(1);
+    expect(fixture.nativeElement.textContent).not.toContain('No matches found');
+  }));
+
+  it('retries the same query when clicking Try again', fakeAsync(() => {
+    let attempts = 0;
+    searchServiceSpy.search.and.callFake(() => {
+      attempts += 1;
+      return attempts === 1 ? throwError(() => new Error('boom')) : of(mockSearchResults);
+    });
+    searchServiceSpy.searchAllTasks.and.returnValue(of(mockSearchResults.tasks));
+
+    queryParams$.next(convertToParamMap({ q: 'search' }));
+    const fixture = TestBed.createComponent(SearchPageComponent);
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Could not load search results');
+    expect(fixture.nativeElement.textContent).not.toContain('No matches found');
+
+    const retryButton = fixture.nativeElement.querySelector(
+      '.search-retry-button',
+    ) as HTMLButtonElement;
+    expect(retryButton).toBeTruthy();
+    retryButton.click();
+    tick();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Polish search results');
+    expect(fixture.nativeElement.textContent).not.toContain('Could not load search results');
+  }));
+
+  it('surfaces partial task-pagination errors from searchAllTasks', fakeAsync(() => {
+    searchServiceSpy.search.and.returnValue(of(mockSearchResults));
+    searchServiceSpy.searchAllTasks.and.callFake(
+      (_query: string, onPartialError?: (error: unknown) => void) => {
+        onPartialError?.(new Error('page 2 failed'));
+        return of(mockSearchResults.tasks);
+      },
+    );
+
+    queryParams$.next(convertToParamMap({ q: 'search', tab: 'tasks' }));
+    const fixture = TestBed.createComponent(SearchPageComponent);
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Could not load all task results');
+    expect(fixture.nativeElement.textContent).toContain('Polish search results');
+  }));
+
+  it('excludes subtask results from task counts and pagination', fakeAsync(() => {
+    const parent = mockSearchResults.tasks[0];
+    // Include 10 subtasks so unfiltered results (11 items) would spill onto page 2
+    // with the default pageSize of 10 and leave page 1 devoid of top-level cards.
+    const subtasks = Array.from({ length: 10 }, (_, i) => ({
+      ...parent,
+      task: {
+        ...parent.task,
+        id: `subtask-${i + 1}`,
+        title: `Hidden subtask ${i + 1}`,
+        parentId: 'task-1',
+      },
+      matchReasons: [],
+    }));
+    const combined = [...subtasks, parent];
+    searchServiceSpy.search.and.returnValue(of({ ...mockSearchResults, tasks: combined }));
+    searchServiceSpy.searchAllTasks.and.returnValue(of(combined));
+
+    queryParams$.next(convertToParamMap({ q: 'search', tab: 'tasks' }));
+    const fixture = TestBed.createComponent(SearchPageComponent);
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    const tasksTabChip = fixture.nativeElement.querySelectorAll('.tab-chip')[1] as HTMLElement;
+    expect(tasksTabChip.textContent).toContain('1');
+    const sectionHeader = fixture.nativeElement.querySelector('app-section-header') as HTMLElement;
+    expect(sectionHeader.textContent).toContain('1 matches');
+    expect(fixture.nativeElement.querySelectorAll('app-personal-task-card').length).toBe(1);
+    expect(fixture.nativeElement.textContent).toContain('Polish search results');
+    expect(fixture.nativeElement.textContent).not.toContain('Hidden subtask');
+    expect(fixture.nativeElement.querySelector('.pagination-container')).toBeNull();
   }));
 
   it('navigates to /search with the query on form submit', fakeAsync(() => {
