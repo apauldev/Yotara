@@ -167,7 +167,72 @@ test('auth bridge uses the validated client IP for Better Auth session ipAddress
   } finally {
     await app.close();
   }
+});
 
+test('malformed auth payloads consume no email quota (SEC-7)', async () => {
+  const app = await buildApp();
+  try {
+    const victimEmail = `victim-${randomUUID()}@example.com`;
+    const malformedPayloads = [
+      { url: '/auth/sign-up/email', payload: { email: victimEmail } },
+      { url: '/auth/sign-up/email', payload: { email: victimEmail, password: 'short', name: 'A' } },
+      {
+        url: '/auth/sign-up/email',
+        payload: { email: victimEmail, password: 'Password123!', name: '   ' },
+      },
+      { url: '/auth/request-password-reset', payload: { email: 'not-an-email' } },
+      { url: '/auth/send-verification-email', payload: { email: 'bad@@example.com' } },
+    ];
+
+    for (const attempt of malformedPayloads) {
+      const res = await app.inject({
+        method: 'POST',
+        url: attempt.url,
+        payload: attempt.payload,
+      });
+      assert.equal(res.statusCode, 400);
+    }
+
+    const rows = sqlite
+      .prepare('SELECT COUNT(*) AS cnt FROM email_sends WHERE email = ?')
+      .get(victimEmail) as { cnt: number };
+    assert.equal(rows.cnt, 0, 'invalid payloads must not record email rate-limit slots');
+
+    const validSignup = await app.inject({
+      method: 'POST',
+      url: '/auth/sign-up/email',
+      payload: { email: victimEmail, password: 'Password123!', name: 'Victim' },
+    });
+    assert.equal(validSignup.statusCode, 200);
+  } finally {
+    sqlite.prepare('DELETE FROM email_sends').run();
+    await app.close();
+  }
+});
+
+test('dev-mode bypass still skips email rate limits after validation (SEC-7)', async () => {
+  const previousDevMode = process.env['DEV_MODE'];
+  process.env['DEV_MODE'] = 'true';
+  const app = await buildApp();
+  try {
+    const email = `dev-bypass-${randomUUID()}@example.com`;
+    for (let i = 0; i < 4; i++) {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/auth/request-password-reset',
+        payload: { email, redirectTo: 'http://localhost:4200/reset-password' },
+      });
+      assert.notEqual(res.statusCode, 429);
+    }
+  } finally {
+    if (previousDevMode === undefined) delete process.env['DEV_MODE'];
+    else process.env['DEV_MODE'] = previousDevMode;
+    sqlite.prepare('DELETE FROM email_sends').run();
+    await app.close();
+  }
+});
+
+test.after(() => {
   sqlite.prepare('DELETE FROM email_sends').run();
   rmSync(dbFile, { force: true });
 });
