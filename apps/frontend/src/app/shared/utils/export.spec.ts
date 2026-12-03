@@ -127,6 +127,26 @@ describe('downloadCsv', () => {
     expect(content).toContain(`'@SUM(A1)`);
   });
 
+  it('preserves plain signed numbers without apostrophe prefix', async () => {
+    const data: TestRow[] = [
+      { name: '-5', age: -5 },
+      { name: '-3.14', age: 0 },
+      { name: '+42', age: 42 },
+    ];
+    const columns: CsvColumn<TestRow>[] = [
+      { key: 'name', label: 'Signed' },
+      { key: 'age', label: 'Age' },
+    ];
+
+    downloadCsv(data, columns, 'test.csv');
+    const content = await lastCsvContent();
+    const lines = content.trim().split('\n');
+
+    expect(lines[1]).toBe('-5,-5');
+    expect(lines[2]).toBe('-3.14,0');
+    expect(lines[3]).toBe('+42,42');
+  });
+
   it('uses the format function when provided', async () => {
     const data: TestRow[] = [
       { name: 'Alice', age: 30 },

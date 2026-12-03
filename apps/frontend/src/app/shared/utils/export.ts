@@ -28,10 +28,13 @@ export function downloadCsv<T>(data: T[], columns: CsvColumn<T>[], filename: str
 
 // Spreadsheet apps evaluate cells beginning with these characters as formulas.
 // A leading apostrophe forces text without changing what the user sees.
+// Plain signed numeric literals cannot execute formulas and stay numeric.
 const CSV_FORMULA_PREFIX = /^[=+\-@\t\r]/;
+const PLAIN_SIGNED_NUMBER = /^[+-]?\d+(?:\.\d+)?$/;
 
 function escapeCsvValue(value: string): string {
-  const safeValue = CSV_FORMULA_PREFIX.test(value) ? `'${value}` : value;
+  const safeValue =
+    CSV_FORMULA_PREFIX.test(value) && !PLAIN_SIGNED_NUMBER.test(value) ? `'${value}` : value;
   if (safeValue.includes(',') || safeValue.includes('"') || safeValue.includes('\n')) {
     return `"${safeValue.replace(/"/g, '""')}"`;
   }

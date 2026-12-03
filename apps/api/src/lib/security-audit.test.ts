@@ -44,17 +44,23 @@ type BootResult = {
   timedOut: boolean;
 };
 
+function spawnServerProcess(execArgv: string[], env: NodeJS.ProcessEnv) {
+  return spawn('pnpm', ['exec', 'tsx', ...execArgv], {
+    cwd: join(import.meta.dirname, '..', '..'),
+    env,
+    stdio: ['ignore', 'ignore', 'pipe'],
+    // pnpm uses cmd.exe/PowerShell on Windows; the command needs a shell there.
+    shell: process.platform === 'win32',
+  });
+}
+
 function bootServer(
   execArgv: string[],
   env: NodeJS.ProcessEnv,
   timeoutMs = 15_000,
 ): Promise<BootResult> {
   return new Promise((resolve) => {
-    const child = spawn('pnpm', ['exec', 'tsx', ...execArgv], {
-      cwd: join(import.meta.dirname, '..', '..'),
-      env,
-      stdio: ['ignore', 'ignore', 'pipe'],
-    });
+    const child = spawnServerProcess(execArgv, env);
     let stderr = '';
     let timedOut = false;
     child.stderr.on('data', (chunk) => {
@@ -155,24 +161,16 @@ test('production boot refuses predictable or malformed BETTER_AUTH_SECRET values
 test('production boot reaches health with a canonical generated secret', async () => {
   const dbFile = join(tmpdir(), `yotara-boot-${randomUUID()}.db`);
   const port = await getFreePort();
-  const child = spawn(
-    'pnpm',
-    ['exec', 'tsx', join(import.meta.dirname, '..', '..', 'src', 'server.ts')],
-    {
-      cwd: join(import.meta.dirname, '..', '..'),
-      env: {
-        ...process.env,
-        NODE_ENV: 'production',
-        BETTER_AUTH_SECRET: '903d44f75ea956577ae15335bbbef8532a867cdeae599cccac72357d40f14214',
-        RESEND_API_KEY: 're_test_bootstrap_key',
-        DATABASE_URL: dbFile,
-        APP_BASE_URL: `http://127.0.0.1:${port}`,
-        HOST: '127.0.0.1',
-        PORT: String(port),
-      },
-      stdio: ['ignore', 'ignore', 'pipe'],
-    },
-  );
+  const child = spawnServerProcess([join(import.meta.dirname, '..', '..', 'src', 'server.ts')], {
+    ...process.env,
+    NODE_ENV: 'production',
+    BETTER_AUTH_SECRET: '903d44f75ea956577ae15335bbbef8532a867cdeae599cccac72357d40f14214',
+    RESEND_API_KEY: 're_test_bootstrap_key',
+    DATABASE_URL: dbFile,
+    APP_BASE_URL: `http://127.0.0.1:${port}`,
+    HOST: '127.0.0.1',
+    PORT: String(port),
+  });
   let stderr = '';
   child.stderr.on('data', (chunk) => {
     stderr += chunk.toString();
@@ -242,19 +240,15 @@ test('staging or unset NODE_ENV fails closed at boot unless configured like prod
   // Properly configured NODE_ENV=staging reaches health cleanly.
   const healthyDb = join(tmpdir(), `yotara-staging-ok-${randomUUID()}.db`);
   const port = await getFreePort();
-  const child = spawn('pnpm', ['exec', 'tsx', serverEntry], {
-    cwd: join(import.meta.dirname, '..', '..'),
-    env: {
-      ...process.env,
-      NODE_ENV: 'staging',
-      BETTER_AUTH_SECRET: '903d44f75ea956577ae15335bbbef8532a867cdeae599cccac72357d40f14214',
-      RESEND_API_KEY: 're_test_bootstrap_key',
-      DATABASE_URL: healthyDb,
-      APP_BASE_URL: `http://127.0.0.1:${port}`,
-      HOST: '127.0.0.1',
-      PORT: String(port),
-    },
-    stdio: ['ignore', 'ignore', 'pipe'],
+  const child = spawnServerProcess([serverEntry], {
+    ...process.env,
+    NODE_ENV: 'staging',
+    BETTER_AUTH_SECRET: '903d44f75ea956577ae15335bbbef8532a867cdeae599cccac72357d40f14214',
+    RESEND_API_KEY: 're_test_bootstrap_key',
+    DATABASE_URL: healthyDb,
+    APP_BASE_URL: `http://127.0.0.1:${port}`,
+    HOST: '127.0.0.1',
+    PORT: String(port),
   });
   let stderr = '';
   child.stderr.on('data', (chunk) => {
