@@ -69,7 +69,12 @@
 
       <div aria-live="polite">
         @if (searchError() || allTasksError()) {
-          <p class="search-error" role="alert">{{ searchError() ?? allTasksError() }}</p>
+          <div class="search-error" role="alert">
+            <span>{{ searchError() ?? allTasksError() }}</span>
+            <button type="button" class="search-retry-button" (click)="retrySearch()">
+              Try again
+            </button>
+          </div>
         }
         @if (!searchQuery()) {
           <app-empty-state
@@ -77,13 +82,15 @@
             description="Search looks through task titles, descriptions, project names, and status keywords like inbox, today, upcoming, done, and archived."
             [icon]="faMagnifyingGlass"
           />
-        } @else if (resultCount() === 0 && !archiveSearched()) {
+        } @else if (
+          resultCount() === 0 && !archiveSearched() && !searchError() && !allTasksError()
+        ) {
           <app-empty-state
             title="No matches found"
             description="Try a different phrase, project name, or status keyword."
             [icon]="faMagnifyingGlass"
           />
-        } @else {
+        } @else if (resultCount() > 0 || archiveSearched()) {
           @if (activeTab() === 'all') {
             @if (taskResults().length > 0) {
               <section class="result-group">

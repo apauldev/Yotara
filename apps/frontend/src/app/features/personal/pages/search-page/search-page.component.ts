@@ -101,30 +101,41 @@ export class SearchPageComponent {
   protected readonly draftQuery = signal(this.queryParamMap().q);
   protected readonly activeTab = computed(() => this.queryParamMap().tab);
 
+  private readonly retryCounter = signal(0);
+  private readonly searchTrigger = computed(() => ({
+    query: this.searchQuery(),
+    retry: this.retryCounter(),
+  }));
+
   // Error state is per stream: the "all" and "tasks" tabs issue separate
   // requests on every query change, so one must not clear the other's failure.
   protected readonly allTasksError = signal<string | null>(null);
   protected readonly searchError = signal<string | null>(null);
 
   protected readonly allTaskResults = toSignal(
-    toObservable(this.searchQuery).pipe(
-      switchMap((query) => {
+    toObservable(this.searchTrigger).pipe(
+      switchMap(({ query }) => {
         this.allTasksError.set(null);
-        return this.searchService.searchAllTasks(query).pipe(
-          catchError((error) => {
-            this.allTasksError.set('Could not load task results. Please try again.');
-            this.logService.warn('Task search failed', error, 'SearchPage');
-            return of([] as SearchTaskResult[]);
-          }),
-        );
+        return this.searchService
+          .searchAllTasks(query, (error) => {
+            this.allTasksError.set('Could not load all task results. Please try again.');
+            this.logService.warn('Paginated task search failed', error, 'SearchPage');
+          })
+          .pipe(
+            catchError((error) => {
+              this.allTasksError.set('Could not load task results. Please try again.');
+              this.logService.warn('Task search failed', error, 'SearchPage');
+              return of([] as SearchTaskResult[]);
+            }),
+          );
       }),
     ),
     { initialValue: [] },
   );
 
   protected readonly results = toSignal(
-    toObservable(this.searchQuery).pipe(
-      switchMap((query) => {
+    toObservable(this.searchTrigger).pipe(
+      switchMap(({ query }) => {
         this.searchError.set(null);
         return this.searchService.search(query).pipe(
           catchError((error) => {
@@ -242,8 +253,17 @@ export class SearchPageComponent {
     return `${project.openTaskCount} open tasks`;
   }
 
+  protected retrySearch() {
+    this.retryCounter.update((count) => count + 1);
+  }
+
   protected async submitSearch() {
-    await this.navigateToSearchQuery(this.draftQuery().trim(), this.activeTab());
+    const query = this.draftQuery().trim();
+    const sameQuery = query === this.searchQuery();
+    await this.navigateToSearchQuery(query, this.activeTab());
+    if (sameQuery && (this.searchError() || this.allTasksError())) {
+      this.retrySearch();
+    }
   }
 
   protected async chooseSearchTab(tab: SearchTab) {

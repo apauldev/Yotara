@@ -3,12 +3,32 @@
 }
 
 .search-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
   margin: 0 0 0.85rem;
   padding: 0.65rem 0.8rem;
   border-radius: 8px;
   background: color-mix(in srgb, var(--status-overdue) 10%, transparent);
   color: var(--status-overdue);
   font-size: 0.9rem;
+}
+
+.search-retry-button {
+  flex-shrink: 0;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  padding: 0.3rem 0.65rem;
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, var(--status-overdue) 12%, transparent);
+  }
 }
 
 .page {

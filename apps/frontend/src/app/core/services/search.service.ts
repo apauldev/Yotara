@@ -48,18 +48,24 @@ export class SearchService {
       .pipe(map((response) => ({ tasks: response.tasks, total: response.tasks.length })));
   }
 
-  searchAllTasks(query: string): Observable<SearchTaskResult[]> {
+  searchAllTasks(
+    query: string,
+    onPartialError?: (error: unknown) => void,
+  ): Observable<SearchTaskResult[]> {
     const normalizedQuery = normalize(query);
     if (!normalizedQuery) {
       return of([]);
     }
 
-    return this.fetchAllTaskPages(query).pipe(
+    return this.fetchAllTaskPages(query, onPartialError).pipe(
       map((responses) => responses.flatMap((r) => r.tasks)),
     );
   }
 
-  private fetchAllTaskPages(query: string): Observable<SearchResponse[]> {
+  private fetchAllTaskPages(
+    query: string,
+    onPartialError?: (error: unknown) => void,
+  ): Observable<SearchResponse[]> {
     const pageSize = 100;
 
     const fetchPage = (page: number): Observable<SearchResponse[]> => {
@@ -73,11 +79,16 @@ export class SearchService {
             if (response.tasks.length < pageSize) {
               return of([response]);
             }
-            return fetchPage(page + 1).pipe(map((rest) => [response, ...rest]));
+            // Keep pages already fetched if a subsequent page fails, while
+            // notifying the caller so its error state can flag partial results.
+            return fetchPage(page + 1).pipe(
+              catchError((error: unknown) => {
+                onPartialError?.(error);
+                return of([] as SearchResponse[]);
+              }),
+              map((rest) => [response, ...rest]),
+            );
           }),
-          // A failed page must not kill pagination — keep the pages already
-          // fetched and let the caller's error state surface the failure.
-          catchError(() => of([] as SearchResponse[])),
         );
     };
 

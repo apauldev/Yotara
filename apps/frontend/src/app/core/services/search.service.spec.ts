@@ -244,7 +244,8 @@ describe('SearchService', () => {
         })),
       };
 
-      const resultPromise = firstValueFrom(service.searchAllTasks('find'));
+      const onPartialError = jasmine.createSpy('onPartialError');
+      const resultPromise = firstValueFrom(service.searchAllTasks('find', onPartialError));
       const req1 = httpMock.expectOne((r) => r.params.get('page') === '1');
       req1.flush(page1);
 
@@ -254,6 +255,15 @@ describe('SearchService', () => {
       const result = await resultPromise;
       expect(result.length).toBe(100);
       expect(result[99].task.id).toBe('task-99');
+      expect(onPartialError).toHaveBeenCalledTimes(1);
+    });
+
+    it('propagates a page-1 error so callers can surface initial failures', async () => {
+      const resultPromise = firstValueFrom(service.searchAllTasks('find'));
+      const req1 = httpMock.expectOne((r) => r.params.get('page') === '1');
+      req1.flush('boom', { status: 500, statusText: 'Server Error' });
+
+      await expectAsync(resultPromise).toBeRejected();
     });
 
     it('returns empty for empty query without HTTP call', async () => {
