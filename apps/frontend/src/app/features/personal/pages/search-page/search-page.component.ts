@@ -23,7 +23,7 @@ import { PaginationComponent } from '../../../../shared/components/pagination/pa
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { HighlightPipe } from '../../../../shared/pipes/highlight.pipe';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { firstValueFrom, map, switchMap } from 'rxjs';
+import { catchError, firstValueFrom, map, of, switchMap } from 'rxjs';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { LabelChipComponent } from '../../../../shared/ui/label-chip/label-chip.component';
 import { PreferencesStore } from '../../../../core/services/preferences-store.service';
@@ -101,20 +101,55 @@ export class SearchPageComponent {
   protected readonly draftQuery = signal(this.queryParamMap().q);
   protected readonly activeTab = computed(() => this.queryParamMap().tab);
 
+  // Error state is per stream: the "all" and "tasks" tabs issue separate
+  // requests on every query change, so one must not clear the other's failure.
+  protected readonly allTasksError = signal<string | null>(null);
+  protected readonly searchError = signal<string | null>(null);
+
   protected readonly allTaskResults = toSignal(
     toObservable(this.searchQuery).pipe(
-      switchMap((query) => this.searchService.searchAllTasks(query)),
+      switchMap((query) => {
+        this.allTasksError.set(null);
+        return this.searchService.searchAllTasks(query).pipe(
+          catchError((error) => {
+            this.allTasksError.set('Could not load task results. Please try again.');
+            this.logService.warn('Task search failed', error, 'SearchPage');
+            return of([] as SearchTaskResult[]);
+          }),
+        );
+      }),
     ),
     { initialValue: [] },
   );
 
   protected readonly results = toSignal(
-    toObservable(this.searchQuery).pipe(switchMap((query) => this.searchService.search(query))),
+    toObservable(this.searchQuery).pipe(
+      switchMap((query) => {
+        this.searchError.set(null);
+        return this.searchService.search(query).pipe(
+          catchError((error) => {
+            this.searchError.set('Could not load search results. Please try again.');
+            this.logService.warn('Search request failed', error, 'SearchPage');
+            return of(emptySearchResponse);
+          }),
+        );
+      }),
+    ),
     { initialValue: emptySearchResponse },
   );
 
+  // Subtasks are rendered nested under their parents, never as top-level
+  // rows. Filter them before slicing/paginating so counts and pages agree.
+  protected readonly visibleResultsTasks = computed(() =>
+    this.results().tasks.filter((result) => !result.task.parentId),
+  );
+  protected readonly visibleAllTaskResults = computed(() =>
+    this.allTaskResults().filter((result) => !result.task.parentId),
+  );
+
   protected readonly taskResults = computed(() => {
-    const raw = this.activeTab() === 'all' ? this.results().tasks : this.allTaskResults();
+    const raw =
+      this.activeTab() === 'all' ? this.visibleResultsTasks() : this.visibleAllTaskResults();
     if (this.activeTab() === 'all') return raw.slice(0, 5);
     return this.sortAndPaginate(raw, (r) => r.task);
   });
@@ -126,7 +161,9 @@ export class SearchPageComponent {
   );
   protected readonly resultCount = computed(
     () =>
-      this.results().tasks.length + this.results().projects.length + this.results().labels.length,
+      this.visibleResultsTasks().length +
+      this.results().projects.length +
+      this.results().labels.length,
   );
 
   protected readonly searchingArchive = signal(false);
@@ -137,7 +174,7 @@ export class SearchPageComponent {
 
   protected readonly tabItems: { value: SearchTab; label: string; count?: () => number }[] = [
     { value: 'all', label: 'All' },
-    { value: 'tasks', label: 'Tasks', count: () => this.allTaskResults().length },
+    { value: 'tasks', label: 'Tasks', count: () => this.visibleAllTaskResults().length },
     { value: 'projects', label: 'Projects', count: () => this.results().projects.length },
     { value: 'labels', label: 'Labels', count: () => this.results().labels.length },
   ];
@@ -145,7 +182,9 @@ export class SearchPageComponent {
   protected readonly pageTitle = 'Search';
 
   protected readonly totalTasksCount = computed(() =>
-    this.activeTab() === 'tasks' ? this.allTaskResults().length : this.results().tasks.length,
+    this.activeTab() === 'tasks'
+      ? this.visibleAllTaskResults().length
+      : this.visibleResultsTasks().length,
   );
 
   protected readonly totalPages = computed(() =>

@@ -2,6 +2,15 @@
   display: block;
 }
 
+.search-error {
+  margin: 0 0 0.85rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--status-overdue) 10%, transparent);
+  color: var(--status-overdue);
+  font-size: 0.9rem;
+}
+
 .page {
   position: relative;
   padding: 0.85rem 0 5rem;

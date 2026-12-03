@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map, of, switchMap } from 'rxjs';
+import { Observable, catchError, map, of, switchMap } from 'rxjs';
 import type { SearchResponse, SearchTaskResult } from '@yotara/shared';
 import { environment } from '../../../environments/environment';
 
@@ -75,6 +75,9 @@ export class SearchService {
             }
             return fetchPage(page + 1).pipe(map((rest) => [response, ...rest]));
           }),
+          // A failed page must not kill pagination — keep the pages already
+          // fetched and let the caller's error state surface the failure.
+          catchError(() => of([] as SearchResponse[])),
         );
     };
 

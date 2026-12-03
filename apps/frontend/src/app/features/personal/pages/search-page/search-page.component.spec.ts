@@ -3,7 +3,7 @@ import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { provideMarkdown } from 'ngx-markdown';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { SearchPageComponent } from './search-page.component';
 import { SearchService } from '../../../../core/services/search.service';
 import { TaskService } from '../../../../core/services/task.service';
@@ -249,6 +249,55 @@ describe('SearchPageComponent', () => {
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('Polish search results');
     expect(text).toContain('1 matches');
+  }));
+
+  it('survives a failed search request and recovers on the next query', fakeAsync(() => {
+    searchServiceSpy.search.and.callFake((query: string) =>
+      query === 'broken'
+        ? throwError(() => new Error('boom'))
+        : of(query ? mockSearchResults : emptySearchResults),
+    );
+    searchServiceSpy.searchAllTasks.and.callFake((query: string) =>
+      query === 'broken'
+        ? throwError(() => new Error('boom'))
+        : of(query ? mockSearchResults.tasks : []),
+    );
+
+    queryParams$.next(convertToParamMap({ q: 'broken' }));
+    const fixture = TestBed.createComponent(SearchPageComponent);
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Could not load search results');
+
+    queryParams$.next(convertToParamMap({ q: 'search' }));
+    tick();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Polish search results');
+    expect(fixture.nativeElement.textContent).not.toContain('Could not load search results');
+  }));
+
+  it('excludes subtask results from task counts and pagination', fakeAsync(() => {
+    const parent = mockSearchResults.tasks[0];
+    const subtask = {
+      ...parent,
+      task: { ...parent.task, id: 'subtask-1', title: 'Hidden subtask', parentId: 'task-1' },
+      matchReasons: [],
+    };
+    searchServiceSpy.search.and.returnValue(of({ ...mockSearchResults, tasks: [subtask, parent] }));
+    searchServiceSpy.searchAllTasks.and.returnValue(of([subtask, parent]));
+
+    queryParams$.next(convertToParamMap({ q: 'search', tab: 'tasks' }));
+    const fixture = TestBed.createComponent(SearchPageComponent);
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    const comp = fixture.debugElement.componentInstance as any;
+    expect(comp.visibleAllTaskResults().length).toBe(1);
+    expect(comp.totalTasksCount()).toBe(1);
+    expect(comp.taskResults().length).toBe(1);
+    expect(fixture.nativeElement.textContent).not.toContain('Hidden subtask');
   }));
 
   it('navigates to /search with the query on form submit', fakeAsync(() => {
