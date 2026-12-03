@@ -1,3 +1,5 @@
+import { isDevelopmentOrTest, isProductionLikeEnv } from './runtime-env.js';
+
 export function parseOriginList(value: string | undefined): string[] {
   const origins =
     value
@@ -28,7 +30,7 @@ export function getFrontendBaseUrl() {
     return configuredUrl.replace(/\/+$/, '');
   }
 
-  if (process.env['NODE_ENV'] !== 'production') {
+  if (isDevelopmentOrTest()) {
     return 'http://localhost:4200';
   }
 
@@ -78,8 +80,9 @@ function buildFrontendUrl(path: string, params: Record<string, string>) {
 
 export function getTrustedOrigins() {
   const configuredOrigins = parseOriginList(process.env['TRUSTED_ORIGINS']);
-  const isProd = process.env['NODE_ENV'] === 'production';
-  const defaultOrigins = isProd ? [] : ['http://localhost:4200', 'http://127.0.0.1:4200'];
+  const defaultOrigins = isProductionLikeEnv()
+    ? []
+    : ['http://localhost:4200', 'http://127.0.0.1:4200'];
 
   return Array.from(new Set([...defaultOrigins, ...configuredOrigins]));
 }

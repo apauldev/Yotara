@@ -167,16 +167,22 @@ test('email module', async (t) => {
       const previousNodeEnv = process.env['NODE_ENV'];
       const previousApiKey = process.env['RESEND_API_KEY'];
 
-      process.env['NODE_ENV'] = 'production';
       delete process.env['RESEND_API_KEY'];
 
       try {
-        // Module-level assertEmailConfigured runs on import; use dynamic import
-        // after clearing any cached instance via a fresh query string.
-        await assert.rejects(
-          () => import(`./email.js?fail=${Date.now()}`),
-          /RESEND_API_KEY must be set in production/,
-        );
+        for (const envValue of ['production', 'staging', undefined] as const) {
+          if (envValue === undefined) {
+            delete process.env['NODE_ENV'];
+          } else {
+            process.env['NODE_ENV'] = envValue;
+          }
+          // Module-level assertEmailConfigured runs on import; use dynamic import
+          // after clearing any cached instance via a fresh query string.
+          await assert.rejects(
+            () => import(`./email.js?fail-${envValue ?? 'unset'}-${Date.now()}`),
+            /RESEND_API_KEY must be set in production/,
+          );
+        }
       } finally {
         if (previousNodeEnv === undefined) {
           delete process.env['NODE_ENV'];

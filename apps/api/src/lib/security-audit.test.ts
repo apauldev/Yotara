@@ -190,6 +190,89 @@ test('production boot reaches health with a canonical generated secret', async (
   }
 });
 
+test('staging or unset NODE_ENV fails closed at boot unless configured like production (SEC-8)', async () => {
+  const serverEntry = join(import.meta.dirname, '..', '..', 'src', 'server.ts');
+
+  for (const envMode of ['staging', undefined] as const) {
+    const dbFile = join(tmpdir(), `yotara-failclosed-${envMode ?? 'unset'}-${randomUUID()}.db`);
+    try {
+      const env: NodeJS.ProcessEnv = {
+        ...process.env,
+        RESEND_API_KEY: 're_test_bootstrap_key',
+        DATABASE_URL: dbFile,
+        APP_BASE_URL: 'http://localhost:3000',
+        HOST: '127.0.0.1',
+      };
+      delete env['BETTER_AUTH_SECRET'];
+      if (envMode === undefined) {
+        delete env['NODE_ENV'];
+      } else {
+        env['NODE_ENV'] = envMode;
+      }
+
+      const missingSecret = await bootServer([serverEntry], env);
+      assert.equal(missingSecret.timedOut, false);
+      assert.notEqual(missingSecret.code, 0);
+      assert.match(missingSecret.stderr, /BETTER_AUTH_SECRET is missing/);
+    } finally {
+      rmSync(dbFile, { force: true });
+    }
+  }
+
+  // Missing RESEND_API_KEY with NODE_ENV=staging must also fail loudly.
+  const noEmailDb = join(tmpdir(), `yotara-staging-email-${randomUUID()}.db`);
+  try {
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      NODE_ENV: 'staging',
+      BETTER_AUTH_SECRET: '903d44f75ea956577ae15335bbbef8532a867cdeae599cccac72357d40f14214',
+      DATABASE_URL: noEmailDb,
+      APP_BASE_URL: 'http://localhost:3000',
+      HOST: '127.0.0.1',
+    };
+    delete env['RESEND_API_KEY'];
+    const missingEmail = await bootServer([serverEntry], env);
+    assert.equal(missingEmail.timedOut, false);
+    assert.notEqual(missingEmail.code, 0);
+    assert.match(missingEmail.stderr, /RESEND_API_KEY must be set in production/);
+  } finally {
+    rmSync(noEmailDb, { force: true });
+  }
+
+  // Properly configured NODE_ENV=staging reaches health cleanly.
+  const healthyDb = join(tmpdir(), `yotara-staging-ok-${randomUUID()}.db`);
+  const port = await getFreePort();
+  const child = spawn('pnpm', ['exec', 'tsx', serverEntry], {
+    cwd: join(import.meta.dirname, '..', '..'),
+    env: {
+      ...process.env,
+      NODE_ENV: 'staging',
+      BETTER_AUTH_SECRET: '903d44f75ea956577ae15335bbbef8532a867cdeae599cccac72357d40f14214',
+      RESEND_API_KEY: 're_test_bootstrap_key',
+      DATABASE_URL: healthyDb,
+      APP_BASE_URL: `http://127.0.0.1:${port}`,
+      HOST: '127.0.0.1',
+      PORT: String(port),
+    },
+    stdio: ['ignore', 'ignore', 'pipe'],
+  });
+  let stderr = '';
+  child.stderr.on('data', (chunk) => {
+    stderr += chunk.toString();
+  });
+
+  try {
+    await waitForHealth(port, child);
+    assert.equal(stderr, '');
+  } finally {
+    if (child.exitCode === null) {
+      child.kill();
+    }
+    await waitForChildClose(child);
+    rmSync(healthyDb, { force: true });
+  }
+});
+
 test('lockout is scoped to (ip, email) — a victim can still log in from their own IP', async () => {
   setLockoutConfig({ attempts: 2, minutes: 5 });
 

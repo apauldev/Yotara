@@ -11,20 +11,20 @@ import {
 import { devMode, isLocalDevMode } from './dev-mode.js';
 import { assertAuthSecretConfigured } from './auth-secret.js';
 import { storeResetLink } from './dev-reset-store.js';
+import { isProductionLikeEnv } from './runtime-env.js';
 
 const appBaseUrl = getAppBaseUrl();
 const trustedOrigins = getTrustedOrigins();
-const useSecureCookies =
-  process.env['NODE_ENV'] === 'production' || appBaseUrl.startsWith('https://');
+const useSecureCookies = isProductionLikeEnv() || appBaseUrl.startsWith('https://');
 
 /**
  * Whether email verification is required for sign-in.
  *
  * Always false in dev mode (which flips the require-email flag and prevents
- * email validation from impeding local/test work). Otherwise true in
- * production, or in any env when REQUIRE_EMAIL_VERIFICATION=true (the
- * dev/test override so the email-first flow is testable locally). False
- * otherwise — dev/test default keeps registration frictionless.
+ * email validation from impeding local/test work). Otherwise true outside
+ * explicit development/test (fail closed), or in dev/test when
+ * REQUIRE_EMAIL_VERIFICATION=true. False otherwise — explicit dev/test default
+ * keeps registration frictionless.
  *
  * This is the single source of truth for gating: auth config, the runtime flag
  * exposed to the frontend, and the unverified-account cleanup all read it.
@@ -33,9 +33,7 @@ export function emailVerificationRequired(): boolean {
   if (devMode()) {
     return false;
   }
-  return (
-    process.env['NODE_ENV'] === 'production' || process.env['REQUIRE_EMAIL_VERIFICATION'] === 'true'
-  );
+  return isProductionLikeEnv() || process.env['REQUIRE_EMAIL_VERIFICATION'] === 'true';
 }
 
 // Evaluated at module load so the guard runs before the server serves traffic.

@@ -98,6 +98,11 @@ test('assertAuthSecretConfigured enforces generated secrets outside development 
 
     process.env['BETTER_AUTH_SECRET'] = HEX_SECRET;
     assert.doesNotThrow(() => assertAuthSecretConfigured('staging'));
+
+    delete process.env['BETTER_AUTH_SECRET'];
+    assert.throws(() => assertAuthSecretConfigured('staging'), /missing/);
+    delete process.env['NODE_ENV'];
+    assert.throws(() => assertAuthSecretConfigured(), /missing/);
   } finally {
     restoreEnvironment(previous);
   }

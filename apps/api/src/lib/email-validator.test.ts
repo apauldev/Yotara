@@ -143,11 +143,18 @@ test('shouldValidateSignupEmail gates on verification, env flags, and loopback',
     delete process.env['SKIP_EMAIL_DOMAIN_VALIDATION'];
 
     // The Docker images default APP_BASE_URL to http://localhost:8080 because
-    // nginx strips /api. Production must still validate on loopback.
-    process.env['APP_BASE_URL'] = 'http://localhost:8080';
-    assert.equal(shouldValidateSignupEmail(), true, 'production Docker loopback base URL');
-    process.env['APP_BASE_URL'] = 'http://[::1]:8080';
-    assert.equal(shouldValidateSignupEmail(), true, 'production IPv6 loopback base URL');
+    // nginx strips /api. Production-like envs must still validate on loopback.
+    for (const envValue of ['production', 'staging', undefined] as const) {
+      if (envValue === undefined) {
+        delete process.env['NODE_ENV'];
+      } else {
+        process.env['NODE_ENV'] = envValue;
+      }
+      process.env['APP_BASE_URL'] = 'http://localhost:8080';
+      assert.equal(shouldValidateSignupEmail(), true, `${envValue ?? 'unset'} Docker loopback`);
+      process.env['APP_BASE_URL'] = 'http://[::1]:8080';
+      assert.equal(shouldValidateSignupEmail(), true, `${envValue ?? 'unset'} IPv6 loopback`);
+    }
 
     process.env['NODE_ENV'] = 'development';
     process.env['APP_BASE_URL'] = 'http://localhost:3000';

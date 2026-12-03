@@ -1,6 +1,7 @@
 /**
  * BETTER_AUTH_SECRET validation shared by auth configuration and server bootstrap.
  */
+import { isDevelopmentOrTest } from './runtime-env.js';
 
 export const DEFAULT_AUTH_SECRET = 'local-dev-secret-change-me';
 export const MIN_AUTH_SECRET_BYTES = 32;
@@ -74,11 +75,11 @@ export function validateAuthSecret(secret: string | undefined): string | null {
   return null;
 }
 
-/** Throw unless the environment is exempt or the secret is strong. */
+/** Throw unless the environment is explicitly development/test or the secret is strong. */
 export function assertAuthSecretConfigured(
-  nodeEnv: string = process.env['NODE_ENV'] ?? 'development',
+  nodeEnv: string | undefined = process.env['NODE_ENV'],
 ): void {
-  if (nodeEnv === 'development' || nodeEnv === 'test') {
+  if (isDevelopmentOrTest(nodeEnv)) {
     return;
   }
   const problem = validateAuthSecret(process.env['BETTER_AUTH_SECRET']);

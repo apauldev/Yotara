@@ -20,9 +20,9 @@ Values you set in the shell take precedence over `.env` for the Docker path.
 | `DATABASE_URL` | `./data/yotara.db` | SQLite file path. The Docker Compose stack sets `./apps/api/data/yotara.db` (and `/app/apps/api/data/yotara.db` for the Hub image). The directory is created if missing. |
 | `PORT` | `3000` | API listen port. |
 | `HOST` | `0.0.0.0` | API bind address. |
-| `NODE_ENV` | unset | `production` enables secure cookies, secret validation, and the production email-verification default. Compose sets it to `production`. |
+| `NODE_ENV` | unset | Fails closed: every value other than explicit `development` or `test` (including unset or `staging`) enables secure cookies, strict CORS/CSRF defaults, `BETTER_AUTH_SECRET` validation, `RESEND_API_KEY` enforcement, and email verification. Compose sets `NODE_ENV=production`. |
 | `APP_BASE_URL` | `http://localhost:3000` | Public API URL used for Better Auth callbacks. Docker Compose sets `http://localhost:8080`. Do **not** append `/api` — nginx strips that prefix before proxying. |
-| `FRONTEND_BASE_URL` | `http://localhost:4200` in dev; derived from `APP_BASE_URL` with a trailing `/api` removed in production | Public frontend URL used in verification and password-reset email links. Set this for split-origin deployments. |
+| `FRONTEND_BASE_URL` | `http://localhost:4200` in `development`/`test`; derived from `APP_BASE_URL` with a trailing `/api` removed otherwise | Public frontend URL used in verification and password-reset email links. Set this for split-origin deployments. |
 | `TRUST_PROXY` | unset (no proxy trust) | Comma-separated reverse-proxy addresses or CIDRs whose `X-Forwarded-For` is trusted. The Compose stack sets `172.16.0.0/12`. |
 
 ### Why `TRUST_PROXY` matters
@@ -59,9 +59,9 @@ The API opens every connection with `journal_mode = WAL`,
 | Variable | Default | Purpose |
 |:---|:---|:---|
 | `BETTER_AUTH_SECRET` | **required in production** | Session signing key. Must be canonical hex or Base64 representing at least 32 decoded bytes. The API refuses to boot on missing, placeholder, plain-text passphrase, malformed, or undersized values. Development and test intentionally allow it to be absent. |
-| `TRUSTED_ORIGINS` | `http://localhost:4200` and `http://127.0.0.1:4200` in dev; **empty** in production | Comma-separated origins allowed for auth callbacks, CORS and the CSRF origin check. Must be set explicitly in production. |
+| `TRUSTED_ORIGINS` | `http://localhost:4200` and `http://127.0.0.1:4200` in `development`/`test`; **empty** otherwise | Comma-separated origins allowed for auth callbacks, CORS and the CSRF origin check. Must be set explicitly outside `development`/`test`. |
 | `CORS_ORIGIN` | inherits `TRUSTED_ORIGINS` | Extra CORS origins, also accepted by the CSRF check. |
-| `REQUIRE_EMAIL_VERIFICATION` | `true` when `NODE_ENV=production`, otherwise `false` | Force email verification on or off regardless of environment. `DEV_MODE` overrides it off. |
+| `REQUIRE_EMAIL_VERIFICATION` | `false` in `development`/`test`, otherwise `true` | Force email verification on or off regardless of environment. `DEV_MODE` overrides it off. |
 
 Wildcard origins (`*`) are rejected at boot, because a wildcard would match every
 site and disable origin checking.
@@ -115,7 +115,7 @@ openssl rand -base64 32  # canonical Base64
 | Variable | Default | Purpose |
 |:---|:---|:---|
 | `DEV_MODE` | `true` when started via `pnpm dev`, otherwise unset | The single switch for frictionless local work. Forces email verification off, logs emails to the console even when `RESEND_API_KEY` is set, and bypasses email rate limits, the global API rate limit, login lockout, and honeypot IP bans. |
-| `ALLOW_DEV_MODE_IN_PRODUCTION` | unset | Required double opt-in before `DEV_MODE` is honoured when `NODE_ENV=production`. Never enable either on a public instance. |
+| `ALLOW_DEV_MODE_IN_PRODUCTION` | unset | Required double opt-in before `DEV_MODE` is honoured outside `development`/`test` (including `NODE_ENV=production`, `staging`, or unset). Never enable either on a public instance. |
 
 `pnpm dev:email` runs the full email-first flow with real Resend delivery and
 email verification enabled.

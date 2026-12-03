@@ -6,13 +6,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 async function createTestApp() {
+  const previousNodeEnv = process.env['NODE_ENV'];
   const dbFile = join(tmpdir(), `yotara-openapi-test-${randomUUID()}.db`);
   process.env['DATABASE_URL'] = dbFile;
   process.env['BETTER_AUTH_SECRET'] = 'test-secret-with-enough-entropy-1234567890';
   process.env['APP_BASE_URL'] = 'http://localhost:3000';
-  // auth.ts has a module-level guard that refuses the default secret in
-  // production. Dynamic imports let us set env vars before that guard runs.
-  delete process.env['NODE_ENV'];
+  // Fail-closed runtime guards treat an unset NODE_ENV as production-like; set
+  // explicit test mode so OpenAPI inspection does not require RESEND_API_KEY.
+  process.env['NODE_ENV'] = 'test';
 
   const { buildApp } = await import('../server.js');
   const app = await buildApp();
@@ -22,6 +23,11 @@ async function createTestApp() {
     async cleanup() {
       await app.close();
       rmSync(dbFile, { force: true });
+      if (previousNodeEnv === undefined) {
+        delete process.env['NODE_ENV'];
+      } else {
+        process.env['NODE_ENV'] = previousNodeEnv;
+      }
       delete process.env['DATABASE_URL'];
       delete process.env['BETTER_AUTH_SECRET'];
       delete process.env['APP_BASE_URL'];

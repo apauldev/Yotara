@@ -1,24 +1,25 @@
 import { Resend } from 'resend';
 import { checkEmailRateLimit, type EmailType } from './email-rate-limit.js';
 import { emailToConsole } from './dev-mode.js';
+import { isDevelopmentOrTest } from './runtime-env.js';
 
 const RESEND_API_KEY = process.env['RESEND_API_KEY'] ?? '';
 const EMAIL_FROM = process.env['EMAIL_FROM'] ?? 'noreply@email.yotara.website';
 const APP_NAME = 'Yotara';
-const NODE_ENV = process.env['NODE_ENV'] ?? 'development';
 
 /**
  * Console fallback (logging the email body, which contains the verification or
- * reset link) is permitted in development/test, or whenever dev mode asks for
- * console emailing. In production, sending an email with no provider
- * configured must fail loudly — never silently leak a reset/verification link
- * into the container logs.
+ * reset link) is permitted only in explicit development/test, or whenever dev
+ * mode asks for console emailing. Outside development/test, sending an email
+ * with no provider configured must fail loudly — never silently leak a
+ * reset/verification link into the container logs.
  */
-const consoleFallbackAllowed =
-  NODE_ENV === 'development' || NODE_ENV === 'test' || emailToConsole();
+function isConsoleFallbackAllowed(): boolean {
+  return isDevelopmentOrTest() || emailToConsole();
+}
 
 function assertEmailConfigured(): void {
-  if (!RESEND_API_KEY && !consoleFallbackAllowed) {
+  if (!RESEND_API_KEY && !isConsoleFallbackAllowed()) {
     throw new Error(
       'RESEND_API_KEY must be set in production: email verification and password ' +
         'reset depend on it, and emails must never be logged to the console outside ' +
