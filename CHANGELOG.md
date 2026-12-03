@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.94.19](https://github.com/apauldev/Yotara/compare/v0.94.18...v0.94.19) (2026-12-03)
+
+
+### Tests
+
+* **api:** make DATA-3 delete-race assertions deterministic ([bb651b3](https://github.com/apauldev/Yotara/commit/bb651b377b34cb4733ecd165d7afa60a770f85bc))
+
 ## [0.94.18](https://github.com/apauldev/Yotara/compare/v0.94.17...v0.94.18) (2026-12-03)
 
 
