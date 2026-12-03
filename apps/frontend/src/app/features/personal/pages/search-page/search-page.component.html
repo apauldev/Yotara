@@ -83,14 +83,14 @@
             [icon]="faMagnifyingGlass"
           />
         } @else if (
-          resultCount() === 0 && !archiveSearched() && !searchError() && !allTasksError()
+          !hasVisibleResults() && !archiveSearched() && !searchError() && !allTasksError()
         ) {
           <app-empty-state
             title="No matches found"
             description="Try a different phrase, project name, or status keyword."
             [icon]="faMagnifyingGlass"
           />
-        } @else if (resultCount() > 0 || archiveSearched()) {
+        } @else if (hasVisibleResults() || archiveSearched()) {
           @if (activeTab() === 'all') {
             @if (taskResults().length > 0) {
               <section class="result-group">

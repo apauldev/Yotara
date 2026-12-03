@@ -176,6 +176,9 @@ export class SearchPageComponent {
       this.results().projects.length +
       this.results().labels.length,
   );
+  protected readonly hasVisibleResults = computed(() =>
+    this.activeTab() === 'tasks' ? this.visibleAllTaskResults().length > 0 : this.resultCount() > 0,
+  );
 
   protected readonly searchingArchive = signal(false);
   protected readonly archiveResults = signal<SearchTaskResult[]>([]);

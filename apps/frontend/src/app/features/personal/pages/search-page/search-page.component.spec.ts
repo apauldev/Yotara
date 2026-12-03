@@ -278,6 +278,48 @@ describe('SearchPageComponent', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Could not load search results');
   }));
 
+  it('retries the same query when resubmitting the search form after an error', fakeAsync(() => {
+    let attempts = 0;
+    searchServiceSpy.search.and.callFake(() => {
+      attempts += 1;
+      return attempts === 1 ? throwError(() => new Error('boom')) : of(mockSearchResults);
+    });
+    searchServiceSpy.searchAllTasks.and.returnValue(of(mockSearchResults.tasks));
+
+    queryParams$.next(convertToParamMap({ q: 'search' }));
+    const fixture = TestBed.createComponent(SearchPageComponent);
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Could not load search results');
+
+    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+    form.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Polish search results');
+    expect(fixture.nativeElement.textContent).not.toContain('Could not load search results');
+  }));
+
+  it('renders task results on the Tasks tab when search() fails but searchAllTasks() succeeds', fakeAsync(() => {
+    searchServiceSpy.search.and.returnValue(throwError(() => new Error('boom')));
+    searchServiceSpy.searchAllTasks.and.returnValue(of(mockSearchResults.tasks));
+
+    queryParams$.next(convertToParamMap({ q: 'search', tab: 'tasks' }));
+    const fixture = TestBed.createComponent(SearchPageComponent);
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Could not load search results');
+    expect(fixture.nativeElement.textContent).toContain('Polish search results');
+    expect(fixture.nativeElement.querySelectorAll('app-personal-task-card').length).toBe(1);
+    expect(fixture.nativeElement.textContent).not.toContain('No matches found');
+  }));
+
   it('retries the same query when clicking Try again', fakeAsync(() => {
     let attempts = 0;
     searchServiceSpy.search.and.callFake(() => {

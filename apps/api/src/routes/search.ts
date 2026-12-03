@@ -455,7 +455,7 @@ export default async function searchRoutes(fastify: FastifyInstance) {
                 archivedAt: row.project_archived_at ?? undefined,
                 sortOrder: row.project_sort_order ?? 0,
                 pinned: Boolean(row.project_pinned),
-                ownerId: row.project_owner_id ?? '',
+                ownerId: row.project_owner_id,
                 createdAt: row.project_created_at ?? '',
                 updatedAt: row.project_updated_at ?? '',
                 taskCount: 0,
