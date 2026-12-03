@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.94.21](https://github.com/apauldev/Yotara/compare/v0.94.20...v0.94.21) (2026-12-03)
+
+
+### Bug Fixes
+
+* **api:** close email-quota and login-lockout oracle (SEC-7) ([9563fa6](https://github.com/apauldev/Yotara/commit/9563fa64d4bc87e15c867d51ead704d08b32d078))
+* **api:** fail closed when NODE_ENV is not development or test (SEC-8) ([74029e2](https://github.com/apauldev/Yotara/commit/74029e24c8303dfa8a96fa4216d0b316af8d1c17))
+* **api:** keep dev:api bootable and align NODE_ENV docs (SEC-8 follow-up) ([936faec](https://github.com/apauldev/Yotara/commit/936faec7c0ea76c2340a98ee15b28c945d8bbd28))
+* **api:** preserve explicit NODE_ENV in dev script (review P2) ([0015515](https://github.com/apauldev/Yotara/commit/00155155de5ba1f135aec779c42b09f380e67289))
+* close remaining SEC-9 hardening gaps ([12f2943](https://github.com/apauldev/Yotara/commit/12f2943706b82e7cee5234b8512203c531fe17c7))
+* handle Windows spawn in boot test and keep signed CSV numbers ([ec12362](https://github.com/apauldev/Yotara/commit/ec12362699fb66f3b09157db73bbefcbfb61f4a7))
+* **scripts:** use cross-platform wrapper for API dev NODE_ENV default ([40faa19](https://github.com/apauldev/Yotara/commit/40faa19de94db3e928dfac2d041554851ed348f5))
+
+
+### Documentation
+
+* align dev NODE_ENV default with cross-platform wrapper ([20fb78b](https://github.com/apauldev/Yotara/commit/20fb78b6976e85b0271e29c806263cfd48e2e899))
+
 ## [0.94.20](https://github.com/apauldev/Yotara/compare/v0.94.19...v0.94.20) (2026-12-03)
 
 
