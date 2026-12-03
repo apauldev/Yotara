@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.94.18](https://github.com/apauldev/Yotara/compare/v0.94.17...v0.94.18) (2026-12-03)
+
+
+### Bug Fixes
+
+* **api:** chunk calendar sync writes and query all-day events in UTC (DATA-1, DATA-2) ([2bfd48d](https://github.com/apauldev/Yotara/commit/2bfd48d37fd4e6e606d0d9df109ae4281e0d8c64))
+* **frontend:** fix onboarding settings, verify-email, and config retry (FE-BUG-1..3) ([1a8e645](https://github.com/apauldev/Yotara/commit/1a8e64511739ddd587419988fb6df97404863272))
+* **frontend:** keep setPassword successful on refresh error and raise verify-email coverage ([5274583](https://github.com/apauldev/Yotara/commit/52745836c60db083b036980d458ef030094de70b))
+
 ## [0.94.17](https://github.com/apauldev/Yotara/compare/v0.94.16...v0.94.17) (2026-12-02)
 
 
