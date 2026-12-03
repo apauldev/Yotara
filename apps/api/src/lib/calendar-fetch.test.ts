@@ -1,6 +1,7 @@
 import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer, type Server } from 'node:http';
+import { gzipSync } from 'node:zlib';
 import type { AddressInfo } from 'node:net';
 import {
   CalendarFetchError,
@@ -393,6 +394,33 @@ describe('fetchCalendarFeed — the transport', () => {
       (error: unknown) =>
         error instanceof CalendarFetchError && error.reason === 'response-too-large',
     );
+  });
+
+  it('refuses a compressed body that exceeds the cap after decompression (SEC-9)', async () => {
+    let upstreamClosed = false;
+    const { port } = await startLocalServer((_request, response) => {
+      response.on('close', () => {
+        upstreamClosed = true;
+      });
+      // A small compressed body that expands past the cap: only the decompressed
+      // stream can detect this, and the upstream response must be torn down too.
+      response.writeHead(200, {
+        'Content-Type': 'text/calendar',
+        'Content-Encoding': 'gzip',
+      });
+      response.end(gzipSync('x'.repeat(5_000)));
+    });
+
+    await assert.rejects(
+      fetchCalendarFeed(`http://feed.example.test:${port}/a.ics`, {
+        allowInsecureUrls: true,
+        resolveHost: resolveTestHost,
+        maxBytes: 1_000,
+      }),
+      (error: unknown) =>
+        error instanceof CalendarFetchError && error.reason === 'response-too-large',
+    );
+    assert.equal(upstreamClosed, true);
   });
 
   it('refuses a body whose declared length is over the cap', async () => {

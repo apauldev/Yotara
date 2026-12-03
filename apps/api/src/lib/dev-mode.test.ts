@@ -106,9 +106,17 @@ test('dev mode is refused in production without the explicit opt-in', () => {
     process.env['NODE_ENV'] = 'production';
     process.env['DEV_MODE'] = 'true';
 
-    // Enabled dev mode in production without the override → refuse to start.
-    delete process.env['ALLOW_DEV_MODE_IN_PRODUCTION'];
-    assert.throws(() => devMode(), /ALLOW_DEV_MODE_IN_PRODUCTION/);
+    // Production, staging, or unset NODE_ENV all refuse dev mode without opt-in.
+    for (const envValue of ['production', 'staging', undefined] as const) {
+      if (envValue === undefined) {
+        delete process.env['NODE_ENV'];
+      } else {
+        process.env['NODE_ENV'] = envValue;
+      }
+      delete process.env['ALLOW_DEV_MODE_IN_PRODUCTION'];
+      assert.throws(() => devMode(), /ALLOW_DEV_MODE_IN_PRODUCTION/);
+    }
+    process.env['NODE_ENV'] = 'production';
 
     // With the explicit opt-in, dev mode is allowed (test instance).
     process.env['ALLOW_DEV_MODE_IN_PRODUCTION'] = 'true';
@@ -209,11 +217,17 @@ test('isLocalDevMode requires a loopback deployment, not just dev NODE_ENV', () 
     process.env['APP_BASE_URL'] = 'http://localhost:3000';
     assert.equal(isLocalDevMode(), false);
 
-    // Production is never local, even with the opt-in.
-    process.env['NODE_ENV'] = 'production';
-    process.env['ALLOW_DEV_MODE_IN_PRODUCTION'] = 'true';
-    process.env['FRONTEND_BASE_URL'] = 'http://localhost:4200';
-    assert.equal(isLocalDevMode(), false);
+    // Production, staging, or unset NODE_ENV is never local, even with the opt-in.
+    for (const envValue of ['production', 'staging', undefined] as const) {
+      if (envValue === undefined) {
+        delete process.env['NODE_ENV'];
+      } else {
+        process.env['NODE_ENV'] = envValue;
+      }
+      process.env['ALLOW_DEV_MODE_IN_PRODUCTION'] = 'true';
+      process.env['FRONTEND_BASE_URL'] = 'http://localhost:4200';
+      assert.equal(isLocalDevMode(), false);
+    }
   } finally {
     for (const [key, value] of Object.entries(previous)) {
       if (value === undefined) {

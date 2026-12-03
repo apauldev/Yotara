@@ -80,10 +80,20 @@ test('auth origin helpers merge defaults with configured origins', () => {
       'https://frontend.example.com/reset-password?token=abc123',
     );
 
+    for (const envValue of ['production', 'staging', undefined] as const) {
+      if (envValue === undefined) {
+        delete process.env['NODE_ENV'];
+      } else {
+        process.env['NODE_ENV'] = envValue;
+      }
+      delete process.env['TRUSTED_ORIGINS'];
+      delete process.env['FRONTEND_BASE_URL'];
+      process.env['APP_BASE_URL'] = 'https://example.com/api';
+      assert.deepEqual(getTrustedOrigins(), []);
+      assert.equal(getFrontendBaseUrl(), 'https://example.com');
+    }
     process.env['NODE_ENV'] = 'production';
-    delete process.env['FRONTEND_BASE_URL'];
-    process.env['APP_BASE_URL'] = 'https://example.com/api';
-    assert.equal(getFrontendBaseUrl(), 'https://example.com');
+    process.env['TRUSTED_ORIGINS'] = 'https://app.example.com, https://admin.example.com';
     assert.equal(
       getFrontendVerificationUrl('https://example.com/api/verify-email?token=abc'),
       'https://example.com/verify-email?token=abc',

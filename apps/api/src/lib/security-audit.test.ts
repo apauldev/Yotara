@@ -44,17 +44,23 @@ type BootResult = {
   timedOut: boolean;
 };
 
+function spawnServerProcess(execArgv: string[], env: NodeJS.ProcessEnv) {
+  return spawn('pnpm', ['exec', 'tsx', ...execArgv], {
+    cwd: join(import.meta.dirname, '..', '..'),
+    env,
+    stdio: ['ignore', 'ignore', 'pipe'],
+    // pnpm uses cmd.exe/PowerShell on Windows; the command needs a shell there.
+    shell: process.platform === 'win32',
+  });
+}
+
 function bootServer(
   execArgv: string[],
   env: NodeJS.ProcessEnv,
   timeoutMs = 15_000,
 ): Promise<BootResult> {
   return new Promise((resolve) => {
-    const child = spawn('pnpm', ['exec', 'tsx', ...execArgv], {
-      cwd: join(import.meta.dirname, '..', '..'),
-      env,
-      stdio: ['ignore', 'ignore', 'pipe'],
-    });
+    const child = spawnServerProcess(execArgv, env);
     let stderr = '';
     let timedOut = false;
     child.stderr.on('data', (chunk) => {
@@ -155,24 +161,16 @@ test('production boot refuses predictable or malformed BETTER_AUTH_SECRET values
 test('production boot reaches health with a canonical generated secret', async () => {
   const dbFile = join(tmpdir(), `yotara-boot-${randomUUID()}.db`);
   const port = await getFreePort();
-  const child = spawn(
-    'pnpm',
-    ['exec', 'tsx', join(import.meta.dirname, '..', '..', 'src', 'server.ts')],
-    {
-      cwd: join(import.meta.dirname, '..', '..'),
-      env: {
-        ...process.env,
-        NODE_ENV: 'production',
-        BETTER_AUTH_SECRET: '903d44f75ea956577ae15335bbbef8532a867cdeae599cccac72357d40f14214',
-        RESEND_API_KEY: 're_test_bootstrap_key',
-        DATABASE_URL: dbFile,
-        APP_BASE_URL: `http://127.0.0.1:${port}`,
-        HOST: '127.0.0.1',
-        PORT: String(port),
-      },
-      stdio: ['ignore', 'ignore', 'pipe'],
-    },
-  );
+  const child = spawnServerProcess([join(import.meta.dirname, '..', '..', 'src', 'server.ts')], {
+    ...process.env,
+    NODE_ENV: 'production',
+    BETTER_AUTH_SECRET: '903d44f75ea956577ae15335bbbef8532a867cdeae599cccac72357d40f14214',
+    RESEND_API_KEY: 're_test_bootstrap_key',
+    DATABASE_URL: dbFile,
+    APP_BASE_URL: `http://127.0.0.1:${port}`,
+    HOST: '127.0.0.1',
+    PORT: String(port),
+  });
   let stderr = '';
   child.stderr.on('data', (chunk) => {
     stderr += chunk.toString();
@@ -187,6 +185,85 @@ test('production boot reaches health with a canonical generated secret', async (
     }
     await waitForChildClose(child);
     rmSync(dbFile, { force: true });
+  }
+});
+
+test('staging or unset NODE_ENV fails closed at boot unless configured like production (SEC-8)', async () => {
+  const serverEntry = join(import.meta.dirname, '..', '..', 'src', 'server.ts');
+
+  for (const envMode of ['staging', undefined] as const) {
+    const dbFile = join(tmpdir(), `yotara-failclosed-${envMode ?? 'unset'}-${randomUUID()}.db`);
+    try {
+      const env: NodeJS.ProcessEnv = {
+        ...process.env,
+        RESEND_API_KEY: 're_test_bootstrap_key',
+        DATABASE_URL: dbFile,
+        APP_BASE_URL: 'http://localhost:3000',
+        HOST: '127.0.0.1',
+      };
+      delete env['BETTER_AUTH_SECRET'];
+      if (envMode === undefined) {
+        delete env['NODE_ENV'];
+      } else {
+        env['NODE_ENV'] = envMode;
+      }
+
+      const missingSecret = await bootServer([serverEntry], env);
+      assert.equal(missingSecret.timedOut, false);
+      assert.notEqual(missingSecret.code, 0);
+      assert.match(missingSecret.stderr, /BETTER_AUTH_SECRET is missing/);
+    } finally {
+      rmSync(dbFile, { force: true });
+    }
+  }
+
+  // Missing RESEND_API_KEY with NODE_ENV=staging must also fail loudly.
+  const noEmailDb = join(tmpdir(), `yotara-staging-email-${randomUUID()}.db`);
+  try {
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      NODE_ENV: 'staging',
+      BETTER_AUTH_SECRET: '903d44f75ea956577ae15335bbbef8532a867cdeae599cccac72357d40f14214',
+      DATABASE_URL: noEmailDb,
+      APP_BASE_URL: 'http://localhost:3000',
+      HOST: '127.0.0.1',
+    };
+    delete env['RESEND_API_KEY'];
+    const missingEmail = await bootServer([serverEntry], env);
+    assert.equal(missingEmail.timedOut, false);
+    assert.notEqual(missingEmail.code, 0);
+    assert.match(missingEmail.stderr, /RESEND_API_KEY must be set outside development\/test/);
+  } finally {
+    rmSync(noEmailDb, { force: true });
+  }
+
+  // Properly configured NODE_ENV=staging reaches health cleanly.
+  const healthyDb = join(tmpdir(), `yotara-staging-ok-${randomUUID()}.db`);
+  const port = await getFreePort();
+  const child = spawnServerProcess([serverEntry], {
+    ...process.env,
+    NODE_ENV: 'staging',
+    BETTER_AUTH_SECRET: '903d44f75ea956577ae15335bbbef8532a867cdeae599cccac72357d40f14214',
+    RESEND_API_KEY: 're_test_bootstrap_key',
+    DATABASE_URL: healthyDb,
+    APP_BASE_URL: `http://127.0.0.1:${port}`,
+    HOST: '127.0.0.1',
+    PORT: String(port),
+  });
+  let stderr = '';
+  child.stderr.on('data', (chunk) => {
+    stderr += chunk.toString();
+  });
+
+  try {
+    await waitForHealth(port, child);
+    assert.equal(stderr, '');
+  } finally {
+    if (child.exitCode === null) {
+      child.kill();
+    }
+    await waitForChildClose(child);
+    rmSync(healthyDb, { force: true });
   }
 });
 

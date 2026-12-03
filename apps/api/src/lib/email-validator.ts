@@ -5,6 +5,7 @@ import { isValidEmail, normalizeEmail } from '@yotara/shared';
 import { getAppBaseUrl } from './auth-origins.js';
 import { emailVerificationRequired } from './auth.js';
 import { isLoopbackHostname } from './dev-mode.js';
+import { isDevelopmentOrTest } from './runtime-env.js';
 
 /**
  * Signup email validation: reject disposable/dummy domains and domains that
@@ -191,10 +192,7 @@ export function shouldValidateSignupEmail(): boolean {
     return false;
   }
   try {
-    if (
-      process.env['NODE_ENV'] !== 'production' &&
-      isLoopbackHostname(new URL(getAppBaseUrl()).hostname)
-    ) {
+    if (isDevelopmentOrTest() && isLoopbackHostname(new URL(getAppBaseUrl()).hostname)) {
       return false;
     }
   } catch {

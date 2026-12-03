@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { isLocalDevMode } from '../lib/dev-mode.js';
+import { isLocalDevMode, isLoopbackHostname } from '../lib/dev-mode.js';
 import { consumeResetLink } from '../lib/dev-reset-store.js';
 
 export default async function devRoutes(fastify: FastifyInstance) {
@@ -29,7 +29,10 @@ export default async function devRoutes(fastify: FastifyInstance) {
       },
     },
     async (request, reply) => {
-      if (!isLocalDevMode()) {
+      // The hostname checks in isLocalDevMode() describe the deployment, but
+      // Fastify binds 0.0.0.0 — a remote peer could still reach this
+      // unauthenticated endpoint on a loopback-configured dev instance.
+      if (!isLocalDevMode() || !isLoopbackHostname(request.ip)) {
         return reply.code(404).send({ message: 'Not found' });
       }
 

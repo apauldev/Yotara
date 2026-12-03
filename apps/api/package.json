@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "dev": "node ../../scripts/api-dev.mjs",
     "build": "rimraf dist && tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
     "lint": "tsc --noEmit",

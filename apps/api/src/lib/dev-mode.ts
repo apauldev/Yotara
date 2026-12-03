@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { getAppBaseUrl, getFrontendBaseUrl } from './auth-origins.js';
+import { isProductionLikeEnv } from './runtime-env.js';
 
 /**
  * Dev mode — the single switch for frictionless local/test development.
@@ -96,15 +97,12 @@ export function devMode(): boolean {
   }
 
   // Dev mode disables production auth protections (verification, email
-  // sending, anti-abuse). In production it therefore requires an explicit,
-  // deliberate second opt-in so a misconfigured public instance fails loudly
-  // at boot instead of silently running unprotected.
-  if (
-    process.env['NODE_ENV'] === 'production' &&
-    process.env['ALLOW_DEV_MODE_IN_PRODUCTION'] !== 'true'
-  ) {
+  // sending, anti-abuse). Outside explicit development/test it therefore
+  // requires an explicit, deliberate second opt-in so a misconfigured public
+  // instance fails loudly at boot instead of silently running unprotected.
+  if (isProductionLikeEnv() && process.env['ALLOW_DEV_MODE_IN_PRODUCTION'] !== 'true') {
     throw new Error(
-      'Refusing to start: dev mode is enabled but NODE_ENV=production. ' +
+      `Refusing to start: dev mode is enabled outside development/test (NODE_ENV=${process.env['NODE_ENV'] ?? 'unset'}). ` +
         'Dev mode disables email verification, real email sending, and anti-abuse ' +
         'guards. Set ALLOW_DEV_MODE_IN_PRODUCTION=true to confirm this is a test ' +
         'instance, or disable dev mode.',
@@ -135,7 +133,7 @@ export function isLoopbackHostname(hostname: string): boolean {
  * endpoint is unauthenticated and consumes a user's reset token by email.
  */
 export function isLocalDevMode(): boolean {
-  if (process.env['NODE_ENV'] === 'production' || !devMode()) {
+  if (isProductionLikeEnv() || !devMode()) {
     return false;
   }
   try {

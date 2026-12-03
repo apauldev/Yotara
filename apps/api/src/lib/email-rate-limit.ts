@@ -43,16 +43,32 @@ export function checkEmailRateLimit(
     return { allowed: true, retryAfterSeconds: null };
   }
 
+  const now = Date.now();
+
+  // Check 1: IP-based cap first — stop high-cardinality abuse from one IP
+  // before touching per-email rate-limit state.
+  if (clientIp) {
+    const ipUniqueRow = sqlite
+      .prepare(
+        `SELECT COUNT(DISTINCT email) AS cnt FROM email_sends
+         WHERE ip = ? AND created_at >= ?`,
+      )
+      .get(clientIp, now - IP_WINDOW_MS) as { cnt: number };
+
+    if (ipUniqueRow.cnt >= IP_UNIQUE_CAP) {
+      return { allowed: false, retryAfterSeconds: 3600 }; // 1 hour
+    }
+  }
+
   // Scoped cleanup — only delete stale rows for this email to avoid
   // paying a full-table scan cost on every check.
-  const cutoff = Date.now() - TOTAL_WINDOW_MS;
+  const cutoff = now - TOTAL_WINDOW_MS;
   sqlite.prepare('DELETE FROM email_sends WHERE email = ? AND created_at < ?').run(email, cutoff);
 
-  const now = Date.now();
   const perTypeWindow = PER_TYPE_WINDOW_MS[type];
   const perTypeCutoff = now - perTypeWindow;
 
-  // Check 1: same type in the per-type window (5 min for signup/reset, 30 min
+  // Check 2: same type in the per-type window (5 min for signup/reset, 30 min
   // for verify resends)
   const sameTypeRow = sqlite
     .prepare(
@@ -77,7 +93,7 @@ export function checkEmailRateLimit(
     return { allowed: false, retryAfterSeconds: Math.max(1, retryAfter) };
   }
 
-  // Check 2: total sends in last 1 hour
+  // Check 3: total sends in last 1 hour
   const totalRow = sqlite
     .prepare(
       `SELECT COUNT(*) AS cnt FROM email_sends
@@ -99,20 +115,6 @@ export function checkEmailRateLimit(
       : TOTAL_WINDOW_MS / 1000;
 
     return { allowed: false, retryAfterSeconds: Math.max(1, retryAfter) };
-  }
-
-  // Check 3: IP-based cap — max N unique emails per IP per hour
-  if (clientIp) {
-    const ipUniqueRow = sqlite
-      .prepare(
-        `SELECT COUNT(DISTINCT email) AS cnt FROM email_sends
-         WHERE ip = ? AND created_at >= ?`,
-      )
-      .get(clientIp, now - IP_WINDOW_MS) as { cnt: number };
-
-    if (ipUniqueRow.cnt >= IP_UNIQUE_CAP) {
-      return { allowed: false, retryAfterSeconds: 3600 }; // 1 hour
-    }
   }
 
   return { allowed: true, retryAfterSeconds: null };

@@ -15,7 +15,7 @@ import { banIp, isIpBanned } from '../lib/blocked-ips.js';
 import { bypassLoginLockout } from '../lib/dev-mode.js';
 import { shouldValidateSignupEmail, validateSignupEmail } from '../lib/email-validator.js';
 import { scanDueNotifications } from '../services/notification-service.js';
-import { normalizeEmail } from '@yotara/shared';
+import { isValidEmail, normalizeEmail } from '@yotara/shared';
 import { normalizeAvatarImage } from '../lib/avatar.js';
 
 function toHeaders(source: Record<string, string | string[] | undefined>) {
@@ -74,6 +74,68 @@ function parseRequestBody(body: unknown): unknown {
 /** Valid JSON can be a scalar or array — only objects have named fields. */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+const MIN_SIGNUP_PASSWORD_LENGTH = 8;
+const MAX_SIGNUP_PASSWORD_LENGTH = 128;
+
+/**
+ * Validate email-sending auth payloads before rate limiting records an attempt,
+ * so malformed requests carrying a victim's email cannot burn their quota.
+ */
+function validateEmailActionPayload(
+  body: Record<string, unknown>,
+  isSignUp: boolean,
+): { email: string } | { errorMessage: string } | null {
+  const rawEmail = body['email'];
+  if (typeof rawEmail !== 'string') {
+    return null;
+  }
+
+  const email = normalizeEmail(rawEmail);
+  if (!isValidEmail(email)) {
+    return { errorMessage: 'Please enter a valid email address.' };
+  }
+
+  if (isSignUp) {
+    const password = body['password'];
+    if (typeof password !== 'string' || password.length < MIN_SIGNUP_PASSWORD_LENGTH) {
+      return {
+        errorMessage: `Password is too short (minimum ${MIN_SIGNUP_PASSWORD_LENGTH} characters).`,
+      };
+    }
+    if (password.length > MAX_SIGNUP_PASSWORD_LENGTH) {
+      return {
+        errorMessage: `Password is too long (maximum ${MAX_SIGNUP_PASSWORD_LENGTH} characters).`,
+      };
+    }
+    const name = body['name'];
+    if (typeof name !== 'string' || name.trim().length === 0) {
+      return { errorMessage: 'Name is required.' };
+    }
+  }
+
+  return { email };
+}
+
+function handleFailedSignIn(clientIp: string, email: string, reply: FastifyReply) {
+  if (bypassLoginLockout()) {
+    // Dev mode: plain invalid-credentials response — no attempt
+    // counting, no lockout messaging.
+    return reply.code(401).send({ message: 'Invalid email or password.' });
+  }
+
+  const result = recordFailedAttempt(clientIp, email);
+  if (result.locked) {
+    reply.header('Retry-After', String(result.remainingLockoutSeconds));
+    return reply.code(429).send({
+      message: `Account locked due to too many failed login attempts. Try again in ${Math.ceil(result.remainingLockoutSeconds / 60)} minutes.`,
+      remainingAttempts: 0,
+      retryAfterSeconds: result.remainingLockoutSeconds,
+    });
+  }
+
+  return reply.code(401).send({ message: 'Invalid email or password.' });
 }
 
 export function applyCorsHeaders(reply: Pick<FastifyReply, 'header'>, origin: string | undefined) {
@@ -179,12 +241,18 @@ export default async function authBridgePlugin(app: FastifyInstance) {
         isSignIn && isRecord(parsedBody) && typeof parsedBody.email === 'string'
           ? normalizeEmail(parsedBody.email)
           : null;
-      const actionEmail =
-        (isSignUp || isForgetPassword || isSendVerificationEmail) &&
-        isRecord(parsedBody) &&
-        typeof parsedBody.email === 'string'
-          ? normalizeEmail(parsedBody.email)
-          : null;
+      const isEmailAction = isSignUp || isForgetPassword || isSendVerificationEmail;
+      let actionEmail: string | null = null;
+      if (isEmailAction && isRecord(parsedBody)) {
+        const validation = validateEmailActionPayload(parsedBody, isSignUp);
+        if (validation && 'errorMessage' in validation) {
+          return reply.code(400).send({
+            message: validation.errorMessage,
+            error: 'BAD_REQUEST',
+          });
+        }
+        actionEmail = validation?.email ?? null;
+      }
       const actionType = isSignUp
         ? ('signup' as const)
         : isForgetPassword
@@ -215,8 +283,9 @@ export default async function authBridgePlugin(app: FastifyInstance) {
             retryAfterSeconds: error.retryAfterSeconds,
           });
         }
-        // 3h: Record email send on every attempt (regardless of response status)
-        // so the rate limit applies to both new and existing email addresses.
+        // 3h: Record email send after payload validation (regardless of
+        // whether the account exists) so rate limits cover new and existing
+        // addresses without letting malformed requests exhaust another user's cap.
         recordEmailSend(actionEmail, actionType, clientIp);
       }
 
@@ -231,7 +300,7 @@ export default async function authBridgePlugin(app: FastifyInstance) {
           .limit(1);
 
         if (user?.emailVerified && user.passwordSetupRequired) {
-          return reply.code(401).send({ message: 'Invalid email or password.' });
+          return handleFailedSignIn(clientIp, loginEmail, reply);
         }
       }
 
@@ -284,37 +353,11 @@ export default async function authBridgePlugin(app: FastifyInstance) {
               app.log.error({ err, userId }, 'Failed to scan due notifications on login');
             }
           }
-        } else if (response.status === 401) {
-          if (bypassLoginLockout()) {
-            // Dev mode: plain invalid-credentials response — no attempt
-            // counting, no lockout messaging.
-            return reply.code(401).send({ message: 'Invalid email or password.' });
-          }
-
-          const result = recordFailedAttempt(clientIp, loginEmail);
-          if (result.locked) {
-            reply.header('Retry-After', String(result.remainingLockoutSeconds));
-            return reply.code(429).send({
-              message: `Account locked due to too many failed login attempts. Try again in ${Math.ceil(result.remainingLockoutSeconds / 60)} minutes.`,
-              remainingAttempts: 0,
-              retryAfterSeconds: result.remainingLockoutSeconds,
-            });
-          }
-
-          return reply.code(401).send({ message: 'Invalid email or password.' });
-        } else if (response.status === 403) {
-          // Do not reveal whether an account exists but remains unverified.
-          // Normalize Better Auth's response to the generic sign-in failure
-          // without recording a failed password attempt.
-          const respJson = (await response
-            .clone()
-            .json()
-            .catch(() => null)) as { code?: string } | null;
-          if (respJson?.code === 'EMAIL_NOT_VERIFIED') {
-            return reply.code(401).send({ message: 'Invalid email or password.' });
-          }
-          // Any other 403 code — still normalize to avoid leaking info.
-          return reply.code(401).send({ message: 'Invalid email or password.' });
+        } else if (response.status === 401 || response.status === 403) {
+          // Do not reveal whether an account exists, is unverified, or gave
+          // wrong credentials: record the failed attempt and return identical
+          // 401 / 429 lockout responses across all failure modes.
+          return handleFailedSignIn(clientIp, loginEmail, reply);
         }
       }
 

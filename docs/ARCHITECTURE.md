@@ -21,10 +21,11 @@ pnpm monorepo. The current product is substantially beyond the original MVP:
   and database permission hardening.
 - Better Auth session-cookie authentication, password reset email flow,
   account deletion, rate limiting, login lockout, and security headers.
-- Email verification is enforced in production: `emailVerificationRequired()`
-  in `apps/api/src/lib/auth.ts` turns it on when `NODE_ENV=production` or
-  `REQUIRE_EMAIL_VERIFICATION=true`, and `DEV_MODE` overrides it off for
-  frictionless local work. Unverified accounts are removed on a timer by
+- Email verification is enforced in production-like environments:
+  `emailVerificationRequired()` in `apps/api/src/lib/auth.ts` turns it on unless
+  `NODE_ENV` is explicitly `development` or `test`, or when
+  `REQUIRE_EMAIL_VERIFICATION=true`; `DEV_MODE` overrides it off for frictionless
+  local work. Unverified accounts are removed on a timer by
   `apps/api/src/lib/email-cleanup.ts`.
 - Personal task views, projects, labels, archive, search, subtasks, recurring
   tasks, themes, keyboard shortcuts, and in-app notifications.

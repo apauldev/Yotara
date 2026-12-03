@@ -63,6 +63,35 @@ test('local dev reset links are retrievable once', async () => {
   }
 });
 
+test('dev reset links reject non-loopback peers without consuming the link', async () => {
+  process.env['NODE_ENV'] = 'development';
+  process.env['DEV_MODE'] = 'true';
+  delete process.env['ALLOW_DEV_MODE_IN_PRODUCTION'];
+  process.env['APP_BASE_URL'] = 'http://localhost:3000';
+  process.env['FRONTEND_BASE_URL'] = 'http://localhost:4200';
+
+  const app = await createApp();
+  const email = `remote-peer-${randomUUID()}@example.com`;
+  const url = 'http://localhost:4200/reset-password?token=remote-peer-token';
+  storeResetLink(email, url);
+
+  try {
+    const response = await app.inject({
+      method: 'GET',
+      url: `/dev/reset-link?email=${encodeURIComponent(email)}`,
+      remoteAddress: '203.0.113.7',
+    });
+    assert.equal(response.statusCode, 404);
+    assert.deepEqual(response.json(), { message: 'Not found' });
+
+    // A rejected probe must not burn the reset link.
+    assert.equal(consumeResetLink(email), url);
+  } finally {
+    await app.close();
+    restoreEnv();
+  }
+});
+
 test('remote test deployments never store or expose dev reset links', async () => {
   process.env['NODE_ENV'] = 'development';
   process.env['DEV_MODE'] = 'true';

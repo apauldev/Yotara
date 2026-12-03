@@ -472,7 +472,7 @@ test('verification-required signup marks password setup as required', async () =
   assert.ok(output.includes('PASSWORD_SETUP_REQUIRED:1'), `expected setup flag, got:\n${output}`);
 });
 
-test('unverified sign-in uses the generic response without burning lockout', async () => {
+test('unverified sign-in uses the generic response and locks out on repeated attempts', async () => {
   // The verification gating is read at module load (env-at-boot contract), so
   // this scenario must run in a fresh process with the flag set before import.
   const { execFileSync } = await import('node:child_process');
@@ -490,7 +490,13 @@ test('unverified sign-in uses the generic response without burning lockout', asy
       lines.includes('SIGNIN_BODY:{"message":"Invalid email or password."}'),
       `expected generic body, got:\n${output}`,
     );
-    assert.ok(lines.includes('LOCKOUT_REMAINING:0'), `expected no lockout burn, got:\n${output}`);
+    assert.ok(lines.includes('LOCKOUT_ATTEMPTS:1'), `expected attempt recorded, got:\n${output}`);
+    assert.ok(lines.includes('LOCKOUT_REMAINING:0'), `expected no lockout yet, got:\n${output}`);
+    assert.ok(lines.includes('SECOND_STATUS:401'), `expected 2nd 401, got:\n${output}`);
+    assert.ok(
+      lines.includes('THIRD_STATUS:429'),
+      `expected 3rd attempt to lock out, got:\n${output}`,
+    );
   } catch (err) {
     assert.fail(`subprocess failed: ${(err as Error).message}`);
   }
@@ -517,7 +523,8 @@ test('unknown and unverified sign-ins have the same observable failure response'
   );
 });
 
-test('pending password setup accounts cannot sign in with their temporary password', async () => {
+test('pending password setup accounts cannot sign in and lock out like wrong passwords', async () => {
+  setLockoutConfig({ attempts: 2, minutes: 5 });
   const ctx = await createTestApp();
   const email = `pending-password-${randomUUID()}@example.com`;
 
@@ -547,8 +554,17 @@ test('pending password setup accounts cannot sign in with their temporary passwo
     const lockout = sqlite
       .prepare('SELECT attempts FROM login_attempts WHERE email = ?')
       .get(email) as { attempts: number } | undefined;
-    assert.equal(lockout, undefined);
+    assert.equal(lockout?.attempts, 1);
+
+    const locked = await ctx.app.inject({
+      method: 'POST',
+      url: '/auth/sign-in/email',
+      headers: { origin: TEST_ORIGIN },
+      payload: { email, password: TEST_PASSWORD },
+    });
+    assert.equal(locked.statusCode, 429);
   } finally {
+    setLockoutConfig({});
     await ctx.cleanup();
   }
 });

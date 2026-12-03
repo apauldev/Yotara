@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -7,7 +7,7 @@ import test, { after } from 'node:test';
 import { eq } from 'drizzle-orm';
 
 const dbFile = join(tmpdir(), `yotara-calendar-source-service-${randomUUID()}.db`);
-const calendarSecret = randomUUID() + randomUUID();
+const calendarSecret = randomBytes(32).toString('hex');
 process.env['DATABASE_URL'] = dbFile;
 process.env['CALENDAR_ENCRYPTION_KEY'] = calendarSecret;
 
