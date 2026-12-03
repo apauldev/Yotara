@@ -2712,7 +2712,20 @@ test('PATCH /tasks/:id re-reads inside transaction for concurrent completions, p
       }),
     ]);
     assert.equal(raceDelete.statusCode, 200);
-    assert.equal(racePatch.statusCode, 404);
+    // Whichever transaction enters BEGIN IMMEDIATE first wins: PATCH before
+    // DELETE returns 200; PATCH after DELETE returns 404 (never 500).
+    assert.ok(
+      racePatch.statusCode === 200 || racePatch.statusCode === 404,
+      `expected 200 or 404 from PATCH during delete race, got ${racePatch.statusCode}`,
+    );
+
+    const postDeletePatch = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/tasks/${doomedId}`,
+      headers: { cookie },
+      payload: { projectId, priority: 'high' },
+    });
+    assert.equal(postDeletePatch.statusCode, 404);
   } finally {
     await ctx.cleanup();
   }
