@@ -37,10 +37,13 @@ still start.
 
 ### Environment
 
-`scripts/dev.mjs` loads `apps/api/.env` before starting the API, so copy it from
-the example file as shown above. Local development works with an empty
-`BETTER_AUTH_SECRET`; the API only enforces a strong secret when
-`NODE_ENV=production`.
+`scripts/dev.mjs` loads `apps/api/.env` before starting the API and defaults
+`NODE_ENV` to `development`, so copy the example file as shown above. Local
+development works with an empty `BETTER_AUTH_SECRET`; the API enforces a strong
+secret, a real email provider, and email verification in every environment
+except an explicit `development` or `test`. When starting only the API with
+`pnpm dev:api`, set `NODE_ENV=development` yourself (or export it in your shell),
+because fail-closed boot guards treat an unset `NODE_ENV` as production-like.
 
 See [docs/CONFIGURATION.md](./CONFIGURATION.md) for every variable, its default,
 and its purpose.

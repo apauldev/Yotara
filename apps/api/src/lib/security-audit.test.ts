@@ -234,7 +234,7 @@ test('staging or unset NODE_ENV fails closed at boot unless configured like prod
     const missingEmail = await bootServer([serverEntry], env);
     assert.equal(missingEmail.timedOut, false);
     assert.notEqual(missingEmail.code, 0);
-    assert.match(missingEmail.stderr, /RESEND_API_KEY must be set in production/);
+    assert.match(missingEmail.stderr, /RESEND_API_KEY must be set outside development\/test/);
   } finally {
     rmSync(noEmailDb, { force: true });
   }

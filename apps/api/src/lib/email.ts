@@ -21,14 +21,14 @@ function isConsoleFallbackAllowed(): boolean {
 function assertEmailConfigured(): void {
   if (!RESEND_API_KEY && !isConsoleFallbackAllowed()) {
     throw new Error(
-      'RESEND_API_KEY must be set in production: email verification and password ' +
+      'RESEND_API_KEY must be set outside development/test: email verification and password ' +
         'reset depend on it, and emails must never be logged to the console outside ' +
         'development/test.',
     );
   }
 }
 
-// Evaluated at module load so a misconfigured production deployment fails fast.
+// Evaluated at module load so a misconfigured production-like deployment fails fast.
 assertEmailConfigured();
 
 export function escapeHtml(value: string): string {

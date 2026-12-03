@@ -180,7 +180,7 @@ test('email module', async (t) => {
           // after clearing any cached instance via a fresh query string.
           await assert.rejects(
             () => import(`./email.js?fail-${envValue ?? 'unset'}-${Date.now()}`),
-            /RESEND_API_KEY must be set in production/,
+            /RESEND_API_KEY must be set outside development\/test/,
           );
         }
       } finally {
