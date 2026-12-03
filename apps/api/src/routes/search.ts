@@ -14,6 +14,7 @@ interface TaskSearchRow {
   priority: string;
   completed: number;
   due_date: string | null;
+  due_time: string | null;
   simple_mode: number;
   project_id: string | null;
   section_id?: string | null;
@@ -86,6 +87,7 @@ function computeTaskMatchReasons(
   description: string | null,
   projectName: string | null,
   status: string,
+  labelNames: string[],
   normalizedQuery: string,
 ): string[] {
   const reasons: string[] = [];
@@ -99,6 +101,7 @@ function computeTaskMatchReasons(
   if (descL.includes(nl)) reasons.push('description');
   if (projL.includes(nl)) reasons.push('project');
   if (statL.includes(nl)) reasons.push('status');
+  if (labelNames.some((name) => name.toLowerCase().includes(nl))) reasons.push('label');
 
   return [...new Set(reasons)];
 }
@@ -133,6 +136,7 @@ function toTask(row: TaskSearchRow, labelIds: string[]): Task {
     priority: row.priority as Task['priority'],
     completed: !!row.completed,
     dueDate: row.due_date ?? undefined,
+    dueTime: row.due_time ?? undefined,
     simpleMode: !!row.simple_mode,
     projectId: row.project_id ?? undefined,
     sectionId: row.section_id ?? undefined,
@@ -407,39 +411,58 @@ export default async function searchRoutes(fastify: FastifyInstance) {
 
       const taskIds = taskRows.map((r) => r.id);
       const labelMap = new Map<string, string[]>();
+      const labelNamesMap = new Map<string, string[]>();
       if (taskIds.length > 0) {
-        const labelRows = await db.all<{ task_id: string; label_id: string }>(sql`
-          SELECT task_id, label_id FROM task_labels
-          WHERE task_id IN (${sql.join(taskIds, sql`, `)})
+        // Names come back in the same round trip for match reasons. Do not
+        // filter by the query here: this map also supplies task.labels.
+        const labelRows = await db.all<{
+          task_id: string;
+          label_id: string;
+          label_name: string | null;
+        }>(sql`
+          SELECT tl.task_id, tl.label_id, l.name AS label_name
+          FROM task_labels tl
+          LEFT JOIN labels l ON l.id = tl.label_id
+          WHERE tl.task_id IN (${sql.join(taskIds, sql`, `)})
         `);
         for (const row of labelRows) {
           const ids = labelMap.get(row.task_id) ?? [];
           ids.push(row.label_id);
           labelMap.set(row.task_id, ids);
+
+          if (row.label_name) {
+            const names = labelNamesMap.get(row.task_id) ?? [];
+            names.push(row.label_name);
+            labelNamesMap.set(row.task_id, names);
+          }
         }
       }
 
       const tasks: SearchResponse['tasks'] = taskRows.map((row) => {
-        const project: Project | null = row.project_id
-          ? ({
-              id: row.project_id,
-              name: row.project_name ?? '',
-              description: row.project_description ?? undefined,
-              color: (row.project_color ?? undefined) as Project['color'],
-              kind: (row.project_kind as Project['kind']) ?? 'project',
-              targetDate: row.project_target_date ?? undefined,
-              completedAt: row.project_completed_at ?? undefined,
-              archivedAt: row.project_archived_at ?? undefined,
-              sortOrder: row.project_sort_order ?? 0,
-              pinned: Boolean(row.project_pinned),
-              ownerId: row.project_owner_id ?? '',
-              createdAt: row.project_created_at ?? '',
-              updatedAt: row.project_updated_at ?? '',
-              taskCount: 0,
-              completedTaskCount: 0,
-              openTaskCount: 0,
-            } satisfies Project)
-          : null;
+        // The LEFT JOIN drops retired projects (p.retired_at IS NULL), so a
+        // task can still carry project_id with no joined project. Guard on the
+        // joined owner id rather than fabricating an empty Project object.
+        const project: Project | null =
+          row.project_id && row.project_owner_id
+            ? ({
+                id: row.project_id,
+                name: row.project_name ?? '',
+                description: row.project_description ?? undefined,
+                color: (row.project_color ?? undefined) as Project['color'],
+                kind: (row.project_kind as Project['kind']) ?? 'project',
+                targetDate: row.project_target_date ?? undefined,
+                completedAt: row.project_completed_at ?? undefined,
+                archivedAt: row.project_archived_at ?? undefined,
+                sortOrder: row.project_sort_order ?? 0,
+                pinned: Boolean(row.project_pinned),
+                ownerId: row.project_owner_id ?? '',
+                createdAt: row.project_created_at ?? '',
+                updatedAt: row.project_updated_at ?? '',
+                taskCount: 0,
+                completedTaskCount: 0,
+                openTaskCount: 0,
+              } satisfies Project)
+            : null;
 
         return {
           task: toTask(row, labelMap.get(row.id) ?? []),
@@ -450,6 +473,7 @@ export default async function searchRoutes(fastify: FastifyInstance) {
             row.description,
             row.project_name,
             row.status,
+            labelNamesMap.get(row.id) ?? [],
             normalizedQ,
           ),
         };
