@@ -618,6 +618,38 @@ describe('AuthStateService', () => {
     expect(service.loading()).toBeFalse();
   });
 
+  it('keeps setPassword successful and clears passwordSetupRequired locally when refresh fails', async () => {
+    const warnSpy = spyOn(TestBed.inject(LogService), 'warn');
+    spyOn(AuthService, 'getSession').and.resolveTo({
+      data: { session: { id: 's1', userId: 'u1' }, user: { id: 'u1' } },
+    } as any);
+    spyOn(AuthService, 'getProfile').and.resolveTo({
+      user: {
+        id: 'u1',
+        email: 'test@example.com',
+        name: 'Test',
+        emailVerified: true,
+        passwordSetupRequired: true,
+        onboardingCompleted: false,
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
+    } as any);
+
+    const service = TestBed.inject(AuthStateService);
+    await service.refreshSession();
+    expect(service.user()?.passwordSetupRequired).toBeTrue();
+
+    spyOn(AuthService, 'setPassword').and.resolveTo(undefined);
+    (AuthService.getSession as jasmine.Spy).and.rejectWith(new Error('network blip'));
+
+    await expectAsync(service.setPassword('newPass123!')).toBeResolved();
+
+    expect(AuthService.setPassword).toHaveBeenCalledWith('newPass123!');
+    expect(warnSpy).toHaveBeenCalled();
+    expect(service.user()?.passwordSetupRequired).toBeFalse();
+    expect(service.loading()).toBeFalse();
+  });
+
   it('sets loading false even when setPassword throws', async () => {
     spyOn(AuthService, 'setPassword').and.rejectWith(new Error('expired token'));
 

@@ -164,7 +164,14 @@ export class AuthStateService {
     this.loadingState.set(true);
     try {
       await AuthService.setPassword(newPassword);
-      await this.refreshSession();
+      try {
+        await this.refreshSession();
+      } catch (error) {
+        // Password setup already succeeded on the server; clear the local flag
+        // so transient session/profile fetch failures do not strand setup.
+        this.logService.warn('Session refresh failed after setPassword', error, 'AuthStateService');
+        this.userState.update((user) => (user ? { ...user, passwordSetupRequired: false } : user));
+      }
     } finally {
       this.loadingState.set(false);
     }
