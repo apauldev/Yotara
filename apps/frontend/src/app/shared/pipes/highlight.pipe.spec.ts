@@ -39,6 +39,15 @@ describe('HighlightPipe', () => {
     expect(pipe.transform('hello', '   ')).toBe('hello');
   });
 
+  it('escapes text when the query is empty or whitespace (SEC-9)', () => {
+    expect(pipe.transform('<img src=x onerror=alert(1)>', '')).toBe(
+      '&lt;img src=x onerror=alert(1)&gt;',
+    );
+    expect(pipe.transform('<img src=x onerror=alert(1)>', '   ')).toBe(
+      '&lt;img src=x onerror=alert(1)&gt;',
+    );
+  });
+
   it('returns the input as-is when text is empty', () => {
     expect(pipe.transform('', 'test')).toBe('');
   });

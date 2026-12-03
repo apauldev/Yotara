@@ -1,5 +1,6 @@
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import {
   CalendarEncryptionError,
   decryptUrl,
@@ -61,7 +62,7 @@ describe('calendar URL encryption', () => {
   });
 
   it('prefers CALENDAR_ENCRYPTION_KEY over BETTER_AUTH_SECRET', () => {
-    process.env['CALENDAR_ENCRYPTION_KEY'] = 'dedicated-key-value';
+    process.env['CALENDAR_ENCRYPTION_KEY'] = randomBytes(32).toString('hex');
     const url = 'https://calendar.example.com/basic.ics';
     const ciphertext = encryptUrl(url);
 
@@ -126,6 +127,30 @@ describe('calendar URL encryption', () => {
   it('refuses to run with the default placeholder secret', () => {
     process.env['BETTER_AUTH_SECRET'] = 'local-dev-secret-change-me';
     assert.throws(() => encryptUrl('https://example.com/a.ics'), CalendarEncryptionError);
+  });
+
+  it('rejects a weak or placeholder CALENDAR_ENCRYPTION_KEY (SEC-9)', () => {
+    process.env['CALENDAR_ENCRYPTION_KEY'] = 'short-key';
+    assert.throws(
+      () => encryptUrl('https://example.com/a.ics'),
+      (error: unknown) =>
+        error instanceof CalendarEncryptionError &&
+        /CALENDAR_ENCRYPTION_KEY must be a canonical hex or Base64/.test(error.message),
+    );
+
+    process.env['CALENDAR_ENCRYPTION_KEY'] = 'local-dev-secret-change-me';
+    assert.throws(
+      () => encryptUrl('https://example.com/a.ics'),
+      (error: unknown) =>
+        error instanceof CalendarEncryptionError && /default placeholder/.test(error.message),
+    );
+  });
+
+  it('accepts a generated CALENDAR_ENCRYPTION_KEY (SEC-9)', () => {
+    process.env['CALENDAR_ENCRYPTION_KEY'] = randomBytes(32).toString('hex');
+    const url = 'https://calendar.example.com/basic.ics?token=super-secret';
+    const ciphertext = encryptUrl(url);
+    assert.equal(decryptUrl(ciphertext), url);
   });
 });
 

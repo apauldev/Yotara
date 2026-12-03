@@ -54,25 +54,35 @@ function decodeSecretCandidates(secret: string): Uint8Array[] {
   );
 }
 
-/** Returns an error message when the secret is unacceptable, else null. */
-export function validateAuthSecret(secret: string | undefined): string | null {
+/**
+ * Returns an error message when a secret is unacceptable, else null.
+ *
+ * Shared by the session secret and the dedicated calendar encryption key so a
+ * custom value cannot be weaker than the generated secret the fallback expects.
+ */
+export function validateSecretStrength(secret: string | undefined, label: string): string | null {
   if (!secret) {
-    return 'BETTER_AUTH_SECRET is missing';
+    return `${label} is missing`;
   }
   if (secret === DEFAULT_AUTH_SECRET) {
-    return 'BETTER_AUTH_SECRET is still set to the default placeholder';
+    return `${label} is still set to the default placeholder`;
   }
 
   const candidates = decodeSecretCandidates(secret).filter(
     (candidate) => candidate.length >= MIN_AUTH_SECRET_BYTES,
   );
   if (candidates.length === 0) {
-    return 'BETTER_AUTH_SECRET must be a canonical hex or Base64 value representing at least 32 random bytes — generate it with `openssl rand -base64 32` or `openssl rand -hex 32`';
+    return `${label} must be a canonical hex or Base64 value representing at least 32 random bytes — generate it with \`openssl rand -base64 32\` or \`openssl rand -hex 32\``;
   }
   if (REPEATED_PATTERN.test(secret) || candidates.some(hasObviousByteStructure)) {
-    return 'BETTER_AUTH_SECRET looks like a repeated or sequential pattern — generate it with `openssl rand -base64 32`';
+    return `${label} looks like a repeated or sequential pattern — generate it with \`openssl rand -base64 32\``;
   }
   return null;
+}
+
+/** Returns an error message when BETTER_AUTH_SECRET is unacceptable, else null. */
+export function validateAuthSecret(secret: string | undefined): string | null {
+  return validateSecretStrength(secret, 'BETTER_AUTH_SECRET');
 }
 
 /** Throw unless the environment is explicitly development/test or the secret is strong. */

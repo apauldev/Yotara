@@ -4,7 +4,9 @@ import { escapeHtml } from '../utils/html-helpers';
 @Pipe({ name: 'highlight', standalone: true })
 export class HighlightPipe implements PipeTransform {
   transform(text: string, query: string): string {
-    if (!query?.trim() || !text) return text;
+    if (!text) return text;
+    // The result is bound as innerHTML, so even the no-match path must escape.
+    if (!query?.trim()) return escapeHtml(text);
     const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const regex = new RegExp(escaped, 'gi');
     let result = '';

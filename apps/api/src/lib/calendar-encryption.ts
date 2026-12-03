@@ -1,4 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } from 'node:crypto';
+import { validateSecretStrength } from './auth-secret.js';
 
 /**
  * Encryption for calendar source URLs.
@@ -63,6 +64,13 @@ let cachedKey: { secret: string; key: Buffer } | null = null;
 function resolveSecret(): string {
   const explicit = process.env['CALENDAR_ENCRYPTION_KEY']?.trim();
   if (explicit) {
+    // A dedicated key is the only thing protecting the ICS URL at rest, so it
+    // must be at least as strong as the session secret rather than any short
+    // string someone happens to set.
+    const problem = validateSecretStrength(explicit, 'CALENDAR_ENCRYPTION_KEY');
+    if (problem) {
+      throw new CalendarEncryptionError(`Refusing to encrypt calendar URLs: ${problem}.`);
+    }
     return explicit;
   }
 

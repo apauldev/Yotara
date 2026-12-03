@@ -442,7 +442,16 @@ function toBuffer(chunk: unknown): Buffer {
   return Buffer.alloc(0);
 }
 
-async function readCapped(stream: Readable, maxBytes: number): Promise<string> {
+interface Destroyable {
+  destroy(): void;
+}
+
+async function readCapped(
+  stream: Readable,
+  maxBytes: number,
+  upstreamResponse?: Destroyable,
+  upstreamRequest?: Destroyable,
+): Promise<string> {
   const chunks: Buffer[] = [];
   let total = 0;
 
@@ -451,7 +460,11 @@ async function readCapped(stream: Readable, maxBytes: number): Promise<string> {
       const buffer = toBuffer(chunk);
       total += buffer.length;
       if (total > maxBytes) {
+        // Destroying the decompressor alone leaves the underlying HTTP response
+        // (and its socket) open, because pipe() does not propagate destruction.
         stream.destroy();
+        upstreamResponse?.destroy();
+        upstreamRequest?.destroy();
         throw new CalendarFetchError(
           'response-too-large',
           `The calendar feed is larger than the ${maxBytes} byte limit`,
@@ -543,7 +556,7 @@ function requestOnce(
         }
 
         const decoded = decompressStream(response, response.headers['content-encoding']);
-        readCapped(decoded, options.maxBytes)
+        readCapped(decoded, options.maxBytes, response, request)
           .then((body) => resolve({ status, headers: response.headers, body }))
           .catch((error: unknown) => {
             // The deadline can fire part-way through the body, so the read can
