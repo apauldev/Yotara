@@ -238,6 +238,17 @@ describe('StartupWizardComponent', () => {
     expect(component.step()).toBe('ready');
   });
 
+  it('completes onboarding and navigates to /settings#calendars when opening calendar settings', async () => {
+    await create({ query: { step: 'ready' } });
+
+    component.openCalendarSettings();
+    await fixture.whenStable();
+
+    expect(authState.completeOnboarding).toHaveBeenCalledTimes(1);
+    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/settings#calendars');
+    expect(router.navigate).not.toHaveBeenCalledWith(['/app/settings']);
+  });
+
   it('initializes defaults from PreferencesStore, ThemeService, and the user', async () => {
     await create({
       theme: 'coastal-calm',

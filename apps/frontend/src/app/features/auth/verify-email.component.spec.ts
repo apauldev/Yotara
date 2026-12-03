@@ -72,15 +72,47 @@ describe('VerifyEmailComponent', () => {
     expect(authState.verifyEmail).not.toHaveBeenCalled();
   });
 
-  it('shows invalid state when verification fails', async () => {
+  function encodePayload(payload: unknown): string {
+    const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+    const body = btoa(JSON.stringify(payload))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+    return `${header}.${body}.signature`;
+  }
+
+  async function runWithToken(token: string) {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [VerifyEmailComponent],
+      providers: [
+        { provide: Router, useValue: router },
+        { provide: StatusService, useValue: status },
+        { provide: AuthStateService, useValue: authState },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: new Map([['token', token]]) } },
+        },
+      ],
+    }).compileComponents();
+
+    const f = TestBed.createComponent(VerifyEmailComponent);
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+    return f.componentInstance;
+  }
+
+  it('shows invalid state when verification fails and profile lookup rejects', async () => {
     const getProfileSpy = spyOn(AuthService, 'getProfile');
     getProfileSpy.and.rejectWith(new Error('no session'));
     authState.verifyEmail.and.resolveTo({ error: { message: 'expired' } });
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
 
-    expect(component.state()).toBe('invalid');
+    const instance = await runWithToken(encodePayload({ email: 'x@example.com' }));
+
+    expect(getProfileSpy).toHaveBeenCalled();
+    expect(instance.state()).toBe('invalid');
+    expect(instance.error()).toBe('expired');
   });
 
   it('shows an error state when verifyEmail throws instead of getting stuck', async () => {
@@ -116,19 +148,102 @@ describe('VerifyEmailComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/']);
   });
 
-  it('treats a consumed link as success when the profile is already verified', async () => {
-    const getProfileSpy = spyOn(AuthService, 'getProfile');
-    getProfileSpy.and.resolveTo({
-      user: { id: 'u1', email: 'x@example.com', name: 'X', createdAt: 0, emailVerified: true },
+  it('treats a consumed link as success when the matching profile is already verified and set up', async () => {
+    spyOn(AuthService, 'getProfile').and.resolveTo({
+      user: {
+        id: 'u1',
+        email: 'x@example.com',
+        name: 'X',
+        createdAt: 0,
+        emailVerified: true,
+        passwordSetupRequired: false,
+      },
     });
     authState.verifyEmail.and.resolveTo({ error: { message: 'Token already used' } });
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
 
-    expect(component.state()).toBe('done');
-    expect(component.doneMessage()).toContain('already have an account');
+    const instance = await runWithToken(encodePayload({ email: 'x@example.com' }));
+
+    expect(instance.state()).toBe('done');
+    expect(instance.doneMessage()).toContain('already have an account');
     expect(router.navigate).toHaveBeenCalledWith(['/']);
+  });
+
+  it('shows invalid when a verified user opens non-matching, malformed, or non-email tokens', async () => {
+    const getProfileSpy = spyOn(AuthService, 'getProfile').and.resolveTo({
+      user: {
+        id: 'u1',
+        email: 'x@example.com',
+        name: 'X',
+        createdAt: 0,
+        emailVerified: true,
+        passwordSetupRequired: false,
+      },
+    });
+    authState.verifyEmail.and.resolveTo({ error: { message: 'Invalid token' } });
+
+    const nonJwt = await runWithToken('abc123');
+    const emptyPayload = await runWithToken('a..b');
+    const badJson = await runWithToken('header.bm90LWpzb24.signature');
+    const nonObject = await runWithToken(encodePayload('not-an-object'));
+    const changeEmail = await runWithToken(
+      encodePayload({ email: 'x@example.com', updateTo: 'new@example.com' }),
+    );
+    const blankEmail = await runWithToken(encodePayload({ email: '   ' }));
+    const missingEmail = await runWithToken(encodePayload({ sub: 'u1' }));
+
+    for (const instance of [
+      nonJwt,
+      emptyPayload,
+      badJson,
+      nonObject,
+      changeEmail,
+      blankEmail,
+      missingEmail,
+    ]) {
+      expect(instance.state()).toBe('invalid');
+      expect(instance.error()).toBe('Invalid token');
+    }
+    expect(getProfileSpy).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('shows invalid when an active verified user opens another user’s expired link', async () => {
+    spyOn(AuthService, 'getProfile').and.resolveTo({
+      user: {
+        id: 'u1',
+        email: 'x@example.com',
+        name: 'X',
+        createdAt: 0,
+        emailVerified: true,
+        passwordSetupRequired: false,
+      },
+    });
+    authState.verifyEmail.and.resolveTo({ error: { message: 'Token expired' } });
+
+    const instance = await runWithToken(encodePayload({ email: 'other@example.com' }));
+
+    expect(instance.state()).toBe('invalid');
+    expect(instance.error()).toBe('Token expired');
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('shows invalid when the matching verified user still has passwordSetupRequired', async () => {
+    spyOn(AuthService, 'getProfile').and.resolveTo({
+      user: {
+        id: 'u1',
+        email: 'x@example.com',
+        name: 'X',
+        createdAt: 0,
+        emailVerified: true,
+        passwordSetupRequired: true,
+      },
+    });
+    authState.verifyEmail.and.resolveTo({ error: { message: 'Token expired' } });
+
+    const instance = await runWithToken(encodePayload({ email: 'x@example.com' }));
+
+    expect(instance.state()).toBe('invalid');
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 
   it('sets the password and navigates to onboarding with a toast', async () => {

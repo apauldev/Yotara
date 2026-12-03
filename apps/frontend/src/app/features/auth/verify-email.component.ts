@@ -6,6 +6,38 @@ import { AuthStateService } from '../../core/services/auth-state.service';
 import { StatusService } from '../../core/services/status.service';
 import { passwordPolicyMessage } from './password-policy';
 
+function extractEmailFromVerificationToken(token: string): string | null {
+  const parts = token.split('.');
+  if (parts.length !== 3 || !parts[1]) {
+    return null;
+  }
+
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    const bytes = Uint8Array.from(atob(padded), (ch) => ch.charCodeAt(0));
+    const payload: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    if (typeof payload !== 'object' || payload === null) {
+      return null;
+    }
+
+    const updateTo = 'updateTo' in payload ? payload.updateTo : undefined;
+    if (typeof updateTo === 'string' && updateTo.trim()) {
+      return null;
+    }
+
+    const email = 'email' in payload ? payload.email : undefined;
+    if (typeof email === 'string') {
+      const normalized = email.trim().toLowerCase();
+      return normalized || null;
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
 @Component({
   selector: 'app-verify-email',
   standalone: true,
@@ -194,14 +226,23 @@ export class VerifyEmailComponent implements OnInit {
   }
 
   /**
-   * Fallback check for stale/consumed links: if a session exists and the
-   * profile is verified, the link was already used successfully — never
-   * present that as an error.
+   * Fallback check for stale/consumed links: only treat an error as already
+   * completed when the signed-in profile explicitly matches the token's email,
+   * is verified, and has already finished setting up a password.
    */
   private async hasVerifiedProfile(): Promise<boolean> {
+    const tokenEmail = extractEmailFromVerificationToken(this.token);
+    if (!tokenEmail) {
+      return false;
+    }
+
     try {
       const profile = await AuthService.getProfile();
-      return profile.user.emailVerified === true;
+      return (
+        profile.user.emailVerified === true &&
+        profile.user.passwordSetupRequired === false &&
+        profile.user.email.trim().toLowerCase() === tokenEmail
+      );
     } catch {
       return false;
     }

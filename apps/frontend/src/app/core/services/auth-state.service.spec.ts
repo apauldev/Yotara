@@ -320,9 +320,9 @@ describe('AuthStateService', () => {
     expect(service.configLoaded()).toBeTrue();
   });
 
-  it('keeps safe defaults and still initializes the session when config fails', async () => {
+  it('keeps safe defaults, still initializes the session, and allows retry when config fails', async () => {
     spyOn(TestBed.inject(LogService), 'error');
-    spyOn(AuthService, 'getConfig').and.rejectWith(new Error('config down'));
+    const getConfigSpy = spyOn(AuthService, 'getConfig').and.rejectWith(new Error('config down'));
     spyOn(AuthService, 'getSession').and.resolveTo({ data: { session: null, user: null } } as any);
     spyOn(AuthService, 'getProfile');
 
@@ -331,10 +331,24 @@ describe('AuthStateService', () => {
 
     expect(service.requireEmailVerification()).toBeTrue();
     expect(service.devMode()).toBeFalse();
-    expect(service.configLoaded()).toBeTrue();
+    expect(service.configLoaded()).toBeFalse();
     expect(service.initialized()).toBeTrue();
     expect(AuthService.getSession).toHaveBeenCalledTimes(1);
     expect(TestBed.inject(LogService).error).toHaveBeenCalled();
+
+    // Routine guard initialization must not re-hit a down config endpoint.
+    await service.initialize();
+    expect(getConfigSpy).toHaveBeenCalledTimes(1);
+
+    // An explicit retry (user action) re-fetches /config and applies the flags.
+    getConfigSpy.and.resolveTo({ requireEmailVerification: false, devMode: true });
+    await service.initialize({ retryConfig: true });
+
+    expect(getConfigSpy).toHaveBeenCalledTimes(2);
+    expect(AuthService.getSession).toHaveBeenCalledTimes(1);
+    expect(service.requireEmailVerification()).toBeFalse();
+    expect(service.devMode()).toBeTrue();
+    expect(service.configLoaded()).toBeTrue();
   });
 
   it('marks configLoaded after config succeeds', async () => {
@@ -578,13 +592,61 @@ describe('AuthStateService', () => {
     expect(AuthService.sendVerificationEmail).toHaveBeenCalledWith('test@example.com');
   });
 
-  it('delegates setPassword to AuthService', async () => {
+  it('delegates setPassword to AuthService and refreshes session', async () => {
     spyOn(AuthService, 'setPassword').and.resolveTo(undefined);
+    spyOn(AuthService, 'getSession').and.resolveTo({
+      data: { session: { id: 's1', userId: 'u1' }, user: { id: 'u1' } },
+    } as any);
+    spyOn(AuthService, 'getProfile').and.resolveTo({
+      user: {
+        id: 'u1',
+        email: 'test@example.com',
+        name: 'Test',
+        emailVerified: true,
+        passwordSetupRequired: false,
+        onboardingCompleted: false,
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
+    } as any);
 
     const service = TestBed.inject(AuthStateService);
     await service.setPassword('newPass123!');
 
     expect(AuthService.setPassword).toHaveBeenCalledWith('newPass123!');
+    expect(AuthService.getSession).toHaveBeenCalledTimes(1);
+    expect(service.user()?.passwordSetupRequired).toBeFalse();
+    expect(service.loading()).toBeFalse();
+  });
+
+  it('keeps setPassword successful and clears passwordSetupRequired locally when refresh fails', async () => {
+    const warnSpy = spyOn(TestBed.inject(LogService), 'warn');
+    spyOn(AuthService, 'getSession').and.resolveTo({
+      data: { session: { id: 's1', userId: 'u1' }, user: { id: 'u1' } },
+    } as any);
+    spyOn(AuthService, 'getProfile').and.resolveTo({
+      user: {
+        id: 'u1',
+        email: 'test@example.com',
+        name: 'Test',
+        emailVerified: true,
+        passwordSetupRequired: true,
+        onboardingCompleted: false,
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
+    } as any);
+
+    const service = TestBed.inject(AuthStateService);
+    await service.refreshSession();
+    expect(service.user()?.passwordSetupRequired).toBeTrue();
+
+    spyOn(AuthService, 'setPassword').and.resolveTo(undefined);
+    (AuthService.getSession as jasmine.Spy).and.rejectWith(new Error('network blip'));
+
+    await expectAsync(service.setPassword('newPass123!')).toBeResolved();
+
+    expect(AuthService.setPassword).toHaveBeenCalledWith('newPass123!');
+    expect(warnSpy).toHaveBeenCalled();
+    expect(service.user()?.passwordSetupRequired).toBeFalse();
     expect(service.loading()).toBeFalse();
   });
 

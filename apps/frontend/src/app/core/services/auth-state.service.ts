@@ -20,8 +20,9 @@ export class AuthStateService {
   private requireEmailVerificationState = signal(false);
   private devModeState = signal(false);
   private configLoadedState = signal(false);
+  private configLoadFailed = false;
   private logService = inject(LogService);
-  private initPromise: Promise<SessionResponse> | null = null;
+  private initPromise: Promise<SessionResponse | null> | null = null;
 
   readonly session = this.sessionState.asReadonly();
   readonly user = this.userState.asReadonly();
@@ -29,7 +30,7 @@ export class AuthStateService {
   readonly loading = this.loadingState.asReadonly();
   readonly requireEmailVerification = this.requireEmailVerificationState.asReadonly();
   readonly devMode = this.devModeState.asReadonly();
-  /** Whether the runtime config has been applied (success or failure). */
+  /** Whether the runtime config has been successfully loaded from the server. */
   readonly configLoaded = this.configLoadedState.asReadonly();
   readonly isAuthenticated = computed(() => !!this.sessionState());
   readonly currentUserId = computed(
@@ -40,7 +41,12 @@ export class AuthStateService {
   );
   readonly onboardingCompleted = computed(() => this.userState()?.onboardingCompleted ?? false);
 
-  async initialize() {
+  /**
+   * @param options.retryConfig Re-fetch config after a previous failure. Guards
+   *   call `initialize()` during navigation and must not re-hit a down config
+   *   endpoint on every route; a user action (submitting signup) opts in.
+   */
+  async initialize(options: { retryConfig?: boolean } = {}) {
     if (this.initializedState() && this.configLoadedState()) {
       return;
     }
@@ -49,13 +55,15 @@ export class AuthStateService {
       return this.initPromise;
     }
 
+    const skipConfig = !options.retryConfig && this.configLoadFailed;
+
     this.initPromise = (async () => {
       // Config and session are independent — run them concurrently so one
-      // slow request does not delay the other. The runtime flags decide which
-      // signup form to render and whether the dev-mode badge is shown. If
-      // config fails, default to the stricter email-first behavior (fail-closed).
-      const configPromise = this.loadConfig();
-      const sessionResult = await this.refreshSession();
+      // slow request does not delay the other. A failed config load is not
+      // latched as loaded, but is also not retried until explicitly requested.
+      const configPromise =
+        this.configLoadedState() || skipConfig ? Promise.resolve() : this.loadConfig();
+      const sessionResult = this.initializedState() ? null : await this.refreshSession();
       await configPromise;
       this.initializedState.set(true);
       return sessionResult;
@@ -92,11 +100,12 @@ export class AuthStateService {
       const config = await AuthService.getConfig();
       this.requireEmailVerificationState.set(config.requireEmailVerification);
       this.devModeState.set(config.devMode);
+      this.configLoadFailed = false;
+      this.configLoadedState.set(true);
     } catch (error) {
       this.logService.error('Failed to load client config', error, 'AuthStateService');
       this.requireEmailVerificationState.set(true);
-    } finally {
-      this.configLoadedState.set(true);
+      this.configLoadFailed = true;
     }
   }
 
@@ -155,6 +164,14 @@ export class AuthStateService {
     this.loadingState.set(true);
     try {
       await AuthService.setPassword(newPassword);
+      try {
+        await this.refreshSession();
+      } catch (error) {
+        // Password setup already succeeded on the server; clear the local flag
+        // so transient session/profile fetch failures do not strand setup.
+        this.logService.warn('Session refresh failed after setPassword', error, 'AuthStateService');
+        this.userState.update((user) => (user ? { ...user, passwordSetupRequired: false } : user));
+      }
     } finally {
       this.loadingState.set(false);
     }

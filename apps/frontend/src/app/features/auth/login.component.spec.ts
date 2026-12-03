@@ -646,7 +646,7 @@ describe('LoginComponent', () => {
     expect(authState.signIn).toHaveBeenCalledWith('alex@example.com', 'secret-password');
   });
 
-  it('signup is blocked while config is still loading', async () => {
+  it('signup is blocked with an error when config fails to load', async () => {
     authState.configLoaded = () => false;
     authState.requireEmailVerification = () => true;
     authState.initialize.calls.reset();
@@ -658,11 +658,26 @@ describe('LoginComponent', () => {
 
     await component.onSubmit();
 
-    expect(authState.initialize).toHaveBeenCalled();
+    expect(authState.initialize).toHaveBeenCalledWith({ retryConfig: true });
     expect(authState.signUp).not.toHaveBeenCalled();
+    expect(component.error()).toContain('Could not load server settings');
   });
 
-  it('config failure selects email-first signup path', async () => {
+  it('normal login still works even when config fails to load', async () => {
+    authState.configLoaded = () => false;
+    authState.initialize.calls.reset();
+    fixture.detectChanges();
+
+    component.email.set('alex@example.com');
+    component.password.set('secret-password');
+
+    await component.onSubmit();
+
+    expect(authState.initialize).toHaveBeenCalled();
+    expect(authState.signIn).toHaveBeenCalledWith('alex@example.com', 'secret-password');
+  });
+
+  it('selects the email-first signup path when config requires verification', async () => {
     authState.requireEmailVerification = () => true;
     authState.configLoaded = () => true;
     fixture.detectChanges();
