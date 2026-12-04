@@ -15,7 +15,12 @@ const { db, sqlite } = await import('../db/client.js');
 const { calendarSources, users } = await import('../db/schema.js');
 const { decryptUrl, hashUrl } = await import('../lib/calendar-encryption.js');
 const { ConflictError, UnprocessableEntityError } = await import('../lib/app-error.js');
-const { createCalendarSourceForOwner } = await import('./calendar-source-service.js');
+const {
+  createCalendarSourceForOwner,
+  deleteCalendarSourceForOwner,
+  getCalendarSourceForOwnerSync,
+  updateCalendarSourceForOwner,
+} = await import('./calendar-source-service.js');
 const { calendarIngestWindow } = await import('./calendar-event-service.js');
 
 after(() => {
@@ -153,4 +158,48 @@ test('connecting syncs > 1,927 events and leaves no orphan source on bad feeds (
   );
 
   assert.equal(created.eventCount, 2100);
+});
+
+test('calendar mutations keep owner predicates inside the write transaction (DATA-5)', async () => {
+  const ownerId = randomUUID();
+  const otherOwnerId = randomUUID();
+  for (const [id, email] of [
+    [ownerId, `${ownerId}@example.com`],
+    [otherOwnerId, `${otherOwnerId}@example.com`],
+  ]) {
+    await db.insert(users).values({
+      id,
+      name: 'Owner Check User',
+      email,
+      emailVerified: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+  }
+
+  const source = await createCalendarSourceForOwner(
+    ownerId,
+    { url: 'https://calendar.example.test/owner-check.ics' },
+    {
+      fetchFeed: async () => ({
+        body: 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n',
+        notModified: false,
+        status: 200,
+        etag: null,
+        lastModified: null,
+      }),
+    },
+  );
+
+  assert.equal(
+    await updateCalendarSourceForOwner(otherOwnerId, source.id, { name: 'Hacked' }),
+    null,
+  );
+  assert.equal(await deleteCalendarSourceForOwner(otherOwnerId, source.id), false);
+  assert.equal(getCalendarSourceForOwnerSync(source.id, ownerId)?.name, 'calendar.example.test');
+
+  const updated = await updateCalendarSourceForOwner(ownerId, source.id, { name: 'Renamed' });
+  assert.equal(updated?.name, 'Renamed');
+  assert.equal(await deleteCalendarSourceForOwner(ownerId, source.id), true);
+  assert.equal(getCalendarSourceForOwnerSync(source.id, ownerId), undefined);
 });

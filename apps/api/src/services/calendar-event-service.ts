@@ -164,8 +164,8 @@ export function replaceCalendarEventsForSource(
 /**
  * How many events a source currently has stored.
  */
-export function countCalendarEventsForSource(sourceId: string): number {
-  const row = db
+export function countCalendarEventsForSource(sourceId: string, client: Database = db): number {
+  const row = client
     .select({ count: sql<number>`count(*)` })
     .from(calendarEvents)
     .where(eq(calendarEvents.sourceId, sourceId))

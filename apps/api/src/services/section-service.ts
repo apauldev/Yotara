@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type {
   CreateProjectSectionDto,
   ProjectSection,
   UpdateProjectSectionDto,
 } from '@yotara/shared';
-import { db } from '../db/client.js';
+import { db, type Database } from '../db/client.js';
 import { projectSections, projects, tasks } from '../db/schema.js';
 import { nowIsoTimestamp } from '../lib/timestamps.js';
 
@@ -15,8 +15,8 @@ type SectionWithCountsRow = typeof projectSections.$inferSelect & {
   openTaskCount: number;
 };
 
-function sectionSelect() {
-  return db
+function sectionSelect(client: Database = db) {
+  return client
     .select({
       id: projectSections.id,
       projectId: projectSections.projectId,
@@ -35,19 +35,31 @@ function sectionSelect() {
     );
 }
 
-async function getOwnedProject(projectId: string, ownerId: string) {
-  const [row] = await db
+function getOwnedProjectSync(projectId: string, ownerId: string, client: Database = db) {
+  return client
     .select({ id: projects.id })
     .from(projects)
     .where(
       and(eq(projects.id, projectId), eq(projects.ownerId, ownerId), isNull(projects.retiredAt)),
     )
-    .limit(1);
-  return row;
+    .limit(1)
+    .get();
 }
 
-function getOwnedSectionRow(sectionId: string, ownerId: string) {
-  return db
+async function getOwnedProject(projectId: string, ownerId: string) {
+  return getOwnedProjectSync(projectId, ownerId);
+}
+
+/** Ids of the owner's non-retired projects, for owner predicates in mutations. */
+function ownedProjectIds(ownerId: string, client: Database) {
+  return client
+    .select({ id: projects.id })
+    .from(projects)
+    .where(and(eq(projects.ownerId, ownerId), isNull(projects.retiredAt)));
+}
+
+function getOwnedSectionRow(sectionId: string, ownerId: string, client: Database = db) {
+  return client
     .select({ id: projectSections.id, projectId: projectSections.projectId })
     .from(projectSections)
     .innerJoin(projects, eq(projectSections.projectId, projects.id))
@@ -62,11 +74,12 @@ function getOwnedSectionRow(sectionId: string, ownerId: string) {
     .get();
 }
 
-async function getSectionRow(sectionId: string): Promise<SectionWithCountsRow | undefined> {
-  const [row] = await sectionSelect()
+function getSectionRowSync(sectionId: string, client: Database = db) {
+  const [row] = sectionSelect(client)
     .where(eq(projectSections.id, sectionId))
     .groupBy(projectSections.id)
-    .limit(1);
+    .limit(1)
+    .all();
   return row as SectionWithCountsRow | undefined;
 }
 
@@ -94,28 +107,33 @@ export async function createSectionForProject(
   ownerId: string,
   body: CreateProjectSectionDto,
 ): Promise<ProjectSection | null> {
-  if (!(await getOwnedProject(projectId, ownerId))) {
-    return null;
-  }
-
   const name = body.name?.trim();
   if (!name) {
     return null;
   }
 
-  const [{ nextOrder }] = await db
-    .select({ nextOrder: sql<number>`coalesce(max(${projectSections.sortOrder}), -1) + 1` })
-    .from(projectSections)
-    .where(eq(projectSections.projectId, projectId))
-    .all();
+  return db.transaction(
+    (tx) => {
+      if (!getOwnedProjectSync(projectId, ownerId, tx)) {
+        return null;
+      }
 
-  const now = nowIsoTimestamp();
-  const id = randomUUID();
-  await db
-    .insert(projectSections)
-    .values({ id, projectId, name, sortOrder: nextOrder ?? 0, createdAt: now, updatedAt: now });
+      const [{ nextOrder }] = tx
+        .select({ nextOrder: sql<number>`coalesce(max(${projectSections.sortOrder}), -1) + 1` })
+        .from(projectSections)
+        .where(eq(projectSections.projectId, projectId))
+        .all();
 
-  return (await getSectionRow(id)) ?? null;
+      const now = nowIsoTimestamp();
+      const id = randomUUID();
+      tx.insert(projectSections)
+        .values({ id, projectId, name, sortOrder: nextOrder ?? 0, createdAt: now, updatedAt: now })
+        .run();
+
+      return getSectionRowSync(id, tx) ?? null;
+    },
+    { behavior: 'immediate' },
+  );
 }
 
 export async function updateSectionForOwner(
@@ -123,27 +141,41 @@ export async function updateSectionForOwner(
   ownerId: string,
   body: UpdateProjectSectionDto,
 ): Promise<ProjectSection | null> {
-  if (!(await getOwnedSectionRow(sectionId, ownerId))) {
-    return null;
-  }
+  return db.transaction(
+    (tx) => {
+      if (!getOwnedSectionRow(sectionId, ownerId, tx)) {
+        return null;
+      }
 
-  const patch: { name?: string; sortOrder?: number; updatedAt: string } = {
-    updatedAt: nowIsoTimestamp(),
-  };
+      const patch: { name?: string; sortOrder?: number; updatedAt: string } = {
+        updatedAt: nowIsoTimestamp(),
+      };
 
-  if (body.name !== undefined) {
-    const name = body.name.trim();
-    if (!name) {
-      return null;
-    }
-    patch.name = name;
-  }
-  if (body.sortOrder !== undefined) {
-    patch.sortOrder = body.sortOrder;
-  }
+      if (body.name !== undefined) {
+        const name = body.name.trim();
+        if (!name) {
+          return null;
+        }
+        patch.name = name;
+      }
+      if (body.sortOrder !== undefined) {
+        patch.sortOrder = body.sortOrder;
+      }
 
-  await db.update(projectSections).set(patch).where(eq(projectSections.id, sectionId));
-  return (await getSectionRow(sectionId)) ?? null;
+      tx.update(projectSections)
+        .set(patch)
+        .where(
+          and(
+            eq(projectSections.id, sectionId),
+            inArray(projectSections.projectId, ownedProjectIds(ownerId, tx)),
+          ),
+        )
+        .run();
+
+      return getSectionRowSync(sectionId, tx) ?? null;
+    },
+    { behavior: 'immediate' },
+  );
 }
 
 export async function reorderSectionsForOwner(
@@ -163,50 +195,78 @@ export async function reorderSectionsForOwner(
     return { ok: false };
   }
 
-  const existingIds = (
-    await db
-      .select({ id: projectSections.id })
-      .from(projectSections)
-      .where(eq(projectSections.projectId, projectId))
-  ).map((row) => row.id);
+  const result = db.transaction(
+    (tx) => {
+      if (!getOwnedProjectSync(projectId, ownerId, tx)) {
+        return { ok: false as const };
+      }
 
-  if (
-    existingIds.length !== orderedIds.length ||
-    !orderedIds.every((id) => existingIds.includes(id))
-  ) {
+      const existingIds = tx
+        .select({ id: projectSections.id })
+        .from(projectSections)
+        .where(
+          and(
+            eq(projectSections.projectId, projectId),
+            inArray(projectSections.projectId, ownedProjectIds(ownerId, tx)),
+          ),
+        )
+        .all()
+        .map((row) => row.id);
+
+      if (
+        existingIds.length !== orderedIds.length ||
+        !orderedIds.every((id) => existingIds.includes(id))
+      ) {
+        return { ok: false as const };
+      }
+
+      const now = nowIsoTimestamp();
+      orderedIds.forEach((id, index) => {
+        tx.update(projectSections)
+          .set({ sortOrder: index, updatedAt: now })
+          .where(and(eq(projectSections.id, id), eq(projectSections.projectId, projectId)))
+          .run();
+      });
+
+      return { ok: true as const };
+    },
+    { behavior: 'immediate' },
+  );
+
+  if (!result.ok) {
     return { ok: false };
   }
-
-  const now = nowIsoTimestamp();
-  db.transaction((tx) => {
-    orderedIds.forEach((id, index) => {
-      tx.update(projectSections)
-        .set({ sortOrder: index, updatedAt: now })
-        .where(and(eq(projectSections.id, id), eq(projectSections.projectId, projectId)))
-        .run();
-    });
-  });
 
   return { ok: true, sections: (await listSectionsForProject(projectId, ownerId)) ?? [] };
 }
 
 export async function deleteSectionForOwner(sectionId: string, ownerId: string): Promise<boolean> {
-  if (!(await getOwnedSectionRow(sectionId, ownerId))) {
-    return false;
-  }
+  return db.transaction(
+    (tx) => {
+      if (!getOwnedSectionRow(sectionId, ownerId, tx)) {
+        return false;
+      }
 
-  db.transaction((tx) => {
-    // Defensive: the section_id FK uses ON DELETE SET NULL, but making the
-    // unsection step explicit keeps the "never delete tasks" contract obvious
-    // and independent of PRAGMA foreign_keys being enabled.
-    tx.update(tasks)
-      .set({ sectionId: null, updatedAt: nowIsoTimestamp() })
-      .where(eq(tasks.sectionId, sectionId))
-      .run();
-    tx.delete(projectSections).where(eq(projectSections.id, sectionId)).run();
-  });
+      // Defensive: the section_id FK uses ON DELETE SET NULL, but making the
+      // unsection step explicit keeps the "never delete tasks" contract obvious
+      // and independent of PRAGMA foreign_keys being enabled.
+      tx.update(tasks)
+        .set({ sectionId: null, updatedAt: nowIsoTimestamp() })
+        .where(and(eq(tasks.sectionId, sectionId), eq(tasks.userId, ownerId)))
+        .run();
+      tx.delete(projectSections)
+        .where(
+          and(
+            eq(projectSections.id, sectionId),
+            inArray(projectSections.projectId, ownedProjectIds(ownerId, tx)),
+          ),
+        )
+        .run();
 
-  return true;
+      return true;
+    },
+    { behavior: 'immediate' },
+  );
 }
 
 export type SectionWriteResolution =

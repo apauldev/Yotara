@@ -140,9 +140,13 @@ export const tasks = sqliteTable('tasks', {
   simpleMode: integer('simple_mode', { mode: 'boolean' }).notNull().default(false),
   projectId: text('project_id').references(() => projects.id, { onDelete: 'set null' }),
   sectionId: text('section_id').references(() => projectSections.id, { onDelete: 'set null' }),
-  parentId: text('parent_id').references((): AnySQLiteColumn => tasks.id),
+  parentId: text('parent_id').references((): AnySQLiteColumn => tasks.id, {
+    onDelete: 'set null',
+  }),
   recurrenceRule: text('recurrence_rule'),
-  baseTaskId: text('base_task_id').references((): AnySQLiteColumn => tasks.id),
+  baseTaskId: text('base_task_id').references((): AnySQLiteColumn => tasks.id, {
+    onDelete: 'set null',
+  }),
   deletedAt: text('deleted_at'),
   archivedAt: text('archived_at'),
   permanentArchive: integer('permanent_archive', { mode: 'boolean' }).notNull().default(false),

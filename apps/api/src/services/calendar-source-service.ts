@@ -8,7 +8,7 @@ import type {
   UpdateCalendarSourceDto,
 } from '@yotara/shared';
 import { PROJECT_COLORS } from '@yotara/shared';
-import { db } from '../db/client.js';
+import { db, type Database } from '../db/client.js';
 import { calendarEvents, calendarSources } from '../db/schema.js';
 import {
   CalendarFetchError,
@@ -262,16 +262,24 @@ export async function listCalendarSourcesForOwner(ownerId: string): Promise<Cale
  * else, so the route can answer 404 either way — an id from another account
  * must not be distinguishable from one that was never there.
  */
-export async function getCalendarSourceForOwner(
+export function getCalendarSourceForOwnerSync(
   sourceId: string,
   ownerId: string,
-): Promise<CalendarSourceRow | undefined> {
-  return db
+  client: Database = db,
+): CalendarSourceRow | undefined {
+  return client
     .select()
     .from(calendarSources)
     .where(and(eq(calendarSources.id, sourceId), eq(calendarSources.userId, ownerId)))
     .limit(1)
     .get();
+}
+
+export async function getCalendarSourceForOwner(
+  sourceId: string,
+  ownerId: string,
+): Promise<CalendarSourceRow | undefined> {
+  return getCalendarSourceForOwnerSync(sourceId, ownerId);
 }
 
 /**
@@ -385,33 +393,41 @@ export async function updateCalendarSourceForOwner(
   sourceId: string,
   body: UpdateCalendarSourceDto,
 ): Promise<CalendarSource | null> {
-  const existing = await getCalendarSourceForOwner(sourceId, ownerId);
-  if (!existing) {
-    return null;
-  }
+  return db.transaction(
+    (tx) => {
+      const existing = getCalendarSourceForOwnerSync(sourceId, ownerId, tx);
+      if (!existing) {
+        return null;
+      }
 
-  const patch: Partial<typeof calendarSources.$inferInsert> = { updatedAt: nowIsoTimestamp() };
+      const patch: Partial<typeof calendarSources.$inferInsert> = { updatedAt: nowIsoTimestamp() };
 
-  if (body.name !== undefined) {
-    patch.name = normalizeSourceName(body.name, '');
-  }
-  if (body.color !== undefined) {
-    patch.color = normalizeSourceColor(body.color);
-  }
-  if (body.enabled !== undefined) {
-    patch.enabled = body.enabled;
-  }
+      if (body.name !== undefined) {
+        patch.name = normalizeSourceName(body.name, '');
+      }
+      if (body.color !== undefined) {
+        patch.color = normalizeSourceColor(body.color);
+      }
+      if (body.enabled !== undefined) {
+        patch.enabled = body.enabled;
+      }
 
-  db.update(calendarSources).set(patch).where(eq(calendarSources.id, sourceId)).run();
+      tx.update(calendarSources)
+        .set(patch)
+        .where(and(eq(calendarSources.id, sourceId), eq(calendarSources.userId, ownerId)))
+        .run();
 
-  const row = await getCalendarSourceForOwner(sourceId, ownerId);
-  if (!row) {
-    return null;
-  }
+      const row = getCalendarSourceForOwnerSync(sourceId, ownerId, tx);
+      if (!row) {
+        return null;
+      }
 
-  return toCalendarSource(
-    { ...row, eventCount: countCalendarEventsForSource(sourceId) },
-    getSourceHost(row.urlCiphertext),
+      return toCalendarSource(
+        { ...row, eventCount: countCalendarEventsForSource(sourceId, tx) },
+        getSourceHost(row.urlCiphertext),
+      );
+    },
+    { behavior: 'immediate' },
   );
 }
 
@@ -422,19 +438,22 @@ export async function deleteCalendarSourceForOwner(
   ownerId: string,
   sourceId: string,
 ): Promise<boolean> {
-  const existing = await getCalendarSourceForOwner(sourceId, ownerId);
-  if (!existing) {
-    return false;
-  }
-
-  db.transaction(
+  return db.transaction(
     (tx) => {
-      tx.delete(calendarEvents).where(eq(calendarEvents.sourceId, sourceId)).run();
-      tx.delete(calendarSources).where(eq(calendarSources.id, sourceId)).run();
+      if (!getCalendarSourceForOwnerSync(sourceId, ownerId, tx)) {
+        return false;
+      }
+
+      tx.delete(calendarEvents)
+        .where(and(eq(calendarEvents.sourceId, sourceId), eq(calendarEvents.userId, ownerId)))
+        .run();
+      tx.delete(calendarSources)
+        .where(and(eq(calendarSources.id, sourceId), eq(calendarSources.userId, ownerId)))
+        .run();
+      return true;
     },
     { behavior: 'immediate' },
   );
-  return true;
 }
 
 /**
@@ -515,19 +534,27 @@ export async function syncCalendarSource(
   if (fetched.notModified) {
     // Nothing changed, so the stored events are still current. Only the fetch
     // timestamp moves.
-    const updated = db
-      .update(calendarSources)
-      .set({
-        lastFetchedAt: now,
-        updatedAt: now,
-        lastError: null,
-        nextAttemptAt: null,
-        failureCount: 0,
-      })
-      .where(and(eq(calendarSources.id, sourceId), eq(calendarSources.userId, ownerId)))
-      .run();
+    const updated = db.transaction(
+      (tx) => {
+        if (!getCalendarSourceForOwnerSync(sourceId, ownerId, tx)) {
+          return null;
+        }
+        return tx
+          .update(calendarSources)
+          .set({
+            lastFetchedAt: now,
+            updatedAt: now,
+            lastError: null,
+            nextAttemptAt: null,
+            failureCount: 0,
+          })
+          .where(and(eq(calendarSources.id, sourceId), eq(calendarSources.userId, ownerId)))
+          .run();
+      },
+      { behavior: 'immediate' },
+    );
 
-    if (updated.changes === 0) {
+    if (!updated || updated.changes === 0) {
       throw new NotFoundError('Calendar not found');
     }
 

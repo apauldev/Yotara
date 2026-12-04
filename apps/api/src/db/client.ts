@@ -576,7 +576,7 @@ function ensureSqliteSchema(sqlite: Database.Database): void {
     // Detaching tasks and marking the project retired run in this schema
     // transaction, so an interruption cannot leave only one half applied.
     sqlite.exec(`
-      UPDATE tasks SET project_id = NULL
+      UPDATE tasks SET project_id = NULL, section_id = NULL
       WHERE project_id IN (
         SELECT id FROM projects
         WHERE name = 'Inbox'
