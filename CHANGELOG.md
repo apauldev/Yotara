@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.94.22](https://github.com/apauldev/Yotara/compare/v0.94.21...v0.94.22) (2026-12-04)
+
+
+### Chores
+
+* **deps:** bump @fastify/swagger from 9.7.0 to 9.9.5 ([db7b48b](https://github.com/apauldev/Yotara/commit/db7b48b292a9d1a5ad312ba1d23d5b9cb0040357))
+* **deps:** bump better-auth from 1.6.33 to 1.7.28 ([6eb13c1](https://github.com/apauldev/Yotara/commit/6eb13c123134ac152b1b135f124208467b335984))
+* **deps:** bump nginx in /apps/frontend ([db70395](https://github.com/apauldev/Yotara/commit/db70395f69450a39adf907a37fd33241ce0939af))
+* **deps:** bump ngx-markdown from 22.0.0 to 22.1.1 ([3f24e2c](https://github.com/apauldev/Yotara/commit/3f24e2c246896094f61d0780d7696fe5af3a8b0b))
+
 ## [0.94.21](https://github.com/apauldev/Yotara/compare/v0.94.20...v0.94.21) (2026-12-03)
 
 
