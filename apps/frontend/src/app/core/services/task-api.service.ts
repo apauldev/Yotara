@@ -94,32 +94,37 @@ export class TaskApiService {
     });
   }
 
+  /**
+   * Timezones are passed via `params` rather than interpolated into the URL:
+   * zones such as `Etc/GMT+5` must arrive with the `+` intact, not decoded as a
+   * space and silently replaced by UTC on the server.
+   */
   fetchTodayTasks$(tz = getUserTimezone()): Observable<PaginatedResponse<Task[]>> {
-    return this.http.get<PaginatedResponse<Task[]>>(
-      `${this.baseUrl}/tasks?view=today&tz=${tz}&pageSize=${TASKS_PAGE_SIZE}`,
-      { withCredentials: true },
-    );
+    return this.http.get<PaginatedResponse<Task[]>>(`${this.baseUrl}/tasks`, {
+      params: { view: 'today', tz, pageSize: String(TASKS_PAGE_SIZE) },
+      withCredentials: true,
+    });
   }
 
   fetchOverdueTasks$(tz = getUserTimezone()): Observable<PaginatedResponse<Task[]>> {
-    return this.http.get<PaginatedResponse<Task[]>>(
-      `${this.baseUrl}/tasks?overdue=true&tz=${tz}&pageSize=${TASKS_PAGE_SIZE}`,
-      { withCredentials: true },
-    );
+    return this.http.get<PaginatedResponse<Task[]>>(`${this.baseUrl}/tasks`, {
+      params: { overdue: 'true', tz, pageSize: String(TASKS_PAGE_SIZE) },
+      withCredentials: true,
+    });
   }
 
   fetchInboxTasks$(tz = getUserTimezone()): Observable<PaginatedResponse<Task[]>> {
-    return this.http.get<PaginatedResponse<Task[]>>(
-      `${this.baseUrl}/tasks?view=inbox&tz=${tz}&pageSize=${TASKS_PAGE_SIZE}`,
-      { withCredentials: true },
-    );
+    return this.http.get<PaginatedResponse<Task[]>>(`${this.baseUrl}/tasks`, {
+      params: { view: 'inbox', tz, pageSize: String(TASKS_PAGE_SIZE) },
+      withCredentials: true,
+    });
   }
 
   fetchUpcomingTasks$(tz = getUserTimezone()): Observable<PaginatedResponse<Task[]>> {
-    return this.http.get<PaginatedResponse<Task[]>>(
-      `${this.baseUrl}/tasks?view=upcoming&tz=${tz}&pageSize=${TASKS_PAGE_SIZE}`,
-      { withCredentials: true },
-    );
+    return this.http.get<PaginatedResponse<Task[]>>(`${this.baseUrl}/tasks`, {
+      params: { view: 'upcoming', tz, pageSize: String(TASKS_PAGE_SIZE) },
+      withCredentials: true,
+    });
   }
 
   fetchCompletedSincePage$(
@@ -128,10 +133,15 @@ export class TaskApiService {
     pageSize = TASKS_PAGE_SIZE,
     tz = getUserTimezone(),
   ): Observable<PaginatedResponse<Task[]>> {
-    return this.http.get<PaginatedResponse<Task[]>>(
-      `${this.baseUrl}/tasks?completedSince=${completedSince}&tz=${tz}&page=${page}&pageSize=${pageSize}`,
-      { withCredentials: true },
-    );
+    return this.http.get<PaginatedResponse<Task[]>>(`${this.baseUrl}/tasks`, {
+      params: {
+        completedSince,
+        tz,
+        page: String(page),
+        pageSize: String(pageSize),
+      },
+      withCredentials: true,
+    });
   }
 
   fetchTodayCompletedTasks$(
@@ -206,10 +216,15 @@ export class TaskApiService {
 
   /** Fetch active tasks without a due date (the calendar's No date list). */
   fetchUndatedTasks$(tz = getUserTimezone()): Observable<PaginatedResponse<Task[]>> {
-    return this.http.get<PaginatedResponse<Task[]>>(
-      `${this.baseUrl}/tasks?hasDueDate=false&completed=false&tz=${tz}&pageSize=${TASKS_PAGE_SIZE}`,
-      { withCredentials: true },
-    );
+    return this.http.get<PaginatedResponse<Task[]>>(`${this.baseUrl}/tasks`, {
+      params: {
+        hasDueDate: 'false',
+        completed: 'false',
+        tz,
+        pageSize: String(TASKS_PAGE_SIZE),
+      },
+      withCredentials: true,
+    });
   }
 
   /** Fetch tasks due within an inclusive calendar-date range (YYYY-MM-DD bounds). */
@@ -218,10 +233,10 @@ export class TaskApiService {
     dueTo: string,
     tz = getUserTimezone(),
   ): Observable<PaginatedResponse<Task[]>> {
-    return this.http.get<PaginatedResponse<Task[]>>(
-      `${this.baseUrl}/tasks?dueFrom=${dueFrom}&dueTo=${dueTo}&tz=${tz}&pageSize=${TASKS_PAGE_SIZE}`,
-      { withCredentials: true },
-    );
+    return this.http.get<PaginatedResponse<Task[]>>(`${this.baseUrl}/tasks`, {
+      params: { dueFrom, dueTo, tz, pageSize: String(TASKS_PAGE_SIZE) },
+      withCredentials: true,
+    });
   }
 
   /**
@@ -252,7 +267,8 @@ export class TaskApiService {
     tz = getUserTimezone(),
     options: MutationOptions = {},
   ): Observable<Task> {
-    return this.http.patch<Task>(`${this.baseUrl}/tasks/${taskId}?tz=${tz}`, payload, {
+    return this.http.patch<Task>(`${this.baseUrl}/tasks/${taskId}`, payload, {
+      params: { tz },
       withCredentials: true,
       headers: skipErrorHeaders(options),
     });

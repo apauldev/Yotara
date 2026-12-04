@@ -23,6 +23,19 @@ import { TaskRefreshState } from './task-refresh-state';
 import { parseCalendarDate, startOfToday } from '../../shared/utils/timestamps';
 import { getUserTimezone } from '../../shared/utils/timezone';
 
+/** Independent load streams; an error in one must not masquerade as an empty view in another. */
+export type TaskErrorStream =
+  | 'general'
+  | 'recentlyCompleted'
+  | 'allActive'
+  | 'today'
+  | 'overdue'
+  | 'inbox'
+  | 'upcoming'
+  | 'completed'
+  | 'filtered'
+  | 'calendar';
+
 export type UpcomingBucket = 'This Week' | 'Next Week' | 'Later';
 
 export interface UpcomingTaskGroup {
@@ -52,7 +65,18 @@ export class TaskListStore {
   private logService = inject(LogService);
 
   private loadingState = signal(false);
-  private errorState = signal<string | null>(null);
+  private errorStateByStream = signal<Record<TaskErrorStream, string | null>>({
+    general: null,
+    recentlyCompleted: null,
+    allActive: null,
+    today: null,
+    overdue: null,
+    inbox: null,
+    upcoming: null,
+    completed: null,
+    filtered: null,
+    calendar: null,
+  });
 
   private filterState = signal<TaskFilterState>({
     labelIds: [],
@@ -70,24 +94,42 @@ export class TaskListStore {
   private inboxTruncatedState = signal(false);
   private upcomingTruncatedState = signal(false);
 
-  private handleLoadError(context: string) {
+  private setStreamError(stream: TaskErrorStream, message: string | null): void {
+    this.errorStateByStream.update((errors) => ({ ...errors, [stream]: message }));
+  }
+
+  private handleLoadError(context: string, stream: TaskErrorStream) {
     return (error: unknown) => {
       if (error instanceof HttpErrorResponse && error.status === 401) {
         return of([] as Task[]);
       }
 
       this.logService.error(`Failed to load ${context}`, error, 'TaskService');
-      this.errorState.set(`Could not load ${context} right now.`);
+      this.setStreamError(stream, `Could not load ${context} right now.`);
       return of([] as Task[]);
     };
   }
 
-  setError(message: string | null): void {
-    this.errorState.set(message);
+  /** `setError` defaults to the generic stream for callers without a view of their own. */
+  setError(message: string | null, stream: TaskErrorStream = 'general'): void {
+    this.setStreamError(stream, message);
   }
 
   readonly loading = this.loadingState.asReadonly();
-  readonly error = this.errorState.asReadonly();
+  /** Aggregate for consumers that show one message regardless of which view failed. */
+  readonly error = computed(() => {
+    const errors = this.errorStateByStream();
+    return Object.values(errors).find((message) => message !== null) ?? null;
+  });
+  readonly recentlyCompletedError = computed(() => this.errorStateByStream().recentlyCompleted);
+  readonly allActiveError = computed(() => this.errorStateByStream().allActive);
+  readonly todayError = computed(() => this.errorStateByStream().today);
+  readonly overdueError = computed(() => this.errorStateByStream().overdue);
+  readonly inboxError = computed(() => this.errorStateByStream().inbox);
+  readonly upcomingError = computed(() => this.errorStateByStream().upcoming);
+  readonly completedError = computed(() => this.errorStateByStream().completed);
+  readonly filteredError = computed(() => this.errorStateByStream().filtered);
+  readonly calendarError = computed(() => this.errorStateByStream().calendar);
 
   readonly recentlyCompleted = toSignal(
     combineLatest([
@@ -99,11 +141,11 @@ export class TaskListStore {
         if (!initialized || !currentUserId) {
           return of([] as Task[]);
         }
-        this.errorState.set(null);
+        this.setStreamError('recentlyCompleted', null);
 
         return this.taskApiService.fetchRecentlyCompletedTasks$().pipe(
           map((response) => response.data),
-          catchError(this.handleLoadError('recently completed tasks')),
+          catchError(this.handleLoadError('recently completed tasks', 'recentlyCompleted')),
         );
       }),
     ),
@@ -122,10 +164,10 @@ export class TaskListStore {
           return of([] as Task[]);
         }
         this.loadingState.set(true);
-        this.errorState.set(null);
+        this.setStreamError('allActive', null);
         return this.taskApiService.fetchAllActiveTasks$().pipe(
           map((response) => response.data),
-          catchError(this.handleLoadError('tasks')),
+          catchError(this.handleLoadError('tasks', 'allActive')),
           finalize(() => this.loadingState.set(false)),
         );
       }),
@@ -144,7 +186,7 @@ export class TaskListStore {
           this.todayTruncatedState.set(false);
           return of([] as Task[]);
         }
-        this.errorState.set(null);
+        this.setStreamError('today', null);
         return this.taskApiService.fetchTodayTasks$().pipe(
           map((response) => {
             this.todayTruncatedState.set(response.meta.total > response.data.length);
@@ -154,7 +196,7 @@ export class TaskListStore {
           }),
           catchError((error) => {
             this.todayTruncatedState.set(false);
-            return this.handleLoadError('today tasks')(error);
+            return this.handleLoadError('today tasks', 'today')(error);
           }),
         );
       }),
@@ -175,7 +217,7 @@ export class TaskListStore {
           this.overdueTruncatedState.set(false);
           return of([] as Task[]);
         }
-        this.errorState.set(null);
+        this.setStreamError('overdue', null);
         return this.taskApiService.fetchOverdueTasks$().pipe(
           map((response) => {
             this.overdueTruncatedState.set(response.meta.total > response.data.length);
@@ -185,7 +227,7 @@ export class TaskListStore {
           }),
           catchError((error) => {
             this.overdueTruncatedState.set(false);
-            return this.handleLoadError('overdue tasks')(error);
+            return this.handleLoadError('overdue tasks', 'overdue')(error);
           }),
         );
       }),
@@ -206,7 +248,7 @@ export class TaskListStore {
           this.inboxTruncatedState.set(false);
           return of([] as Task[]);
         }
-        this.errorState.set(null);
+        this.setStreamError('inbox', null);
         return this.taskApiService.fetchInboxTasks$().pipe(
           map((response) => {
             this.inboxTruncatedState.set(response.meta.total > response.data.length);
@@ -216,7 +258,7 @@ export class TaskListStore {
           }),
           catchError((error) => {
             this.inboxTruncatedState.set(false);
-            return this.handleLoadError('inbox tasks')(error);
+            return this.handleLoadError('inbox tasks', 'inbox')(error);
           }),
         );
       }),
@@ -237,7 +279,7 @@ export class TaskListStore {
           this.upcomingTruncatedState.set(false);
           return of([] as Task[]);
         }
-        this.errorState.set(null);
+        this.setStreamError('upcoming', null);
         return this.taskApiService.fetchUpcomingTasks$().pipe(
           map((response) => {
             this.upcomingTruncatedState.set(response.meta.total > response.data.length);
@@ -247,7 +289,7 @@ export class TaskListStore {
           }),
           catchError((error) => {
             this.upcomingTruncatedState.set(false);
-            return this.handleLoadError('upcoming tasks')(error);
+            return this.handleLoadError('upcoming tasks', 'upcoming')(error);
           }),
         );
       }),
@@ -283,10 +325,10 @@ export class TaskListStore {
         if (!initialized || !currentUserId) {
           return of([] as Task[]);
         }
-        this.errorState.set(null);
+        this.setStreamError('completed', null);
         return this.taskApiService
           .fetchTodayCompletedTasks$(today)
-          .pipe(catchError(this.handleLoadError('completed tasks')));
+          .pipe(catchError(this.handleLoadError('completed tasks', 'completed')));
       }),
     ),
     { initialValue: [] as Task[] },
@@ -339,13 +381,14 @@ export class TaskListStore {
           return of([] as Task[]);
         }
         this.filterLoadingState.set(true);
+        this.setStreamError('filtered', null);
         return this.fetchTasksByFilters$(filter).pipe(
           tap({
             next: () => this.filterResolvedKeyState.set(key),
             error: () => this.filterResolvedKeyState.set(key),
           }),
           finalize(() => this.filterLoadingState.set(false)),
-          catchError(this.handleLoadError('filtered tasks')),
+          catchError(this.handleLoadError('filtered tasks', 'filtered')),
         );
       }),
     ),

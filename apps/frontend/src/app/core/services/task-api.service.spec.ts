@@ -140,16 +140,32 @@ describe('TaskApiService', () => {
   it('fetchTodayTasks$ includes view=today, tz and TASKS_PAGE_SIZE', () => {
     service.fetchTodayTasks$('UTC').subscribe();
 
-    const req = http.expectOne((r) => r.url.includes('/tasks?view=today&tz=UTC&pageSize=3000'));
+    const req = http.expectOne((r) => r.url.endsWith('/tasks') && r.params.get('view') === 'today');
+    expect(req.request.params.get('tz')).toBe('UTC');
+    expect(req.request.params.get('pageSize')).toBe(String(TASKS_PAGE_SIZE));
     expect(req.request.method).toBe('GET');
     expect(req.request.withCredentials).toBeTrue();
+    req.flush(paginated([]));
+  });
+
+  it('encodes a timezone with a plus sign instead of decoding it to a space', () => {
+    service.fetchTodayTasks$('Etc/GMT+5').subscribe();
+
+    const req = http.expectOne((r) => r.url.endsWith('/tasks') && r.params.get('view') === 'today');
+    expect(req.request.params.get('tz')).toBe('Etc/GMT+5');
+    expect(req.request.urlWithParams).toContain('tz=Etc/GMT%2B5');
+    expect(req.request.urlWithParams).not.toContain('Etc/GMT 5');
     req.flush(paginated([]));
   });
 
   it('fetchOverdueTasks$ includes overdue=true, tz and TASKS_PAGE_SIZE', () => {
     service.fetchOverdueTasks$('UTC').subscribe();
 
-    const req = http.expectOne((r) => r.url.includes('/tasks?overdue=true&tz=UTC&pageSize=3000'));
+    const req = http.expectOne(
+      (r) => r.url.endsWith('/tasks') && r.params.get('overdue') === 'true',
+    );
+    expect(req.request.params.get('tz')).toBe('UTC');
+    expect(req.request.params.get('pageSize')).toBe(String(TASKS_PAGE_SIZE));
     expect(req.request.method).toBe('GET');
     expect(req.request.withCredentials).toBeTrue();
     req.flush(paginated([]));
@@ -158,7 +174,9 @@ describe('TaskApiService', () => {
   it('fetchInboxTasks$ includes view=inbox, tz and TASKS_PAGE_SIZE', () => {
     service.fetchInboxTasks$('UTC').subscribe();
 
-    const req = http.expectOne((r) => r.url.includes('/tasks?view=inbox&tz=UTC&pageSize=3000'));
+    const req = http.expectOne((r) => r.url.endsWith('/tasks') && r.params.get('view') === 'inbox');
+    expect(req.request.params.get('tz')).toBe('UTC');
+    expect(req.request.params.get('pageSize')).toBe(String(TASKS_PAGE_SIZE));
     expect(req.request.method).toBe('GET');
     expect(req.request.withCredentials).toBeTrue();
     req.flush(paginated([]));
@@ -167,7 +185,11 @@ describe('TaskApiService', () => {
   it('fetchUpcomingTasks$ includes view=upcoming, tz and TASKS_PAGE_SIZE', () => {
     service.fetchUpcomingTasks$('UTC').subscribe();
 
-    const req = http.expectOne((r) => r.url.includes('/tasks?view=upcoming&tz=UTC&pageSize=3000'));
+    const req = http.expectOne(
+      (r) => r.url.endsWith('/tasks') && r.params.get('view') === 'upcoming',
+    );
+    expect(req.request.params.get('tz')).toBe('UTC');
+    expect(req.request.params.get('pageSize')).toBe(String(TASKS_PAGE_SIZE));
     expect(req.request.method).toBe('GET');
     expect(req.request.withCredentials).toBeTrue();
     req.flush(paginated([]));
@@ -182,10 +204,16 @@ describe('TaskApiService', () => {
       expect(tasks).toEqual([parentTask, page2Task]);
     });
 
-    const page1Req = http.expectOne((r) => r.url.includes('page=1'));
+    const page1Req = http.expectOne(
+      (r) => r.url.endsWith('/tasks') && r.params.get('page') === '1',
+    );
+    expect(page1Req.request.params.get('completedSince')).toBe('2026-11-19');
+    expect(page1Req.request.params.get('tz')).toBe('UTC');
     page1Req.flush(paginated([parentTask, subtask], { page: 1, hasNextPage: true }));
 
-    const page2Req = http.expectOne((r) => r.url.includes('page=2'));
+    const page2Req = http.expectOne(
+      (r) => r.url.endsWith('/tasks') && r.params.get('page') === '2',
+    );
     page2Req.flush(paginated([page2Task], { page: 2, hasNextPage: false }));
   });
 
@@ -243,9 +271,12 @@ describe('TaskApiService', () => {
   it('fetchUndatedTasks$ requests tasks without due date', () => {
     service.fetchUndatedTasks$('UTC').subscribe();
 
-    const req = http.expectOne((r) =>
-      r.url.includes(`/tasks?hasDueDate=false&completed=false&tz=UTC&pageSize=${TASKS_PAGE_SIZE}`),
+    const req = http.expectOne(
+      (r) => r.url.endsWith('/tasks') && r.params.get('hasDueDate') === 'false',
     );
+    expect(req.request.params.get('completed')).toBe('false');
+    expect(req.request.params.get('tz')).toBe('UTC');
+    expect(req.request.params.get('pageSize')).toBe(String(TASKS_PAGE_SIZE));
     expect(req.request.method).toBe('GET');
     expect(req.request.withCredentials).toBeTrue();
     req.flush(paginated([]));
@@ -254,11 +285,12 @@ describe('TaskApiService', () => {
   it('fetchTasksDueBetween$ passes dueFrom and dueTo', () => {
     service.fetchTasksDueBetween$('2026-05-10', '2026-05-13', 'UTC').subscribe();
 
-    const req = http.expectOne((r) =>
-      r.url.includes(
-        `/tasks?dueFrom=2026-05-10&dueTo=2026-05-13&tz=UTC&pageSize=${TASKS_PAGE_SIZE}`,
-      ),
+    const req = http.expectOne(
+      (r) => r.url.endsWith('/tasks') && r.params.get('dueFrom') === '2026-05-10',
     );
+    expect(req.request.params.get('dueTo')).toBe('2026-05-13');
+    expect(req.request.params.get('tz')).toBe('UTC');
+    expect(req.request.params.get('pageSize')).toBe(String(TASKS_PAGE_SIZE));
     expect(req.request.method).toBe('GET');
     expect(req.request.withCredentials).toBeTrue();
     req.flush(paginated([]));
@@ -292,7 +324,9 @@ describe('TaskApiService', () => {
       expect(task.title).toBe('Updated task');
     });
 
-    const req = http.expectOne((r) => r.url.includes('/tasks/task-1?tz=UTC'));
+    const req = http.expectOne(
+      (r) => r.url.endsWith('/tasks/task-1') && r.params.get('tz') === 'UTC',
+    );
     expect(req.request.method).toBe('PATCH');
     expect(req.request.body).toEqual(payload);
     expect(req.request.withCredentials).toBeTrue();
@@ -313,7 +347,9 @@ describe('TaskApiService', () => {
 
   it('updateTask$ omits the interceptor opt-out by default', () => {
     service.updateTask$('task-1', { title: 'Updated task' }, 'UTC').subscribe();
-    const req = http.expectOne((r) => r.url.includes('/tasks/task-1?tz=UTC'));
+    const req = http.expectOne(
+      (r) => r.url.endsWith('/tasks/task-1') && r.params.get('tz') === 'UTC',
+    );
     expect(req.request.headers.has('X-Skip-Error')).toBeFalse();
     req.flush(sampleTask);
   });
@@ -322,7 +358,9 @@ describe('TaskApiService', () => {
     service
       .updateTask$('task-1', { title: 'Updated task' }, 'UTC', { skipErrorToast: true })
       .subscribe();
-    const req = http.expectOne((r) => r.url.includes('/tasks/task-1?tz=UTC'));
+    const req = http.expectOne(
+      (r) => r.url.endsWith('/tasks/task-1') && r.params.get('tz') === 'UTC',
+    );
     expect(req.request.headers.get('X-Skip-Error')).toBe('true');
     req.flush(sampleTask);
   });

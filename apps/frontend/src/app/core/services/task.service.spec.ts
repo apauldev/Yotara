@@ -50,10 +50,10 @@ describe('TaskService', () => {
     // Flush per-view requests
     const viewMatch = http.match(
       (req) =>
-        req.url.includes('/tasks') &&
-        (req.url.includes('view=') ||
-          req.url.includes('overdue=') ||
-          req.url.includes('completedSince=')),
+        req.urlWithParams.includes('/tasks') &&
+        (req.urlWithParams.includes('view=') ||
+          req.urlWithParams.includes('overdue=') ||
+          req.urlWithParams.includes('completedSince=')),
     );
     viewMatch.forEach((req) => {
       if (!req.cancelled) {
@@ -61,21 +61,21 @@ describe('TaskService', () => {
       }
     });
     // Flush allActiveTasks request
-    const activeMatch = http.match((req) => req.url.includes(ACTIVE_URL));
+    const activeMatch = http.match((req) => req.urlWithParams.includes(ACTIVE_URL));
     activeMatch.forEach((req) => {
       if (!req.cancelled) {
         req.flush(paginated([]));
       }
     });
     // Flush undatedTasks request
-    const undatedMatch = http.match((req) => req.url.includes('hasDueDate=false'));
+    const undatedMatch = http.match((req) => req.urlWithParams.includes('hasDueDate=false'));
     undatedMatch.forEach((req) => {
       if (!req.cancelled) {
         req.flush(paginated([]));
       }
     });
     // Flush recentlyCompleted request
-    const completedMatch = http.match((req) => req.url.includes(COMPLETED_URL));
+    const completedMatch = http.match((req) => req.urlWithParams.includes(COMPLETED_URL));
     completedMatch.forEach((req) => {
       if (!req.cancelled) {
         req.flush(paginated([]));
@@ -89,7 +89,7 @@ describe('TaskService', () => {
     tasks: Task[] = [],
     total?: number,
   ) {
-    const match = http.match((req) => req.url.includes(query));
+    const match = http.match((req) => req.urlWithParams.includes(query));
     match.forEach((req) => {
       if (!req.cancelled) {
         req.flush(paginated(tasks, total === undefined ? {} : { total }));
@@ -249,13 +249,13 @@ describe('TaskService', () => {
     tick();
 
     http
-      .expectOne((r) => r.url.includes('dueFrom=2026-10-01'))
+      .expectOne((r) => r.urlWithParams.includes('dueFrom=2026-10-01'))
       .flush(paginated([calendarTask('grid-1', '2026-10-02')], { total: 4000 }));
     http
-      .expectOne((r) => r.url.includes('dueFrom=2026-01-04'))
+      .expectOne((r) => r.urlWithParams.includes('dueFrom=2026-01-04'))
       .flush(paginated([calendarTask('focus-1', '2026-01-05')]));
     http
-      .expectOne((r) => r.url.includes('hasDueDate=false'))
+      .expectOne((r) => r.urlWithParams.includes('hasDueDate=false'))
       .flush(paginated([calendarTask('undated-1', '')], { total: 5000 }));
     tick();
 
@@ -282,8 +282,8 @@ describe('TaskService', () => {
 
     expect(service.calendarRangeLoaded()).toBe(false);
 
-    http.expectOne((r) => r.url.includes('dueFrom=2026-10-01')).flush(paginated([]));
-    http.expectOne((r) => r.url.includes('dueFrom=2026-01-04')).flush(paginated([]));
+    http.expectOne((r) => r.urlWithParams.includes('dueFrom=2026-10-01')).flush(paginated([]));
+    http.expectOne((r) => r.urlWithParams.includes('dueFrom=2026-01-04')).flush(paginated([]));
     tick();
 
     expect(service.calendarRangeLoaded()).toBe(true);
@@ -482,9 +482,11 @@ describe('TaskService', () => {
     tick();
 
     const pageOne = http.expectOne(
-      (request) => request.url.includes('completedSince=') && request.url.includes('page=1'),
+      (request) =>
+        request.urlWithParams.includes('completedSince=') &&
+        request.urlWithParams.includes('page=1'),
     );
-    expect(pageOne.request.url).toContain('pageSize=3000');
+    expect(pageOne.request.urlWithParams).toContain('pageSize=3000');
     flushDefaultViews(http);
 
     const firstTask: Task = {
@@ -511,7 +513,9 @@ describe('TaskService', () => {
     tick();
 
     const pageTwo = http.expectOne(
-      (request) => request.url.includes('completedSince=') && request.url.includes('page=2'),
+      (request) =>
+        request.urlWithParams.includes('completedSince=') &&
+        request.urlWithParams.includes('page=2'),
     );
     const secondTask: Task = { ...firstTask, id: 'completed-today-3001' };
     pageTwo.flush({
@@ -550,7 +554,7 @@ describe('TaskService', () => {
 
     const beforeDate = beforeMidnight.toFormat('yyyy-MM-dd');
     const initialRequest = http.expectOne((request) =>
-      request.url.includes(`completedSince=${beforeDate}`),
+      request.urlWithParams.includes(`completedSince=${beforeDate}`),
     );
     flushDefaultViews(http);
     initialRequest.flush(paginated([]));
@@ -559,7 +563,7 @@ describe('TaskService', () => {
     tick(60_000);
     const afterDate = afterMidnight.toFormat('yyyy-MM-dd');
     const nextDayRequest = http.expectOne((request) =>
-      request.url.includes(`completedSince=${afterDate}`),
+      request.urlWithParams.includes(`completedSince=${afterDate}`),
     );
     nextDayRequest.flush(paginated([]));
     tick();
@@ -1134,7 +1138,7 @@ describe('TaskService', () => {
       http.expectOne(COMPLETED_URL).flush(paginated([]));
 
       // Now fail the todayTasks request
-      const todayReq = http.match((req) => req.url.includes('view=today'))[0];
+      const todayReq = http.match((req) => req.urlWithParams.includes('view=today'))[0];
       todayReq.error(new ProgressEvent('error'));
       tick();
 
@@ -1183,7 +1187,7 @@ describe('TaskService', () => {
       http.expectOne(ACTIVE_URL).flush(paginated([]));
       http.expectOne(COMPLETED_URL).flush(paginated([]));
 
-      const overdueReq = http.match((req) => req.url.includes('overdue=true'))[0];
+      const overdueReq = http.match((req) => req.urlWithParams.includes('overdue=true'))[0];
       overdueReq.error(new ProgressEvent('error'));
       tick();
 
@@ -1205,7 +1209,7 @@ describe('TaskService', () => {
       http.expectOne(ACTIVE_URL).flush(paginated([]));
       http.expectOne(COMPLETED_URL).flush(paginated([]));
 
-      const inboxReq = http.match((req) => req.url.includes('view=inbox'))[0];
+      const inboxReq = http.match((req) => req.urlWithParams.includes('view=inbox'))[0];
       inboxReq.error(new ProgressEvent('error'));
       tick();
 
@@ -1227,7 +1231,7 @@ describe('TaskService', () => {
       http.expectOne(ACTIVE_URL).flush(paginated([]));
       http.expectOne(COMPLETED_URL).flush(paginated([]));
 
-      const upcomingReq = http.match((req) => req.url.includes('view=upcoming'))[0];
+      const upcomingReq = http.match((req) => req.urlWithParams.includes('view=upcoming'))[0];
       upcomingReq.error(new ProgressEvent('error'));
       tick();
 
@@ -1381,7 +1385,9 @@ describe('TaskService', () => {
       result = tasks;
     });
 
-    const req = http.expectOne((r) => r.url.includes('/tasks') && r.url.includes('export=true'));
+    const req = http.expectOne(
+      (r) => r.urlWithParams.includes('/tasks') && r.urlWithParams.includes('export=true'),
+    );
     req.flush(
       paginated([
         {
@@ -1456,7 +1462,8 @@ describe('TaskService', () => {
     });
 
     const req = http.expectOne(
-      (r) => r.url.includes('parentId=parent-1') && r.url.includes('pageSize=100'),
+      (r) =>
+        r.urlWithParams.includes('parentId=parent-1') && r.urlWithParams.includes('pageSize=100'),
     );
     req.flush(
       paginated([
@@ -1488,7 +1495,7 @@ describe('TaskService', () => {
       result = tasks;
     });
 
-    const req = http.expectOne((r) => r.url.includes('parentId=parent-1'));
+    const req = http.expectOne((r) => r.urlWithParams.includes('parentId=parent-1'));
     req.flush(
       { message: 'Internal Server Error' },
       { status: 500, statusText: 'Internal Server Error' },
@@ -1586,9 +1593,9 @@ describe('TaskService', () => {
 
     const req = http.expectOne(
       (r) =>
-        r.url.includes('page=1') &&
-        r.url.includes('pageSize=20') &&
-        r.url.includes('completed=true'),
+        r.urlWithParams.includes('page=1') &&
+        r.urlWithParams.includes('pageSize=20') &&
+        r.urlWithParams.includes('completed=true'),
     );
     req.flush(
       paginated([
@@ -1620,10 +1627,11 @@ describe('TaskService', () => {
     });
 
     const req = http.expectOne(
-      (r) => r.url.includes('hasDueDate=false') && r.url.includes('pageSize=3000'),
+      (r) =>
+        r.urlWithParams.includes('hasDueDate=false') && r.urlWithParams.includes('pageSize=3000'),
     );
-    expect(req.request.url).toContain('completed=false');
-    expect(req.request.url).toContain('tz=');
+    expect(req.request.urlWithParams).toContain('completed=false');
+    expect(req.request.urlWithParams).toContain('tz=');
     req.flush(
       paginated([
         {
@@ -1653,10 +1661,12 @@ describe('TaskService', () => {
     });
 
     const req = http.expectOne(
-      (r) => r.url.includes('dueFrom=2026-05-10') && r.url.includes('dueTo=2026-05-13'),
+      (r) =>
+        r.urlWithParams.includes('dueFrom=2026-05-10') &&
+        r.urlWithParams.includes('dueTo=2026-05-13'),
     );
-    expect(req.request.url).toContain('pageSize=3000');
-    expect(req.request.url).toContain('tz=');
+    expect(req.request.urlWithParams).toContain('pageSize=3000');
+    expect(req.request.urlWithParams).toContain('tz=');
     req.flush(paginated([]));
     tick();
 
@@ -1672,13 +1682,13 @@ describe('TaskService', () => {
     currentUserId.set('user-1');
     tick();
 
-    http.expectNone((r) => r.url.includes('hasDueDate=false'));
+    http.expectNone((r) => r.urlWithParams.includes('hasDueDate=false'));
 
     service.loadUndatedTasks();
     tick();
 
     http
-      .expectOne((r) => r.url.includes('hasDueDate=false'))
+      .expectOne((r) => r.urlWithParams.includes('hasDueDate=false'))
       .flush(
         paginated([
           {
@@ -1700,7 +1710,7 @@ describe('TaskService', () => {
     // Already loaded: reopening the drawer reuses the list.
     service.loadUndatedTasks();
     tick();
-    http.expectNone((r) => r.url.includes('hasDueDate=false'));
+    http.expectNone((r) => r.urlWithParams.includes('hasDueDate=false'));
   }));
 
   it('ignores loadUndatedTasks before auth is ready', fakeAsync(() => {
@@ -1710,7 +1720,7 @@ describe('TaskService', () => {
     service.loadUndatedTasks();
     tick();
 
-    http.expectNone((r) => r.url.includes('hasDueDate=false'));
+    http.expectNone((r) => r.urlWithParams.includes('hasDueDate=false'));
     expect(service.undatedLoading()).toBe(false);
     expect(service.undatedLoaded()).toBe(false);
   }));
@@ -1727,7 +1737,7 @@ describe('TaskService', () => {
     service.loadUndatedTasks();
     tick();
     http
-      .expectOne((r) => r.url.includes('hasDueDate=false'))
+      .expectOne((r) => r.urlWithParams.includes('hasDueDate=false'))
       .flush('boom', { status: 500, statusText: 'Server Error' });
     tick();
 
@@ -1738,7 +1748,7 @@ describe('TaskService', () => {
     service.loadUndatedTasks();
     tick();
     http
-      .expectOne((r) => r.url.includes('hasDueDate=false'))
+      .expectOne((r) => r.urlWithParams.includes('hasDueDate=false'))
       .flush(paginated([calendarTask('undated-2', '')]));
     tick();
 
@@ -1764,7 +1774,7 @@ describe('TaskService', () => {
     tick();
     expect(service.calendarRangeReady()).toBe(false);
 
-    http.expectOne((r) => r.url.includes('dueFrom=2026-10-01')).flush(paginated([]));
+    http.expectOne((r) => r.urlWithParams.includes('dueFrom=2026-10-01')).flush(paginated([]));
     tick();
     expect(service.calendarRangeReady()).toBe(true);
 
@@ -1775,7 +1785,7 @@ describe('TaskService', () => {
     tick();
     expect(service.calendarRangeReady()).toBe(false);
 
-    http.expectOne((r) => r.url.includes('dueFrom=2026-11-01')).flush(paginated([]));
+    http.expectOne((r) => r.urlWithParams.includes('dueFrom=2026-11-01')).flush(paginated([]));
     tick();
     expect(service.calendarRangeReady()).toBe(true);
   }));
@@ -1810,10 +1820,14 @@ describe('TaskService', () => {
     tick();
 
     const gridReq = http.expectOne(
-      (r) => r.url.includes('dueFrom=2026-10-01') && r.url.includes('dueTo=2026-11-11'),
+      (r) =>
+        r.urlWithParams.includes('dueFrom=2026-10-01') &&
+        r.urlWithParams.includes('dueTo=2026-11-11'),
     );
     const focusReq = http.expectOne(
-      (r) => r.url.includes('dueFrom=2026-01-04') && r.url.includes('dueTo=2026-01-10'),
+      (r) =>
+        r.urlWithParams.includes('dueFrom=2026-01-04') &&
+        r.urlWithParams.includes('dueTo=2026-01-10'),
     );
 
     gridReq.flush(paginated([calendarTask('grid-1', '2026-10-02')]));
@@ -1842,12 +1856,12 @@ describe('TaskService', () => {
     tick();
 
     http
-      .expectOne((r) => r.url.includes('dueFrom=2026-10-01'))
+      .expectOne((r) => r.urlWithParams.includes('dueFrom=2026-10-01'))
       .flush(paginated([calendarTask('grid-1', '2026-10-02')]));
     tick();
 
     expect(service.calendarRangeTasks().map((task) => task.id)).toEqual(['grid-1']);
-    http.expectNone((r) => r.url.includes('dueFrom=2026-10-04'));
+    http.expectNone((r) => r.urlWithParams.includes('dueFrom=2026-10-04'));
 
     // Moving the open day inside the grid changes its week, but the grid data
     // already covers it, so no request goes out.
@@ -1857,7 +1871,7 @@ describe('TaskService', () => {
     });
     tick();
 
-    http.expectNone((r) => r.url.includes('dueFrom=2026-10-01'));
+    http.expectNone((r) => r.urlWithParams.includes('dueFrom=2026-10-01'));
   }));
 
   it('flags the calendar range as truncated when a window exceeds the page cap', fakeAsync(() => {
@@ -1876,10 +1890,10 @@ describe('TaskService', () => {
     tick();
 
     http
-      .expectOne((r) => r.url.includes('dueFrom=2026-10-01'))
+      .expectOne((r) => r.urlWithParams.includes('dueFrom=2026-10-01'))
       .flush(paginated([calendarTask('grid-1', '2026-10-02')], { total: 4000 }));
     http
-      .expectOne((r) => r.url.includes('dueFrom=2026-01-04'))
+      .expectOne((r) => r.urlWithParams.includes('dueFrom=2026-01-04'))
       .flush(paginated([calendarTask('focus-1', '2026-01-05')]));
     tick();
 
@@ -1890,10 +1904,10 @@ describe('TaskService', () => {
     service.refresh();
     tick();
     http
-      .expectOne((r) => r.url.includes('dueFrom=2026-10-01'))
+      .expectOne((r) => r.urlWithParams.includes('dueFrom=2026-10-01'))
       .flush(paginated([calendarTask('grid-1', '2026-10-02')]));
     http
-      .expectOne((r) => r.url.includes('dueFrom=2026-01-04'))
+      .expectOne((r) => r.urlWithParams.includes('dueFrom=2026-01-04'))
       .flush(paginated([calendarTask('focus-1', '2026-01-05')]));
     tick();
 
@@ -1913,7 +1927,7 @@ describe('TaskService', () => {
     tick();
 
     http
-      .expectOne((r) => r.url.includes('hasDueDate=false'))
+      .expectOne((r) => r.urlWithParams.includes('hasDueDate=false'))
       .flush(paginated([calendarTask('undated-1', '')], { total: 5000 }));
     tick();
 
@@ -1988,7 +2002,7 @@ describe('TaskService', () => {
       order: 0,
     };
     http
-      .expectOne((request) => request.url.includes('labelIds=label-1'))
+      .expectOne((request) => request.urlWithParams.includes('labelIds=label-1'))
       .flush(paginated([labeledTask], { total: 5000 }));
     tick();
 
@@ -2016,10 +2030,12 @@ describe('TaskService', () => {
     });
     tick();
 
-    const request = http.expectOne((candidate) => candidate.url.includes('projectId=project-1'));
-    expect(request.request.url).toContain('labelIds=label-1');
-    expect(request.request.url).toContain('labelMode=all');
-    expect(request.request.url).toContain('priority=high');
+    const request = http.expectOne((candidate) =>
+      candidate.urlWithParams.includes('projectId=project-1'),
+    );
+    expect(request.request.urlWithParams).toContain('labelIds=label-1');
+    expect(request.request.urlWithParams).toContain('labelMode=all');
+    expect(request.request.urlWithParams).toContain('priority=high');
     request.flush(paginated([], { total: 0 }));
     tick();
 

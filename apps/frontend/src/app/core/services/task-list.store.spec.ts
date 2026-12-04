@@ -47,11 +47,11 @@ describe('TaskListStore', () => {
   function flushDefaultViews(http: HttpTestingController) {
     const viewMatch = http.match(
       (req) =>
-        req.url.includes('/tasks') &&
-        (req.url.includes('view=') ||
-          req.url.includes('overdue=') ||
-          req.url.includes('completedSince=') ||
-          req.url.includes('labelIds=')),
+        req.urlWithParams.includes('/tasks') &&
+        (req.urlWithParams.includes('view=') ||
+          req.urlWithParams.includes('overdue=') ||
+          req.urlWithParams.includes('completedSince=') ||
+          req.urlWithParams.includes('labelIds=')),
     );
     viewMatch.forEach((req) => {
       if (!req.cancelled) {
@@ -59,14 +59,14 @@ describe('TaskListStore', () => {
       }
     });
 
-    const activeMatch = http.match((req) => req.url.includes(ACTIVE_URL));
+    const activeMatch = http.match((req) => req.urlWithParams.includes(ACTIVE_URL));
     activeMatch.forEach((req) => {
       if (!req.cancelled) {
         req.flush(paginated([]));
       }
     });
 
-    const completedMatch = http.match((req) => req.url.includes(COMPLETED_URL));
+    const completedMatch = http.match((req) => req.urlWithParams.includes(COMPLETED_URL));
     completedMatch.forEach((req) => {
       if (!req.cancelled) {
         req.flush(paginated([]));
@@ -75,7 +75,7 @@ describe('TaskListStore', () => {
   }
 
   function flushView(http: HttpTestingController, query: string, tasks: Task[] = []) {
-    const match = http.match((req) => req.url.includes(query));
+    const match = http.match((req) => req.urlWithParams.includes(query));
     match.forEach((req) => {
       if (!req.cancelled) {
         req.flush(paginated(tasks));
@@ -234,6 +234,22 @@ describe('TaskListStore', () => {
       store.setError('Custom error');
       expect(store.error()).toBe('Custom error');
       store.setError(null);
+      expect(store.error()).toBeNull();
+    });
+
+    it('scopes errors to their stream so one view cannot clear another view’s error', () => {
+      const store = TestBed.inject(TaskListStore);
+      store.setError('Today failed', 'today');
+      expect(store.todayError()).toBe('Today failed');
+      expect(store.inboxError()).toBeNull();
+      expect(store.error()).toBe('Today failed');
+
+      store.setError(null, 'today');
+      store.setError('Inbox failed', 'inbox');
+      expect(store.inboxError()).toBe('Inbox failed');
+      expect(store.todayError()).toBeNull();
+
+      store.setError(null, 'inbox');
       expect(store.error()).toBeNull();
     });
   });

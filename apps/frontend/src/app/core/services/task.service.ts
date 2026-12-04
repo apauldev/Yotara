@@ -51,6 +51,13 @@ export class TaskService {
   readonly labelPaneTruncated = this.taskListStore.labelPaneTruncated;
   readonly loading = this.taskListStore.loading;
   readonly error = this.taskListStore.error;
+  readonly todayError = this.taskListStore.todayError;
+  readonly overdueError = this.taskListStore.overdueError;
+  readonly inboxError = this.taskListStore.inboxError;
+  readonly upcomingError = this.taskListStore.upcomingError;
+  readonly filteredError = this.taskListStore.filteredError;
+  readonly completedError = this.taskListStore.completedError;
+  readonly calendarError = this.taskListStore.calendarError;
   readonly version = this.refreshState.version;
   readonly creating = this.creatingState.asReadonly();
 

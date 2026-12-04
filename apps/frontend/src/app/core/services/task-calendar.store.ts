@@ -88,7 +88,7 @@ export class TaskCalendarStore {
       }
 
       this.logService.error(`Failed to load ${context}`, error, 'TaskService');
-      this.taskListStore.setError(`Could not load ${context} right now.`);
+      this.taskListStore.setError(`Could not load ${context} right now.`, 'calendar');
       return of([] as Task[]);
     };
   }
@@ -123,7 +123,7 @@ export class TaskCalendarStore {
         }
 
         this.undatedLoadingState.set(true);
-        this.taskListStore.setError(null);
+        this.taskListStore.setError(null, 'calendar');
         return this.fetchUndatedTasks$().pipe(
           map((response) => {
             this.undatedLoadedState.set(true);
@@ -216,7 +216,7 @@ export class TaskCalendarStore {
         }
         const requestedRangeKey = calendarRangeStateKey(range);
         this.calendarRangeLoadingState.set(true);
-        this.taskListStore.setError(null);
+        this.taskListStore.setError(null, 'calendar');
 
         const focusResponse$ = range.focus
           ? this.fetchTasksDueBetween$(range.focus.from, range.focus.to)

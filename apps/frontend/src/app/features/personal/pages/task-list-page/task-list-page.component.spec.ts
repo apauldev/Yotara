@@ -36,6 +36,13 @@ describe('TaskListPageComponent', () => {
       loading: signal(false),
       creating: signal(false),
       error: signal<string | null>(null),
+      todayError: signal<string | null>(null),
+      overdueError: signal<string | null>(null),
+      inboxError: signal<string | null>(null),
+      upcomingError: signal<string | null>(null),
+      filteredError: signal<string | null>(null),
+      completedError: signal<string | null>(null),
+      calendarError: signal<string | null>(null),
       allActiveTasks: signal([]),
       inboxTasks: signal([]),
       todayTasks: signal([]),
@@ -1053,7 +1060,7 @@ describe('TaskListPageComponent', () => {
 
     it('displays error state in today', () => {
       mockActivatedRoute.queryParamMap = of(new Map([['view', 'today']]));
-      mockTaskService.error = signal('Failed to load tasks');
+      mockTaskService.todayError = signal('Failed to load tasks');
       const fixture = TestBed.createComponent(TaskListPageComponent);
       fixture.detectChanges();
 
