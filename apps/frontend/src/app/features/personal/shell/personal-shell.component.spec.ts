@@ -376,6 +376,31 @@ describe('PersonalShellComponent', () => {
     expect(list.nativeElement.parentElement).toBe(dropdown.nativeElement);
   });
 
+  it('labels timed reminders correctly and shows the notification title', () => {
+    const notifService = TestBed.inject(NotificationService) as any;
+    notifService.notifications.set([
+      {
+        id: 'n-time',
+        type: 'due_time',
+        title: 'Pay the invoice',
+        body: 'Task due now',
+        read: false,
+        readAt: null,
+        createdAt: '2026-07-17T10:00:00.000Z',
+      },
+    ]);
+
+    const fixture = TestBed.createComponent(PersonalShellComponent);
+    fixture.detectChanges();
+    const bellButton = fixture.debugElement.queryAll(By.css('.icon-button'))[0];
+    bellButton.nativeElement.click();
+    fixture.detectChanges();
+
+    const item = fixture.debugElement.query(By.css('.notification-dropdown-item'));
+    expect(item.nativeElement.textContent).toContain('Due now');
+    expect(item.nativeElement.textContent).toContain('Pay the invoice');
+  });
+
   it('calls markAsRead when clicking an unread notification in the dropdown', async () => {
     const notifService = TestBed.inject(NotificationService) as any;
     notifService.notifications.set([
@@ -543,18 +568,6 @@ describe('PersonalShellComponent', () => {
     const authState = TestBed.inject(AuthStateService) as any;
     expect(authState.signOut).not.toHaveBeenCalled();
   });
-
-  it('openCreateTaskModal navigates to tasks when not on tasks page', fakeAsync(() => {
-    const fixture = TestBed.createComponent(PersonalShellComponent);
-    const router = TestBed.inject(Router);
-    fixture.detectChanges();
-
-    void fixture.componentInstance['openCreateTaskModal']();
-    tick();
-    fixture.detectChanges();
-
-    expect(router.url).toContain('/tasks');
-  }));
 
   it('toggleProfileMenu closes preferences menu', () => {
     const fixture = TestBed.createComponent(PersonalShellComponent);

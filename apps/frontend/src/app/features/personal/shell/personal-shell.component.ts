@@ -54,7 +54,7 @@ import { projectPaletteFor } from '../project-presentation';
 import { TIMED_REMINDERS_UNAVAILABLE } from '../utils/timezone-notices';
 import { LogoutConfirmModalComponent } from '../../../shared/ui/logout-confirm-modal/logout-confirm-modal.component';
 import { AvatarComponent } from '../../../shared/components/avatar/avatar.component';
-import type { Notification, Project } from '@yotara/shared';
+import type { Notification, NotificationType, Project } from '@yotara/shared';
 import { AppStatusComponent } from '../../../shared/ui/app-status/app-status.component';
 
 type PersonalIcon = 'inbox' | 'today' | 'upcoming' | 'calendar' | 'projects' | 'labels' | 'archive';
@@ -263,6 +263,18 @@ export class PersonalShellComponent implements OnDestroy {
     this.notificationsOpen.set(false);
   }
 
+  /** Timed reminders are neither "today" nor "overdue" — label them as due now. */
+  protected notificationTypeLabel(type: NotificationType): string {
+    switch (type) {
+      case 'due_today':
+        return 'Today';
+      case 'due_time':
+        return 'Due now';
+      case 'overdue':
+        return 'Overdue';
+    }
+  }
+
   protected async onNotificationClick(notif: Notification) {
     if (!notif.read) {
       await this.notificationService.markAsRead(notif.id);
@@ -296,22 +308,6 @@ export class PersonalShellComponent implements OnDestroy {
       await this.router.navigateByUrl('/login');
     } finally {
       this.signingOut.set(false);
-    }
-  }
-
-  protected async openCreateTaskModal() {
-    const currentUrl = this.router.url;
-    if (!currentUrl.includes('/tasks')) {
-      await this.router.navigate(['/tasks'], {
-        queryParams: { view: 'inbox', fragment: 'capture' },
-      });
-      return;
-    }
-
-    const captureEl = document.getElementById('capture');
-    if (captureEl) {
-      captureEl.scrollIntoView({ behavior: 'smooth' });
-      captureEl.querySelector('input')?.focus();
     }
   }
 }

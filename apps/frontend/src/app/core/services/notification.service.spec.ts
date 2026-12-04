@@ -70,6 +70,36 @@ describe('NotificationService', () => {
     expect(service.unreadCount()).toBe(3);
   });
 
+  it('foreground notification reads still surface errors through the toast', async () => {
+    const promise = service.fetchUnreadCount();
+    const req = httpMock.expectOne(`${baseUrl}/notifications/unread-count?tz=${getUserTimezone()}`);
+    expect(req.request.headers.has('X-Skip-Error')).toBeFalse();
+    req.flush({ count: 3 });
+    await promise;
+  });
+
+  it('background notification reads opt out of the global toast', async () => {
+    const listPromise = service.fetchNotifications(10, true);
+    const listReq = httpMock.expectOne(`${baseUrl}/notifications?limit=10&tz=${getUserTimezone()}`);
+    expect(listReq.request.headers.get('X-Skip-Error')).toBe('true');
+    listReq.flush(mockNotifications);
+    await listPromise;
+
+    const countPromise = service.fetchUnreadCount(true);
+    const countReq = httpMock.expectOne(
+      `${baseUrl}/notifications/unread-count?tz=${getUserTimezone()}`,
+    );
+    expect(countReq.request.headers.get('X-Skip-Error')).toBe('true');
+    countReq.flush({ count: 3 });
+    await countPromise;
+
+    const duePromise = service.fetchNextDueAt(true);
+    const dueReq = httpMock.expectOne(`${baseUrl}/notifications/next-due?tz=${getUserTimezone()}`);
+    expect(dueReq.request.headers.get('X-Skip-Error')).toBe('true');
+    dueReq.flush({ at: null });
+    await duePromise;
+  });
+
   it('scanDue posts the timezone and opts out of the global toast', async () => {
     const promise = service.scanDue();
     const req = httpMock.expectOne(`${baseUrl}/notifications/scan?tz=${getUserTimezone()}`);

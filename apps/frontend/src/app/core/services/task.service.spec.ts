@@ -949,6 +949,8 @@ describe('TaskService', () => {
 
     expect(result).toEqual({ ok: true, removed: 3 });
     expect(service.version()).toBeGreaterThan(versionBefore);
+    expect(labelServiceStub.refresh).toHaveBeenCalled();
+    expect(projectServiceStub.refresh).toHaveBeenCalled();
   }));
 
   it('fetches soft-deleted tasks from Trash', fakeAsync(() => {

@@ -44,6 +44,18 @@ export class NotificationService {
   }
 
   /**
+   * Background polls run every few minutes, including while offline or just
+   * after waking from sleep. Their failures are already swallowed by the
+   * scheduler, so they must not also raise a global toast on every tick.
+   * Foreground reads keep the toast because nothing else reports those errors.
+   */
+  private readHeaders(background: boolean): Record<string, string> {
+    return background
+      ? { 'X-Skip-Loading': 'true', 'X-Skip-Error': 'true' }
+      : { 'X-Skip-Loading': 'true' };
+  }
+
+  /**
    * Materialize due/overdue reminders. This is the only path that writes; the
    * list and unread-count GETs are pure reads. The zone is required by name
    * for timed tasks, and a failed background scan must not raise a toast.
@@ -59,26 +71,26 @@ export class NotificationService {
     );
   }
 
-  async fetchNotifications(limit = 50): Promise<void> {
+  async fetchNotifications(limit = 50, background = false): Promise<void> {
     // The server evaluates due-state in the user's timezone, so every
     // notification call must carry it when the browser knows one.
     const zone = this.dueZone();
     const result = await firstValueFrom(
       this.http.get<AppNotification[]>(`${this.baseUrl}/notifications`, {
         params: zone ? { limit: String(limit), tz: zone } : { limit: String(limit) },
-        headers: { 'X-Skip-Loading': 'true' },
+        headers: this.readHeaders(background),
         withCredentials: true,
       }),
     );
     this._notifications.set(result);
   }
 
-  async fetchUnreadCount(): Promise<void> {
+  async fetchUnreadCount(background = false): Promise<void> {
     const zone = this.dueZone();
     const result = await firstValueFrom(
       this.http.get<{ count: number }>(`${this.baseUrl}/notifications/unread-count`, {
         params: zone ? { tz: zone } : {},
-        headers: { 'X-Skip-Loading': 'true' },
+        headers: this.readHeaders(background),
         withCredentials: true,
       }),
     );
@@ -90,12 +102,12 @@ export class NotificationService {
    * moment instead of waiting for its next tick. Read-only: this endpoint does
    * not materialize notifications.
    */
-  async fetchNextDueAt(): Promise<string | null> {
+  async fetchNextDueAt(background = false): Promise<string | null> {
     const zone = this.dueZone();
     const result = await firstValueFrom(
       this.http.get<{ at: string | null }>(`${this.baseUrl}/notifications/next-due`, {
         params: zone ? { tz: zone } : {},
-        headers: { 'X-Skip-Loading': 'true' },
+        headers: this.readHeaders(background),
         withCredentials: true,
       }),
     );

@@ -15,6 +15,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { Project, ProjectFormPayload } from '@yotara/shared';
 import { ProjectService } from '../../../core/services/project.service';
 import { StatusService } from '../../../core/services/status.service';
+import { LogService } from '../../../core/services/log.service';
 import { PersonalProjectModalComponent } from '../components/personal-project-modal.component';
 import { TrashListComponent } from './trash-list.component';
 import { ProjectDeleteDialogComponent } from '../components/project-delete-dialog.component';
@@ -70,6 +71,7 @@ export class ProjectsPageComponent {
 
   protected readonly projectService = inject(ProjectService);
   private readonly statusService = inject(StatusService);
+  private readonly logService = inject(LogService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -292,20 +294,28 @@ export class ProjectsPageComponent {
 
   protected async createProject(payload: ProjectFormPayload) {
     const selectedProject = this.selectedProject();
+    const isEdit = this.modalMode() === 'edit' && selectedProject;
 
-    if (this.modalMode() === 'edit' && selectedProject) {
-      await this.projectService.updateProject(selectedProject.id, payload);
-      this.closeProjectModal();
+    try {
+      if (isEdit && selectedProject) {
+        await this.projectService.updateProject(selectedProject.id, payload);
+      } else {
+        // The create DTO omits `description` for empty; the form emits `null`.
+        const created = await this.projectService.createProject({
+          ...payload,
+          description: payload.description ?? undefined,
+        });
+        this.closeProjectModal();
+        await this.router.navigate(['/projects', created.id]);
+        return;
+      }
+    } catch (error) {
+      this.logService.error('Failed to save project', error, 'ProjectsPage');
+      this.statusService.show('Could not save that project right now.', 'error', 5000);
       return;
     }
 
-    // The create DTO omits `description` for empty; the form emits `null`.
-    const created = await this.projectService.createProject({
-      ...payload,
-      description: payload.description ?? undefined,
-    });
     this.closeProjectModal();
-    await this.router.navigate(['/projects', created.id]);
   }
 
   protected openProject(projectId: string) {

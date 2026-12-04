@@ -443,13 +443,23 @@ export class ProjectDetailPageComponent {
     }
   }
 
+  private async runProjectAction(action: () => Promise<void>, errorMessage: string) {
+    try {
+      await action();
+    } catch {
+      this.statusService.show(errorMessage, 'error', 5000);
+    }
+  }
+
   protected async togglePinned(event?: MouseEvent) {
     event?.stopPropagation();
     this.menuOpen.set(false);
     const current = this.project();
     if (!current) return;
-    await this.projectService.updateProject(current.id, { pinned: !current.pinned });
-    this.reloadProjectDetails();
+    await this.runProjectAction(async () => {
+      await this.projectService.updateProject(current.id, { pinned: !current.pinned });
+      this.reloadProjectDetails();
+    }, 'Could not update that project right now.');
   }
 
   protected async completeProject(event?: MouseEvent) {
@@ -458,16 +468,18 @@ export class ProjectDetailPageComponent {
     const current = this.project();
     if (!current || current.openTaskCount > 0) return;
 
-    await this.projectService.completeProject(current.id);
-    this.statusService.show('Project completed', 'success', 6000, {
-      action: {
-        label: 'Undo',
-        callback: () => {
-          void this.reopenProject();
+    await this.runProjectAction(async () => {
+      await this.projectService.completeProject(current.id);
+      this.statusService.show('Project completed', 'success', 6000, {
+        action: {
+          label: 'Undo',
+          callback: () => {
+            void this.reopenProject();
+          },
         },
-      },
-    });
-    this.reloadProjectDetails();
+      });
+      this.reloadProjectDetails();
+    }, 'Could not complete that project right now.');
   }
 
   protected async reopenProject(event?: MouseEvent) {
@@ -476,8 +488,10 @@ export class ProjectDetailPageComponent {
     const current = this.project();
     if (!current) return;
 
-    await this.projectService.reopenProject(current.id);
-    this.reloadProjectDetails();
+    await this.runProjectAction(async () => {
+      await this.projectService.reopenProject(current.id);
+      this.reloadProjectDetails();
+    }, 'Could not reopen that project right now.');
   }
 
   protected async archiveProject(event?: MouseEvent) {
@@ -486,8 +500,10 @@ export class ProjectDetailPageComponent {
     const current = this.project();
     if (!current) return;
 
-    await this.projectService.archiveProject(current.id);
-    this.reloadProjectDetails();
+    await this.runProjectAction(async () => {
+      await this.projectService.archiveProject(current.id);
+      this.reloadProjectDetails();
+    }, 'Could not archive that project right now.');
   }
 
   protected async unarchiveProject(event?: MouseEvent) {
@@ -496,8 +512,10 @@ export class ProjectDetailPageComponent {
     const current = this.project();
     if (!current) return;
 
-    await this.projectService.unarchiveProject(current.id);
-    this.reloadProjectDetails();
+    await this.runProjectAction(async () => {
+      await this.projectService.unarchiveProject(current.id);
+      this.reloadProjectDetails();
+    }, 'Could not unarchive that project right now.');
   }
 
   protected viewOpenTasks(event?: MouseEvent) {
@@ -520,10 +538,12 @@ export class ProjectDetailPageComponent {
     const current = this.project();
     if (!current) return;
 
-    await this.projectService.deleteProject(current.id, event.keepTasks);
-    this.closeDeleteModal();
-    this.statusService.show('Project deleted', 'info', 4000);
-    await this.router.navigate(['/projects']);
+    await this.runProjectAction(async () => {
+      await this.projectService.deleteProject(current.id, event.keepTasks);
+      this.closeDeleteModal();
+      this.statusService.show('Project deleted', 'info', 4000);
+      await this.router.navigate(['/projects']);
+    }, 'Could not delete that project right now.');
   }
 
   protected async saveProject(payload: ProjectFormPayload) {
@@ -532,15 +552,17 @@ export class ProjectDetailPageComponent {
       return;
     }
 
-    const updated = await this.projectService.updateProject(currentProject.id, payload);
-    this.closeProjectModal();
-    if (updated) {
-      this.project.set(updated);
-      this.projectState.set('ready');
-    }
+    await this.runProjectAction(async () => {
+      const updated = await this.projectService.updateProject(currentProject.id, payload);
+      this.closeProjectModal();
+      if (updated) {
+        this.project.set(updated);
+        this.projectState.set('ready');
+      }
 
-    this.lastSeenTaskVersion.set(this.taskService.version());
-    this.reloadProjectDetails();
+      this.lastSeenTaskVersion.set(this.taskService.version());
+      this.reloadProjectDetails();
+    }, 'Could not save that project right now.');
   }
 
   /** Single source of truth: accent hexes come from PROJECT_PALETTE, not duplicated CSS. */

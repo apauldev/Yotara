@@ -185,6 +185,10 @@ export class TaskService {
   async clearCompletedTasks() {
     const result = await firstValueFrom(this.taskApiService.clearCompletedTasks$());
     this.refreshState.refresh();
+    // Counts on the labels/projects pages include completed tasks, so they
+    // must be refreshed along with the task lists.
+    this.labelService.refresh();
+    this.projectService.refresh();
     return result;
   }
 

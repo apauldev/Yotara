@@ -308,5 +308,23 @@ describe('ArchivePageComponent', () => {
       expect(mockTaskService.clearCompletedTasks).toHaveBeenCalled();
       expect((fixture.componentInstance as any).clearConfirmOpen()).toBeFalse();
     });
+
+    it('closes the confirm dialog and reports a failed clear inline', async () => {
+      mockTaskService.getArchivedTasks.and.returnValue(of(paginatedResponse([archivedTask()])));
+      mockTaskService.clearCompletedTasks.and.rejectWith(new Error('offline'));
+      const fixture = TestBed.createComponent(ArchivePageComponent);
+      const component = fixture.componentInstance;
+      fixture.detectChanges();
+
+      component['requestClearCompleted']();
+      fixture.detectChanges();
+      await component['clearCompletedNow']();
+      fixture.detectChanges();
+
+      expect(component['clearConfirmOpen']()).toBeFalse();
+      expect(fixture.nativeElement.textContent).toContain(
+        'Could not clear completed tasks right now.',
+      );
+    });
   });
 });
