@@ -54,6 +54,15 @@ async function loadProjectById(projectId: string, ownerId: string) {
   return loadProjectByIdSync(projectId, ownerId);
 }
 
+function countOwnedProjects(ownerId: string, client: Database = db): number {
+  const [{ count }] = client
+    .select({ count: sql<number>`count(*)` })
+    .from(projects)
+    .where(and(eq(projects.ownerId, ownerId), isNull(projects.retiredAt)))
+    .all();
+  return count;
+}
+
 /** A project the onboarding seeder may insert. */
 export interface ProjectSeed {
   name: string;
@@ -173,25 +182,35 @@ export async function createProjectForOwner(ownerId: string, body: CreateProject
   const now = nowIsoTimestamp();
   const id = randomUUID();
 
-  const [maxOrderRow] = await db
-    .select({ maxOrder: sql<number>`coalesce(max(${projects.sortOrder}), -1)` })
-    .from(projects)
-    .where(and(eq(projects.ownerId, ownerId), isNull(projects.retiredAt)));
-  const nextSortOrder = (maxOrderRow?.maxOrder ?? -1) + 1;
+  // The next sort order is a read-then-write: compute and insert under one
+  // immediate transaction so concurrent creates cannot hand out the same slot.
+  db.transaction(
+    (tx) => {
+      const [maxOrderRow] = tx
+        .select({ maxOrder: sql<number>`coalesce(max(${projects.sortOrder}), -1)` })
+        .from(projects)
+        .where(and(eq(projects.ownerId, ownerId), isNull(projects.retiredAt)))
+        .all();
+      const nextSortOrder = (maxOrderRow?.maxOrder ?? -1) + 1;
 
-  await db.insert(projects).values({
-    id,
-    ownerId,
-    name: payload.name,
-    description: payload.description ?? null,
-    color: payload.color ?? null,
-    kind: payload.kind ?? 'project',
-    targetDate: payload.targetDate ?? null,
-    pinned: payload.pinned ?? false,
-    sortOrder: nextSortOrder,
-    createdAt: now,
-    updatedAt: now,
-  });
+      tx.insert(projects)
+        .values({
+          id,
+          ownerId,
+          name: payload.name,
+          description: payload.description ?? null,
+          color: payload.color ?? null,
+          kind: payload.kind ?? 'project',
+          targetDate: payload.targetDate ?? null,
+          pinned: payload.pinned ?? false,
+          sortOrder: nextSortOrder,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .run();
+    },
+    { behavior: 'immediate' },
+  );
 
   return loadProjectById(id, ownerId);
 }
@@ -256,41 +275,47 @@ export async function reorderProjectsForOwner(
     return { ok: false };
   }
 
-  const owned = await db
-    .select({ id: projects.id })
-    .from(projects)
-    .where(
-      and(
-        eq(projects.ownerId, ownerId),
-        isNull(projects.retiredAt),
-        inArray(projects.id, orderedIds),
-      ),
-    );
+  const result = db.transaction(
+    (tx) => {
+      const owned = tx
+        .select({ id: projects.id })
+        .from(projects)
+        .where(
+          and(
+            eq(projects.ownerId, ownerId),
+            isNull(projects.retiredAt),
+            inArray(projects.id, orderedIds),
+          ),
+        )
+        .all();
 
-  if (owned.length !== orderedIds.length) {
+      if (owned.length !== orderedIds.length) {
+        return { ok: false as const };
+      }
+
+      // The list must cover every non-retired project for this owner. A partial
+      // list would assign duplicate sortOrder values that collide with omitted
+      // projects, silently corrupting the directory order.
+      if (countOwnedProjects(ownerId, tx) !== orderedIds.length) {
+        return { ok: false as const };
+      }
+
+      const now = nowIsoTimestamp();
+      orderedIds.forEach((id, index) => {
+        tx.update(projects)
+          .set({ sortOrder: index, updatedAt: now })
+          .where(and(eq(projects.id, id), eq(projects.ownerId, ownerId)))
+          .run();
+      });
+
+      return { ok: true as const };
+    },
+    { behavior: 'immediate' },
+  );
+
+  if (!result.ok) {
     return { ok: false };
   }
-
-  // The list must cover every non-retired project for this owner. A partial
-  // list would assign duplicate sortOrder values that collide with omitted
-  // projects, silently corrupting the directory order.
-  const [{ count: total }] = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(projects)
-    .where(and(eq(projects.ownerId, ownerId), isNull(projects.retiredAt)));
-  if (total !== orderedIds.length) {
-    return { ok: false };
-  }
-
-  const now = nowIsoTimestamp();
-  db.transaction((tx) => {
-    orderedIds.forEach((id, index) => {
-      tx.update(projects)
-        .set({ sortOrder: index, updatedAt: now })
-        .where(and(eq(projects.id, id), eq(projects.ownerId, ownerId)))
-        .run();
-    });
-  });
 
   return { ok: true, projects: await listProjectsForOwner(ownerId, { status: 'all' }) };
 }
@@ -307,93 +332,98 @@ export async function completeProjectForOwner(
   projectId: string,
   ownerId: string,
 ): Promise<CompleteProjectResult> {
-  const current = await loadProjectById(projectId, ownerId);
-  if (!current) {
-    return { ok: false, error: 'not_found' };
-  }
+  // Count and completion must be decided under the same lock: otherwise a
+  // task created after the count but before the update can be stranded in a
+  // completed project.
+  return db.transaction(
+    (tx): CompleteProjectResult => {
+      const current = loadProjectByIdSync(projectId, ownerId, tx);
+      if (!current) {
+        return { ok: false, error: 'not_found' };
+      }
 
-  if (current.kind === 'ongoing') {
-    return { ok: false, error: 'ongoing_area' };
-  }
+      if (current.kind === 'ongoing') {
+        return { ok: false, error: 'ongoing_area' };
+      }
 
-  if (current.openTaskCount > 0) {
-    return { ok: false, error: 'open_tasks_remain', openTaskCount: current.openTaskCount };
-  }
+      if (current.openTaskCount > 0) {
+        return { ok: false, error: 'open_tasks_remain', openTaskCount: current.openTaskCount };
+      }
 
-  const now = nowIsoTimestamp();
-  await db
-    .update(projects)
-    .set({
-      completedAt: now,
-      updatedAt: now,
-    })
-    .where(and(eq(projects.id, projectId), eq(projects.ownerId, ownerId)));
+      const now = nowIsoTimestamp();
+      tx.update(projects)
+        .set({ completedAt: now, updatedAt: now })
+        .where(and(eq(projects.id, projectId), eq(projects.ownerId, ownerId)))
+        .run();
 
-  const updated = await loadProjectById(projectId, ownerId);
-  return { ok: true, project: updated! };
+      return { ok: true, project: loadProjectByIdSync(projectId, ownerId, tx)! };
+    },
+    { behavior: 'immediate' },
+  );
 }
 
 export async function reopenProjectForOwner(
   projectId: string,
   ownerId: string,
 ): Promise<ProjectWithCountsRow | null> {
-  const current = await loadProjectById(projectId, ownerId);
-  if (!current) {
-    return null;
-  }
+  return db.transaction(
+    (tx) => {
+      if (!loadProjectByIdSync(projectId, ownerId, tx)) {
+        return null;
+      }
 
-  const now = nowIsoTimestamp();
-  await db
-    .update(projects)
-    .set({
-      completedAt: null,
-      updatedAt: now,
-    })
-    .where(and(eq(projects.id, projectId), eq(projects.ownerId, ownerId)));
+      tx.update(projects)
+        .set({ completedAt: null, updatedAt: nowIsoTimestamp() })
+        .where(and(eq(projects.id, projectId), eq(projects.ownerId, ownerId)))
+        .run();
 
-  return (await loadProjectById(projectId, ownerId)) ?? null;
+      return loadProjectByIdSync(projectId, ownerId, tx) ?? null;
+    },
+    { behavior: 'immediate' },
+  );
 }
 
 export async function archiveProjectForOwner(
   projectId: string,
   ownerId: string,
 ): Promise<ProjectWithCountsRow | null> {
-  const current = await loadProjectById(projectId, ownerId);
-  if (!current) {
-    return null;
-  }
+  return db.transaction(
+    (tx) => {
+      if (!loadProjectByIdSync(projectId, ownerId, tx)) {
+        return null;
+      }
 
-  const now = nowIsoTimestamp();
-  await db
-    .update(projects)
-    .set({
-      archivedAt: now,
-      updatedAt: now,
-    })
-    .where(and(eq(projects.id, projectId), eq(projects.ownerId, ownerId)));
+      const now = nowIsoTimestamp();
+      tx.update(projects)
+        .set({ archivedAt: now, updatedAt: now })
+        .where(and(eq(projects.id, projectId), eq(projects.ownerId, ownerId)))
+        .run();
 
-  return (await loadProjectById(projectId, ownerId)) ?? null;
+      return loadProjectByIdSync(projectId, ownerId, tx) ?? null;
+    },
+    { behavior: 'immediate' },
+  );
 }
 
 export async function unarchiveProjectForOwner(
   projectId: string,
   ownerId: string,
 ): Promise<ProjectWithCountsRow | null> {
-  const current = await loadProjectById(projectId, ownerId);
-  if (!current) {
-    return null;
-  }
+  return db.transaction(
+    (tx) => {
+      if (!loadProjectByIdSync(projectId, ownerId, tx)) {
+        return null;
+      }
 
-  const now = nowIsoTimestamp();
-  await db
-    .update(projects)
-    .set({
-      archivedAt: null,
-      updatedAt: now,
-    })
-    .where(and(eq(projects.id, projectId), eq(projects.ownerId, ownerId)));
+      tx.update(projects)
+        .set({ archivedAt: null, updatedAt: nowIsoTimestamp() })
+        .where(and(eq(projects.id, projectId), eq(projects.ownerId, ownerId)))
+        .run();
 
-  return (await loadProjectById(projectId, ownerId)) ?? null;
+      return loadProjectByIdSync(projectId, ownerId, tx) ?? null;
+    },
+    { behavior: 'immediate' },
+  );
 }
 
 export interface DeleteProjectOptions {
