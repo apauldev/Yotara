@@ -2,6 +2,7 @@ import { HttpClientTestingModule, HttpTestingController } from '@angular/common/
 import { signal } from '@angular/core';
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { TaskService } from './task.service';
+import { TaskListStore } from './task-list.store';
 import { AuthStateService } from './auth-state.service';
 import { LabelService } from './label.service';
 import { ProjectService } from './project.service';
@@ -892,6 +893,19 @@ describe('TaskService', () => {
 
     expect(service.recentlyCompleted().map((t) => t.id)).toEqual(['completed-1', 'completed-2']);
   }));
+
+  it('surfaces any failed stream as the composite Today view error', () => {
+    const service = TestBed.inject(TaskService);
+    const store = TestBed.inject(TaskListStore);
+
+    expect(service.todayViewError()).toBeNull();
+    store.setError('Overdue failed', 'overdue');
+    expect(service.todayViewError()).toBe('Overdue failed');
+
+    store.setError(null, 'overdue');
+    store.setError('Completed failed', 'completed');
+    expect(service.todayViewError()).toBe('Completed failed');
+  });
 
   it('deletes a task and refreshes the list', fakeAsync(() => {
     const service = TestBed.inject(TaskService);

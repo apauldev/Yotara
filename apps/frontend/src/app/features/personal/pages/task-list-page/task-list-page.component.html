@@ -208,8 +208,8 @@
                   taskService.todayCompletedTasks().length === 0 &&
                   taskService.overdueTasks().length === 0
                 ) {
-                  @if (taskService.todayError()) {
-                    <p class="status-copy">{{ taskService.todayError() }}</p>
+                  @if (taskService.todayViewError()) {
+                    <p class="status-copy">{{ taskService.todayViewError() }}</p>
                   } @else {
                     <app-empty-state
                       [title]="

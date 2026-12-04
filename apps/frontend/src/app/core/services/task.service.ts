@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { BatchTaskPatchDto, CreateTaskDto, Task, UpdateTaskDto } from '@yotara/shared';
 import { LogService } from './log.service';
 import { firstValueFrom, map, type Observable } from 'rxjs';
@@ -58,6 +58,10 @@ export class TaskService {
   readonly filteredError = this.taskListStore.filteredError;
   readonly completedError = this.taskListStore.completedError;
   readonly calendarError = this.taskListStore.calendarError;
+  /** Today is a composite view: any of its three streams failing must surface as an error. */
+  readonly todayViewError = computed(
+    () => this.todayError() ?? this.overdueError() ?? this.completedError(),
+  );
   readonly version = this.refreshState.version;
   readonly creating = this.creatingState.asReadonly();
 
