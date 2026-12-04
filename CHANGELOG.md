@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.94.23](https://github.com/apauldev/Yotara/compare/v0.94.22...v0.94.23) (2026-12-04)
+
+
+### Bug Fixes
+
+* **frontend:** quiet background polls and harden async handlers (FE-BUG-6) ([af0c453](https://github.com/apauldev/Yotara/commit/af0c453b1a0f020e8b501d418faea555c05cc64f))
+* **frontend:** scope list errors per stream and encode tz params (FE-BUG-5) ([43275ce](https://github.com/apauldev/Yotara/commit/43275cec3484f20ddd658352904b4a374282a683))
+* **frontend:** surface all Today streams in the composite error (review P2) ([cf3388d](https://github.com/apauldev/Yotara/commit/cf3388d7b67698a55b96aed02aa45592f262f80f))
+
 ## [0.94.22](https://github.com/apauldev/Yotara/compare/v0.94.21...v0.94.22) (2026-12-04)
 
 
