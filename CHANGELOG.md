@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.94.24](https://github.com/apauldev/Yotara/compare/v0.94.23...v0.94.24) (2026-12-04)
+
+
+### Bug Fixes
+
+* **api:** align foreign keys and clear sections in inbox migration (DATA-8) ([482dd7f](https://github.com/apauldev/Yotara/commit/482dd7f2832eb444a775c2ac4fe9a2088ab5e330))
+* **api:** keep project, section and calendar writes atomic (DATA-5) ([fd58485](https://github.com/apauldev/Yotara/commit/fd584855065acf4f9d37b022b1c8d2c62578732c))
+
 ## [0.94.23](https://github.com/apauldev/Yotara/compare/v0.94.22...v0.94.23) (2026-12-04)
 
 
