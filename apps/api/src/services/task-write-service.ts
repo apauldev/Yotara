@@ -15,8 +15,10 @@ import { getTaskLabels, syncTaskLabels } from './label-service.js';
 import { resolveSectionIdForTaskWrite } from './section-service.js';
 import {
   createDueNotificationIfNeeded,
+  resetTaskNotificationState,
   retireSupersededDueNotifications,
 } from './notification-service.js';
+import { todayInTimezone } from '../lib/timezone.js';
 import type { TaskRow } from './task-mapper.js';
 import { getTaskForOwnerSync } from './task-query-service.js';
 import {
@@ -389,7 +391,11 @@ export function updateTaskForOwnerSync(
     // for a schedule that no longer exists.
     const scheduleCleared = nextDueDate === null && (prevDueDate !== null || prevDueTime !== null);
     if ((dueTimeChanged && !dueDateChanged) || scheduleCleared) {
-      retireSupersededDueNotifications(client, ownerId, taskId, tz);
+      retireSupersededDueNotifications(client, ownerId, taskId, tz, undefined, {
+        includeOverdue: scheduleCleared,
+      });
+    } else if (dueDateChanged && nextDueDate && nextDueDate.slice(0, 10) > todayInTimezone(tz)) {
+      resetTaskNotificationState(client, ownerId, taskId);
     }
 
     if (dueDateChanged || dueTimeChanged || becameUndone) {

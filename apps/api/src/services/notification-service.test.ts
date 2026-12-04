@@ -1058,3 +1058,48 @@ test('a timed task is not announced early when the zone is unknown at login', ()
   assert.equal(rows.length, 1);
   assert.equal(rows[0].type, 'due_time');
 });
+
+test('cleared notifications are not recreated on subsequent scans', () => {
+  const { db, userId, sqlite } = createTestDb();
+  const now = DateTime.fromISO('2026-09-25T10:00:00', { zone: 'UTC' });
+  const dueTodayId = randomUUID();
+  const overdueId = randomUUID();
+  createTask(sqlite, dueTodayId, userId, 'Due today');
+  createTask(sqlite, overdueId, userId, 'Overdue task');
+  sqlite.prepare(`UPDATE tasks SET due_date = ? WHERE id = ?`).run('2026-09-25', dueTodayId);
+  sqlite.prepare(`UPDATE tasks SET due_date = ? WHERE id = ?`).run('2026-09-20', overdueId);
+
+  assert.equal(scanDueNotifications(userId, 'UTC', db, now), 2);
+  markAllReadForOwner(userId, db);
+  clearReadForOwner(userId, db);
+  assert.equal(getNotificationsForOwner(userId, 50, db).length, 0);
+
+  // Subsequent scan on the same day must not recreate cleared notifications.
+  assert.equal(scanDueNotifications(userId, 'UTC', db, now.plus({ minutes: 5 })), 0);
+  assert.equal(getNotificationsForOwner(userId, 50, db).length, 0);
+});
+
+test('overdue tasks notify once rather than repeating every day', () => {
+  const { db, userId, sqlite } = createTestDb();
+  const day1 = DateTime.fromISO('2026-09-25T10:00:00', { zone: 'UTC' });
+  const taskId = randomUUID();
+  createTask(sqlite, taskId, userId, 'Old task');
+  sqlite.prepare(`UPDATE tasks SET due_date = ? WHERE id = ?`).run('2026-09-20', taskId);
+
+  assert.equal(scanDueNotifications(userId, 'UTC', db, day1), 1);
+  assert.equal(scanDueNotifications(userId, 'UTC', db, day1.plus({ days: 1 })), 0);
+  assert.equal(scanDueNotifications(userId, 'UTC', db, day1.plus({ days: 2 })), 0);
+  assert.equal(getNotificationsForOwner(userId, 50, db).length, 1);
+});
+
+test('createNotification enforces FIFO cap of 200 rows per user', () => {
+  const { db, userId } = createTestDb();
+  for (let i = 1; i <= 205; i++) {
+    createNotification(userId, 'due_today', `Title ${i}`, `Body ${i}`, null, db);
+  }
+
+  const rows = getNotificationsForOwner(userId, 250, db);
+  assert.equal(rows.length, 200);
+  assert.equal(rows[0].title, 'Title 205');
+  assert.equal(rows[rows.length - 1].title, 'Title 6');
+});

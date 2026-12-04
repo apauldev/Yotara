@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { eq } from 'drizzle-orm';
 import { users } from '../db/schema.js';
 
 async function setupTestDb() {
@@ -215,6 +216,57 @@ test('Task Write Service Workflows', async (t) => {
           materialized,
           'Victim recurring task must still materialize despite 365 attacker rows',
         );
+      },
+    );
+
+    await t.test(
+      'rescheduling to a future date resets overdue notification state and deleting clears notifications',
+      async () => {
+        const { notifications } = await import('../db/schema.js');
+        const { deleteTaskForOwner } = await import('./task-retention-service.js');
+        const created = await ctx.taskWriteService.createTaskForOwner(
+          ownerId,
+          { title: 'Submit report', dueDate: '2020-01-01' },
+          'UTC',
+        );
+        assert.ok(created);
+
+        let rows = ctx.db
+          .select()
+          .from(notifications)
+          .where(eq(notifications.taskId, created.id))
+          .all();
+        assert.equal(rows.length, 1);
+
+        // Rescheduling to a future date resets notification state.
+        await ctx.taskWriteService.updateTaskForOwner(
+          ownerId,
+          created.id,
+          { dueDate: '2099-01-01' },
+          'UTC',
+        );
+        // Moving back to an overdue date now creates a fresh notification.
+        await ctx.taskWriteService.updateTaskForOwner(
+          ownerId,
+          created.id,
+          { dueDate: '2020-01-02' },
+          'UTC',
+        );
+        rows = ctx.db
+          .select()
+          .from(notifications)
+          .where(eq(notifications.taskId, created.id))
+          .all();
+        assert.equal(rows.length, 2);
+
+        // Deleting the task removes its open notifications.
+        deleteTaskForOwner(ownerId, created.id);
+        rows = ctx.db
+          .select()
+          .from(notifications)
+          .where(eq(notifications.taskId, created.id))
+          .all();
+        assert.equal(rows.length, 0);
       },
     );
   } finally {

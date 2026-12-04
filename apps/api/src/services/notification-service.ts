@@ -11,6 +11,25 @@ import {
   todayInTimezone,
 } from '../lib/timezone.js';
 
+export const MAX_NOTIFICATIONS_PER_USER = 200;
+
+function pruneExcessNotifications(userId: string, client: Database): void {
+  client
+    .delete(notifications)
+    .where(
+      and(
+        eq(notifications.userId, userId),
+        sql`${notifications.id} NOT IN (
+          SELECT id FROM notifications
+          WHERE user_id = ${userId}
+          ORDER BY created_at DESC, rowid DESC
+          LIMIT ${MAX_NOTIFICATIONS_PER_USER}
+        )`,
+      ),
+    )
+    .run();
+}
+
 export function createNotification(
   userId: string,
   type: string,
@@ -27,6 +46,7 @@ export function createNotification(
     .values({ id, userId, taskId, type, title, body, read: false, createdAt: now })
     .run();
   const [row] = client.select().from(notifications).where(eq(notifications.id, id)).limit(1).all();
+  pruneExcessNotifications(userId, client);
   return row;
 }
 
@@ -40,7 +60,7 @@ export function getNotificationsForOwner(
     .select()
     .from(notifications)
     .where(eq(notifications.userId, userId))
-    .orderBy(desc(notifications.createdAt))
+    .orderBy(desc(notifications.createdAt), desc(sql`rowid`))
     .limit(limit)
     .all();
 }
@@ -94,29 +114,6 @@ export function markAllReadForOwner(userId: string, tx?: Database): void {
     .run();
 }
 
-function hasNotificationToday(
-  tx: Database,
-  userId: string,
-  taskId: string,
-  type: string,
-  sinceIso: string,
-): boolean {
-  const [row] = tx
-    .select({ id: notifications.id })
-    .from(notifications)
-    .where(
-      and(
-        eq(notifications.userId, userId),
-        eq(notifications.taskId, taskId),
-        eq(notifications.type, type),
-        sql`${notifications.createdAt} >= ${sinceIso}`,
-      ),
-    )
-    .limit(1)
-    .all();
-  return !!row;
-}
-
 /**
  * True once the due instant (date plus wall-clock time in the user's
  * timezone) has been reached. Fails closed for an invalid date or time, and
@@ -139,19 +136,67 @@ export function hasDueTimeReached(
   return due.isValid && current >= due;
 }
 
+function getTaskNotificationState(
+  tx: Database,
+  userId: string,
+  task: {
+    id: string;
+    dueNotifiedDate?: string | null;
+    overdueNotifiedAt?: string | null;
+  },
+): { dueNotifiedDate: string | null; overdueNotifiedAt: string | null } {
+  if (task.dueNotifiedDate !== undefined && task.overdueNotifiedAt !== undefined) {
+    return {
+      dueNotifiedDate: task.dueNotifiedDate,
+      overdueNotifiedAt: task.overdueNotifiedAt,
+    };
+  }
+  const [row] = tx
+    .select({
+      dueNotifiedDate: tasks.dueNotifiedDate,
+      overdueNotifiedAt: tasks.overdueNotifiedAt,
+    })
+    .from(tasks)
+    .where(and(eq(tasks.id, task.id), eq(tasks.userId, userId)))
+    .limit(1)
+    .all();
+  return {
+    dueNotifiedDate: row?.dueNotifiedDate ?? null,
+    overdueNotifiedAt: row?.overdueNotifiedAt ?? null,
+  };
+}
+
 function createDueNotificationOnce(
   tx: Database,
   userId: string,
-  task: { id: string; title: string },
+  task: {
+    id: string;
+    title: string;
+    dueNotifiedDate?: string | null;
+    overdueNotifiedAt?: string | null;
+  },
   type: 'due_today' | 'overdue' | 'due_time',
   title: string,
   todayKey: string,
-  tz?: string,
 ): boolean {
-  const sinceIso = startOfDayInUtc(todayKey, tz);
-  if (hasNotificationToday(tx, userId, task.id, type, sinceIso)) return false;
+  const state = getTaskNotificationState(tx, userId, task);
 
+  if (type === 'overdue') {
+    if (state.overdueNotifiedAt) return false;
+    createNotification(userId, type, title, task.title, task.id, tx);
+    tx.update(tasks)
+      .set({ overdueNotifiedAt: nowIsoTimestamp() })
+      .where(and(eq(tasks.id, task.id), eq(tasks.userId, userId)))
+      .run();
+    return true;
+  }
+
+  if (state.dueNotifiedDate === todayKey) return false;
   createNotification(userId, type, title, task.title, task.id, tx);
+  tx.update(tasks)
+    .set({ dueNotifiedDate: todayKey })
+    .where(and(eq(tasks.id, task.id), eq(tasks.userId, userId)))
+    .run();
   return true;
 }
 
@@ -179,6 +224,7 @@ export function retireSupersededDueNotifications(
   taskId: string,
   tz?: string,
   now: DateTime = DateTime.now(),
+  options: { includeOverdue?: boolean } = {},
 ): void {
   const zone = resolveTimezone(tz, now);
   const sinceIso = zone
@@ -192,6 +238,46 @@ export function retireSupersededDueNotifications(
         eq(notifications.taskId, taskId),
         inArray(notifications.type, ['due_today', 'due_time']),
         sql`${notifications.createdAt} >= ${sinceIso}`,
+      ),
+    )
+    .run();
+
+  if (options.includeOverdue) {
+    tx.delete(notifications)
+      .where(
+        and(
+          eq(notifications.userId, userId),
+          eq(notifications.taskId, taskId),
+          eq(notifications.type, 'overdue'),
+        ),
+      )
+      .run();
+  }
+
+  tx.update(tasks)
+    .set(
+      options.includeOverdue
+        ? { dueNotifiedDate: null, overdueNotifiedAt: null }
+        : { dueNotifiedDate: null },
+    )
+    .where(and(eq(tasks.id, taskId), eq(tasks.userId, userId)))
+    .run();
+}
+
+export function resetTaskNotificationState(tx: Database, userId: string, taskId: string): void {
+  tx.update(tasks)
+    .set({ dueNotifiedDate: null, overdueNotifiedAt: null })
+    .where(and(eq(tasks.id, taskId), eq(tasks.userId, userId)))
+    .run();
+}
+
+export function clearDueNotificationsForTask(tx: Database, userId: string, taskId: string): void {
+  tx.delete(notifications)
+    .where(
+      and(
+        eq(notifications.userId, userId),
+        eq(notifications.taskId, taskId),
+        inArray(notifications.type, ['due_today', 'due_time', 'overdue']),
       ),
     )
     .run();
@@ -221,6 +307,8 @@ export function createDueNotificationIfNeeded(
     dueDate: string | null;
     dueTime?: string | null;
     completed: boolean;
+    dueNotifiedDate?: string | null;
+    overdueNotifiedAt?: string | null;
   },
   tz?: string,
   now: DateTime = DateTime.now(),
@@ -237,17 +325,17 @@ export function createDueNotificationIfNeeded(
   const todayKey = todayInTimezone(tz, now);
 
   if (dueDateKey < todayKey) {
-    return createDueNotificationOnce(tx, userId, task, 'overdue', 'Task overdue', todayKey, tz);
+    return createDueNotificationOnce(tx, userId, task, 'overdue', 'Task overdue', todayKey);
   }
 
   if (dueDateKey > todayKey) return false;
 
   if (task.dueTime) {
     if (!hasDueTimeReached(dueDateKey, task.dueTime, tz, now)) return false;
-    return createDueNotificationOnce(tx, userId, task, 'due_time', 'Task due now', todayKey, tz);
+    return createDueNotificationOnce(tx, userId, task, 'due_time', 'Task due now', todayKey);
   }
 
-  return createDueNotificationOnce(tx, userId, task, 'due_today', 'Task due today', todayKey, tz);
+  return createDueNotificationOnce(tx, userId, task, 'due_today', 'Task due today', todayKey);
 }
 
 /**
@@ -261,32 +349,42 @@ export function scanDueNotifications(
   tx?: Database,
   now: DateTime = DateTime.now(),
 ): number {
-  const client = tx ?? db;
-  const todayKey = todayInTimezone(tz, now);
-  const tasksWithDueDate = client
-    .select({ id: tasks.id, title: tasks.title, dueDate: tasks.dueDate, dueTime: tasks.dueTime })
-    .from(tasks)
-    .where(
-      and(
-        eq(tasks.userId, userId),
-        eq(tasks.completed, false),
-        isNull(tasks.deletedAt),
-        isNull(tasks.parentId),
-        sql`date(${tasks.dueDate}) <= ${todayKey}`,
-      ),
-    )
-    .all();
+  const run = (client: Database) => {
+    const todayKey = todayInTimezone(tz, now);
+    const tasksWithDueDate = client
+      .select({
+        id: tasks.id,
+        title: tasks.title,
+        dueDate: tasks.dueDate,
+        dueTime: tasks.dueTime,
+        dueNotifiedDate: tasks.dueNotifiedDate,
+        overdueNotifiedAt: tasks.overdueNotifiedAt,
+      })
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.userId, userId),
+          eq(tasks.completed, false),
+          isNull(tasks.deletedAt),
+          isNull(tasks.parentId),
+          sql`date(${tasks.dueDate}) <= ${todayKey}`,
+        ),
+      )
+      .all();
 
-  let created = 0;
-  for (const task of tasksWithDueDate) {
-    if (!task.dueDate) continue;
-    // The insert itself reports whether it added a row, so the scan costs one
-    // existence query per candidate instead of also counting unread rows twice.
-    if (createDueNotificationIfNeeded(client, userId, { ...task, completed: false }, tz, now)) {
-      created++;
+    let created = 0;
+    for (const task of tasksWithDueDate) {
+      if (!task.dueDate) continue;
+      // Dedup state lives on the task row so clearing read notifications never
+      // causes the next scan to re-emit them.
+      if (createDueNotificationIfNeeded(client, userId, { ...task, completed: false }, tz, now)) {
+        created++;
+      }
     }
-  }
-  return created;
+    return created;
+  };
+
+  return tx ? run(tx) : db.transaction(run, { behavior: 'immediate' });
 }
 
 /**

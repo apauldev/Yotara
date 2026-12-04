@@ -154,4 +154,23 @@ describe('NotificationsPageComponent', () => {
     expect(header).toContain('1 unread');
     expect(header).toContain('2 total');
   });
+
+  it('shows Show all button when 50 notifications are loaded and fetches 200 on click', () => {
+    const fifty = Array.from({ length: 50 }, (_, idx) => ({
+      ...mockNotifications[0],
+      id: `n-${idx}`,
+    }));
+    (serviceSpy as any).notifications.set(fifty);
+    serviceSpy.fetchNotifications.and.resolveTo();
+    fixture.detectChanges();
+
+    const showAllBtn = fixture.debugElement.query(By.css('.show-all-button'));
+    expect(showAllBtn).toBeTruthy();
+
+    showAllBtn.nativeElement.click();
+    fixture.detectChanges();
+
+    expect(serviceSpy.fetchNotifications).toHaveBeenCalledWith(200);
+    expect(fixture.debugElement.query(By.css('.show-all-button'))).toBeNull();
+  });
 });
