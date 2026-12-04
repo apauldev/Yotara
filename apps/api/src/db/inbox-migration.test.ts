@@ -16,6 +16,7 @@ interface SeedIds {
   exactInboxB: string;
   exactInboxTaskA: string;
   exactInboxTaskB: string;
+  inboxSection: string;
   workProject: string;
   workTask: string;
   renamedInbox: string;
@@ -50,14 +51,28 @@ function insertProject(
   ).run(id, ownerId, name, description, now, now);
 }
 
-function insertTask(db: SqliteDatabase, id: string, ownerId: string, projectId: string): void {
+function insertSection(db: SqliteDatabase, id: string, projectId: string): void {
+  const now = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO project_sections (id, project_id, name, sort_order, created_at, updated_at)
+     VALUES (?, ?, 'Old section', 0, ?, ?)`,
+  ).run(id, projectId, now, now);
+}
+
+function insertTask(
+  db: SqliteDatabase,
+  id: string,
+  ownerId: string,
+  projectId: string,
+  sectionId: string | null = null,
+): void {
   const now = new Date().toISOString();
   db.prepare(
     `INSERT INTO tasks (
        id, user_id, title, status, priority, completed, sort_order, simple_mode,
-       project_id, permanent_archive, created_at, updated_at
-     ) VALUES (?, ?, ?, 'inbox', 'medium', 0, 0, 0, ?, 0, ?, ?)`,
-  ).run(id, ownerId, `Task ${id}`, projectId, now, now);
+       project_id, section_id, permanent_archive, created_at, updated_at
+     ) VALUES (?, ?, ?, 'inbox', 'medium', 0, 0, 0, ?, ?, 0, ?, ?)`,
+  ).run(id, ownerId, `Task ${id}`, projectId, sectionId, now, now);
 }
 
 /**
@@ -90,6 +105,15 @@ function seedLegacyDb(dbFile: string): SeedIds {
       updated_at TEXT NOT NULL
     );
 
+    CREATE TABLE project_sections (
+      id TEXT PRIMARY KEY NOT NULL,
+      project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
     CREATE TABLE tasks (
       id TEXT PRIMARY KEY NOT NULL,
       user_id TEXT REFERENCES user(id) ON DELETE SET NULL,
@@ -102,6 +126,7 @@ function seedLegacyDb(dbFile: string): SeedIds {
       due_date TEXT,
       simple_mode INTEGER NOT NULL DEFAULT 0,
       project_id TEXT REFERENCES projects(id) ON DELETE SET NULL,
+      section_id TEXT REFERENCES project_sections(id) ON DELETE SET NULL,
       permanent_archive INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
@@ -124,6 +149,7 @@ function seedLegacyDb(dbFile: string): SeedIds {
     exactInboxB: randomUUID(),
     exactInboxTaskA: randomUUID(),
     exactInboxTaskB: randomUUID(),
+    inboxSection: randomUUID(),
     workProject: randomUUID(),
     workTask: randomUUID(),
     renamedInbox: randomUUID(),
@@ -137,7 +163,8 @@ function seedLegacyDb(dbFile: string): SeedIds {
   // exact-signature collision case: rows are indistinguishable from seeds).
   insertProject(legacy, ids.exactInboxA, userA, 'Inbox', LEGACY_INBOX_DESCRIPTION);
   insertProject(legacy, ids.exactInboxB, userB, 'Inbox', LEGACY_INBOX_DESCRIPTION);
-  insertTask(legacy, ids.exactInboxTaskA, userA, ids.exactInboxA);
+  insertSection(legacy, ids.inboxSection, ids.exactInboxA);
+  insertTask(legacy, ids.exactInboxTaskA, userA, ids.exactInboxA, ids.inboxSection);
   insertTask(legacy, ids.exactInboxTaskB, userB, ids.exactInboxB);
 
   // An unrelated project on the same account must stay intact.
@@ -171,6 +198,14 @@ function getProject(client: ReturnType<typeof createDbClient>, id: string) {
     | undefined;
 }
 
+function getTaskSectionId(client: ReturnType<typeof createDbClient>, id: string) {
+  const row = client.sqlite.prepare(`SELECT section_id FROM tasks WHERE id = ?`).get(id) as
+    | { section_id: string | null }
+    | undefined;
+  assert.ok(row);
+  return row.section_id;
+}
+
 function getTaskProjectId(client: ReturnType<typeof createDbClient>, id: string) {
   const row = client.sqlite.prepare(`SELECT project_id FROM tasks WHERE id = ?`).get(id) as
     | { project_id: string | null }
@@ -189,6 +224,7 @@ test('legacy Inbox retirement detaches tasks and is idempotent', () => {
       assert.ok(getProject(client, ids.exactInboxA)?.retired_at);
       assert.ok(getProject(client, ids.exactInboxB)?.retired_at);
       assert.equal(getTaskProjectId(client, ids.exactInboxTaskA), null);
+      assert.equal(getTaskSectionId(client, ids.exactInboxTaskA), null);
       assert.equal(getTaskProjectId(client, ids.exactInboxTaskB), null);
 
       // Unrelated project and its task are untouched.
@@ -214,6 +250,7 @@ test('legacy Inbox retirement detaches tasks and is idempotent', () => {
       client = createDbClient(dbFile);
       assert.equal(getProject(client, ids.exactInboxA)?.retired_at, firstRetiredAt);
       assert.equal(getTaskProjectId(client, ids.exactInboxTaskA), null);
+      assert.equal(getTaskSectionId(client, ids.exactInboxTaskA), null);
       assert.equal(getProject(client, ids.renamedInbox)?.retired_at ?? null, null);
     } finally {
       client.sqlite.close();
