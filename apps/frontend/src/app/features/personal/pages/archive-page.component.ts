@@ -348,16 +348,24 @@ export class ArchivePageComponent {
     this.deletingTask.set(true);
     try {
       await this.taskService.deleteTask(task.id);
-      this.closeDeleteConfirm();
+    } catch (error) {
+      this.logService.error('Failed to delete archived task', error, 'ArchivePage');
+      this.archiveError.set('Could not delete that task right now.');
     } finally {
+      this.closeDeleteConfirm();
       this.deletingTask.set(false);
     }
   }
 
   async togglePermanentArchive(task: { id: string; permanentArchive?: boolean }) {
-    await this.taskService.updateTask(task.id, {
-      permanentArchive: !task.permanentArchive,
-    });
+    try {
+      await this.taskService.updateTask(task.id, {
+        permanentArchive: !task.permanentArchive,
+      });
+    } catch (error) {
+      this.logService.error('Failed to update archive retention', error, 'ArchivePage');
+      this.archiveError.set('Could not update that task right now.');
+    }
   }
 
   requestClearCompleted() {
@@ -385,6 +393,7 @@ export class ArchivePageComponent {
       this.logService.error('Failed to clear completed tasks', error, 'ArchivePage');
       this.archiveError.set('Could not clear completed tasks right now.');
     } finally {
+      this.closeClearConfirm();
       this.clearingTask.set(false);
     }
   }

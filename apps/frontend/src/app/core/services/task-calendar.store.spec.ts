@@ -123,7 +123,9 @@ describe('TaskCalendarStore', () => {
       tick();
 
       const req = http.expectOne(
-        (r) => r.url.includes('dueFrom=2026-10-01') && r.url.includes('dueTo=2026-10-31'),
+        (r) =>
+          r.urlWithParams.includes('dueFrom=2026-10-01') &&
+          r.urlWithParams.includes('dueTo=2026-10-31'),
       );
       req.flush(paginated([calendarTask('grid-1', '2026-10-06')]));
       tick();
@@ -137,7 +139,7 @@ describe('TaskCalendarStore', () => {
         focus: { from: '2026-10-12', to: '2026-10-18' },
       });
       tick();
-      http.expectNone((r) => r.url.includes('dueFrom='));
+      http.expectNone((r) => r.urlWithParams.includes('dueFrom='));
     }));
 
     it('fetches both grid and focus when focus is outside grid', fakeAsync(() => {
@@ -154,8 +156,8 @@ describe('TaskCalendarStore', () => {
       });
       tick();
 
-      const gridReq = http.expectOne((r) => r.url.includes('dueFrom=2026-10-01'));
-      const focusReq = http.expectOne((r) => r.url.includes('dueFrom=2026-11-05'));
+      const gridReq = http.expectOne((r) => r.urlWithParams.includes('dueFrom=2026-10-01'));
+      const focusReq = http.expectOne((r) => r.urlWithParams.includes('dueFrom=2026-11-05'));
 
       gridReq.flush(paginated([calendarTask('grid-1', '2026-10-10')]));
       focusReq.flush(paginated([calendarTask('focus-1', '2026-11-06')]));
@@ -179,7 +181,7 @@ describe('TaskCalendarStore', () => {
       tick();
 
       http
-        .expectOne((r) => r.url.includes('dueFrom=2026-10-01'))
+        .expectOne((r) => r.urlWithParams.includes('dueFrom=2026-10-01'))
         .flush(paginated([calendarTask('grid-1', '2026-10-05')], { total: 4000 }));
       tick();
 
@@ -195,7 +197,7 @@ describe('TaskCalendarStore', () => {
       store.loadUndatedTasks();
       tick();
 
-      http.expectNone((r) => r.url.includes('hasDueDate=false'));
+      http.expectNone((r) => r.urlWithParams.includes('hasDueDate=false'));
       expect(store.undatedLoading()).toBe(false);
       expect(store.undatedLoaded()).toBe(false);
     }));
@@ -212,7 +214,7 @@ describe('TaskCalendarStore', () => {
       tick();
 
       http
-        .expectOne((r) => r.url.includes('hasDueDate=false'))
+        .expectOne((r) => r.urlWithParams.includes('hasDueDate=false'))
         .flush(paginated([calendarTask('u-1', '')]));
       tick();
 
@@ -222,7 +224,7 @@ describe('TaskCalendarStore', () => {
       // Reopening drawer reuses loaded data
       store.loadUndatedTasks();
       tick();
-      http.expectNone((r) => r.url.includes('hasDueDate=false'));
+      http.expectNone((r) => r.urlWithParams.includes('hasDueDate=false'));
     }));
 
     it('retries undated tasks after a failure', fakeAsync(() => {
@@ -237,7 +239,7 @@ describe('TaskCalendarStore', () => {
       tick();
 
       http
-        .expectOne((r) => r.url.includes('hasDueDate=false'))
+        .expectOne((r) => r.urlWithParams.includes('hasDueDate=false'))
         .flush('server error', { status: 500, statusText: 'Server Error' });
       tick();
 
@@ -249,7 +251,7 @@ describe('TaskCalendarStore', () => {
       tick();
 
       http
-        .expectOne((r) => r.url.includes('hasDueDate=false'))
+        .expectOne((r) => r.urlWithParams.includes('hasDueDate=false'))
         .flush(paginated([calendarTask('u-2', '')]));
       tick();
 
@@ -269,7 +271,7 @@ describe('TaskCalendarStore', () => {
       tick();
 
       http
-        .expectOne((r) => r.url.includes('hasDueDate=false'))
+        .expectOne((r) => r.urlWithParams.includes('hasDueDate=false'))
         .flush(paginated([calendarTask('u-1', '')], { total: 5000 }));
       tick();
 
@@ -294,10 +296,10 @@ describe('TaskCalendarStore', () => {
       tick();
 
       http
-        .expectOne((r) => r.url.includes('dueFrom=2026-10-01'))
+        .expectOne((r) => r.urlWithParams.includes('dueFrom=2026-10-01'))
         .flush(paginated([calendarTask('grid-1', '2026-10-05')], { total: 4000 }));
       http
-        .expectOne((r) => r.url.includes('hasDueDate=false'))
+        .expectOne((r) => r.urlWithParams.includes('hasDueDate=false'))
         .flush(paginated([calendarTask('u-1', '')], { total: 5000 }));
       tick();
 
@@ -319,7 +321,7 @@ describe('TaskCalendarStore', () => {
       tick();
 
       expect(store.calendarRangeLoaded()).toBe(false);
-      http.expectOne((r) => r.url.includes('dueFrom=2026-10-01')).flush(paginated([]));
+      http.expectOne((r) => r.urlWithParams.includes('dueFrom=2026-10-01')).flush(paginated([]));
       tick();
 
       expect(store.calendarRangeLoaded()).toBe(true);

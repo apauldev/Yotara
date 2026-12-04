@@ -1123,6 +1123,9 @@ export class PersonalTaskCardComponent {
       if (this.dontShowAgain) {
         this.preferences.setSkipCompleteConfirm(true);
       }
+    } catch {
+      // Keep the confirmation open so the attempt can be retried.
+      this.statusService.show('Could not update that task right now.', 'error', 5000);
     } finally {
       this.completing.set(false);
     }

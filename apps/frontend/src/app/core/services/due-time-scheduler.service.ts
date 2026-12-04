@@ -127,8 +127,8 @@ export class DueTimeSchedulerService {
         // tick tries again.
       }
       await Promise.all([
-        this.notificationService.fetchNotifications(),
-        this.notificationService.fetchUnreadCount(),
+        this.notificationService.fetchNotifications(undefined, true),
+        this.notificationService.fetchUnreadCount(true),
       ]);
       await this.announceNewDueTimeNotifications();
       await this.scheduleNextDueCheck(token);
@@ -185,7 +185,7 @@ export class DueTimeSchedulerService {
 
     let at: string | null;
     try {
-      at = await this.notificationService.fetchNextDueAt();
+      at = await this.notificationService.fetchNextDueAt(true);
     } catch {
       return;
     }

@@ -141,8 +141,8 @@
             ) {
               <p class="status-copy">Loading filtered tasks...</p>
             } @else if (filteredTasks().length === 0) {
-              @if (taskService.error()) {
-                <p class="status-copy">{{ taskService.error() }}</p>
+              @if (taskService.filteredError()) {
+                <p class="status-copy">{{ taskService.filteredError() }}</p>
               } @else {
                 <app-empty-state
                   title="No tasks match these filters"
@@ -173,8 +173,8 @@
                 @if (showInitialLoading()) {
                   <p class="status-copy">Loading your inbox...</p>
                 } @else if (taskService.inboxTasks().length === 0) {
-                  @if (taskService.error()) {
-                    <p class="status-copy">{{ taskService.error() }}</p>
+                  @if (taskService.inboxError()) {
+                    <p class="status-copy">{{ taskService.inboxError() }}</p>
                   } @else {
                     <app-empty-state
                       title="Clear skies"
@@ -208,8 +208,8 @@
                   taskService.todayCompletedTasks().length === 0 &&
                   taskService.overdueTasks().length === 0
                 ) {
-                  @if (taskService.error()) {
-                    <p class="status-copy">{{ taskService.error() }}</p>
+                  @if (taskService.todayViewError()) {
+                    <p class="status-copy">{{ taskService.todayViewError() }}</p>
                   } @else {
                     <app-empty-state
                       [title]="
@@ -281,8 +281,8 @@
                 @if (showInitialLoading()) {
                   <p class="status-copy">Loading your upcoming plans...</p>
                 } @else if (taskService.upcomingTasks().length === 0) {
-                  @if (taskService.error()) {
-                    <p class="status-copy">{{ taskService.error() }}</p>
+                  @if (taskService.upcomingError()) {
+                    <p class="status-copy">{{ taskService.upcomingError() }}</p>
                   } @else {
                     <app-empty-state
                       title="Nothing is crowding the horizon"

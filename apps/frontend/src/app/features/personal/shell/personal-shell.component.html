@@ -254,9 +254,14 @@
                     (click)="onNotificationClick(notif)"
                   >
                     <span class="notification-dropdown-type">{{
-                      notif.type === 'due_today' ? 'Today' : 'Overdue'
+                      notificationTypeLabel(notif.type)
                     }}</span>
-                    <span class="notification-dropdown-body">{{ notif.body }}</span>
+                    <span class="notification-dropdown-copy">
+                      <span class="notification-dropdown-title">{{ notif.title }}</span>
+                      @if (notif.body) {
+                        <span class="notification-dropdown-body">{{ notif.body }}</span>
+                      }
+                    </span>
                   </button>
                 }
               }

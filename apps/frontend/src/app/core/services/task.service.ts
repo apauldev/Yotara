@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { BatchTaskPatchDto, CreateTaskDto, Task, UpdateTaskDto } from '@yotara/shared';
 import { LogService } from './log.service';
 import { firstValueFrom, map, type Observable } from 'rxjs';
@@ -51,6 +51,17 @@ export class TaskService {
   readonly labelPaneTruncated = this.taskListStore.labelPaneTruncated;
   readonly loading = this.taskListStore.loading;
   readonly error = this.taskListStore.error;
+  readonly todayError = this.taskListStore.todayError;
+  readonly overdueError = this.taskListStore.overdueError;
+  readonly inboxError = this.taskListStore.inboxError;
+  readonly upcomingError = this.taskListStore.upcomingError;
+  readonly filteredError = this.taskListStore.filteredError;
+  readonly completedError = this.taskListStore.completedError;
+  readonly calendarError = this.taskListStore.calendarError;
+  /** Today is a composite view: any of its three streams failing must surface as an error. */
+  readonly todayViewError = computed(
+    () => this.todayError() ?? this.overdueError() ?? this.completedError(),
+  );
   readonly version = this.refreshState.version;
   readonly creating = this.creatingState.asReadonly();
 
@@ -178,6 +189,10 @@ export class TaskService {
   async clearCompletedTasks() {
     const result = await firstValueFrom(this.taskApiService.clearCompletedTasks$());
     this.refreshState.refresh();
+    // Counts on the labels/projects pages include completed tasks, so they
+    // must be refreshed along with the task lists.
+    this.labelService.refresh();
+    this.projectService.refresh();
     return result;
   }
 
