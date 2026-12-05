@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.95.0](https://github.com/apauldev/Yotara/compare/v0.94.24...v0.95.0) (2026-12-05)
+
+
+### Features
+
+* **notifications:** dedupe task reminders, enforce 200 FIFO cap, and add Show all ([0fa3252](https://github.com/apauldev/Yotara/commit/0fa3252ddd9011e5158666a577206904528392d0))
+
+
+### Bug Fixes
+
+* **notifications:** address PR review feedback on backfill, cascade delete, and showAll ([7f2a24c](https://github.com/apauldev/Yotara/commit/7f2a24c4c16f6a2659ad1f1186bfde73f25566a5))
+
 ## [0.94.24](https://github.com/apauldev/Yotara/compare/v0.94.23...v0.94.24) (2026-12-04)
 
 
