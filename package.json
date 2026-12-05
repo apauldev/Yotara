@@ -31,7 +31,7 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test && pnpm test:scripts",
-    "test:coverage": "pnpm -r test:coverage",
+    "test:coverage": "pnpm -r test:coverage && pnpm test:scripts",
     "test:scripts": "node --test \"scripts/*.test.mjs\"",
     "prepare": "husky install && pnpm version:gen",
     "dev:frontend": "pnpm --filter @yotara/frontend dev",
