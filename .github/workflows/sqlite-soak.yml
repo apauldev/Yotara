@@ -1,0 +1,37 @@
+name: SQLite Soak (macOS)
+
+# PR CI runs the API suite on Linux, which matches production. macOS/APFS has
+# different file-lock and fsync semantics, so the timing-sensitive SQLite
+# tests still run there — weekly on the default branch instead of on every PR.
+# Scheduled workflows only run on the default branch, so `workflow_dispatch`
+# is provided for ad-hoc checks on other refs.
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sqlite-soak:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: '.node-version'
+          cache: 'pnpm'
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: SQLite concurrency soak (5 iterations)
+        run: |
+          cd apps/api
+          for i in 1 2 3 4 5; do
+            echo "soak iteration $i"
+            NODE_ENV=test pnpm exec tsx --test src/db/pragmas.test.ts src/db/backup.test.ts src/db/http-write-contention.test.ts
+          done

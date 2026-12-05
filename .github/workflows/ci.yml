@@ -26,7 +26,7 @@ permissions:
   contents: read
 
 jobs:
-  # Light checks grouped together to save setup time (pnpm install overhead)
+  # Static checks and the workspace build share one dependency install.
   static-analysis:
     runs-on: ubuntu-latest
     steps:
@@ -48,56 +48,11 @@ jobs:
         run: pnpm lint
       - name: Typecheck
         run: pnpm typecheck
+      - name: Build
+        run: pnpm build
       - name: Audit
         continue-on-error: true
         run: pnpm audit --audit-level=high
-
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Install pnpm
-        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version-file: '.node-version'
-          cache: 'pnpm'
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Test
-        run: pnpm test
-
-  # SQLite write locking, fsync behavior and file-lock semantics differ
-  # between Linux (ext4/overlayfs) and macOS (APFS), so the API suite -- which
-  # now includes child-process concurrency tests -- also runs on macOS. The
-  # timing-sensitive SQLite tests are repeated to catch flakes.
-  test-api-macos:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Install pnpm
-        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version-file: '.node-version'
-          cache: 'pnpm'
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: API tests (macOS)
-        run: pnpm --filter @yotara/api test
-      - name: SQLite concurrency soak (5 iterations)
-        run: |
-          cd apps/api
-          for i in 1 2 3 4 5; do
-            echo "soak iteration $i"
-            NODE_ENV=test pnpm exec tsx --test src/db/pragmas.test.ts src/db/backup.test.ts src/db/http-write-contention.test.ts
-          done
 
   coverage:
     runs-on: ubuntu-latest
@@ -117,31 +72,13 @@ jobs:
           cache: 'pnpm'
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Collect coverage
+      - name: Run workspace coverage and root script tests
         run: pnpm test:coverage
       - name: Upload to Codecov
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
         with:
           directory: .
           fail_ci_if_error: false
-
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Install pnpm
-        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version-file: '.node-version'
-          cache: 'pnpm'
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Build
-        run: pnpm build
 
   e2e:
     runs-on: ubuntu-latest
@@ -201,6 +138,7 @@ jobs:
           pkill -f 'ng serve --port 4200' 2>/dev/null || true
 
   docker-and-smoke:
+    name: Docker compose smoke (x86-64)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -296,13 +234,11 @@ jobs:
           BETTER_AUTH_SECRET: 903d44f75ea956577ae15335bbbef8532a867cdeae599cccac72357d40f14214
 
   docker-api-native:
+    name: Docker API smoke (${{ matrix.architecture }} native; x86-64 via compose)
     strategy:
       fail-fast: false
       matrix:
         include:
-          - platform: linux/amd64
-            architecture: amd64
-            runner: ubuntu-latest
           - platform: linux/arm64
             architecture: arm64
             runner: ubuntu-24.04-arm

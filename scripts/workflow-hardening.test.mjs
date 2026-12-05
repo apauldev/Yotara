@@ -39,7 +39,9 @@ test('every remote action is pinned to a SHA with a version comment', () => {
     }
   }
 
-  assert.ok(checked >= 52, `expected at least 52 pinned actions, found ${checked}`);
+  // Leave headroom below the current count so removing one job does not
+  // break this guard; the floor still proves SHA pinning is the default.
+  assert.ok(checked >= 40, `expected at least 40 pinned actions, found ${checked}`);
 });
 
 test('workflows declare explicit permissions', () => {
