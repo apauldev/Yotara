@@ -2,6 +2,8 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.95.1](https://github.com/apauldev/Yotara/compare/v0.95.0...v0.95.1) (2026-12-05)
+
 ## [0.95.0](https://github.com/apauldev/Yotara/compare/v0.94.24...v0.95.0) (2026-12-05)
 
 
