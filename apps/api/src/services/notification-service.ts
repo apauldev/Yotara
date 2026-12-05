@@ -271,12 +271,19 @@ export function resetTaskNotificationState(tx: Database, userId: string, taskId:
     .run();
 }
 
-export function clearDueNotificationsForTask(tx: Database, userId: string, taskId: string): void {
+export function clearDueNotificationsForTask(
+  tx: Database,
+  userId: string,
+  taskIds: string | string[],
+): void {
+  const ids = Array.isArray(taskIds) ? taskIds : [taskIds];
+  if (ids.length === 0) return;
+
   tx.delete(notifications)
     .where(
       and(
         eq(notifications.userId, userId),
-        eq(notifications.taskId, taskId),
+        inArray(notifications.taskId, ids),
         inArray(notifications.type, ['due_today', 'due_time', 'overdue']),
       ),
     )

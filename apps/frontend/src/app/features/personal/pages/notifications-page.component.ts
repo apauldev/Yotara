@@ -343,8 +343,8 @@ export class NotificationsPageComponent implements OnInit {
   }
 
   async showAll() {
-    this.showingAll.set(true);
     await this.service.fetchNotifications(200);
+    this.showingAll.set(true);
   }
 
   protected typeLabel(type: Notification['type']): string {

@@ -132,8 +132,20 @@ export function deleteTaskForOwner(
       return null;
     }
 
-    // Remove open due/overdue notifications for this task before deleting it.
-    clearDueNotificationsForTask(client, ownerId, taskId);
+    // Remove open due/overdue notifications for this task and any cascaded
+    // subtasks/recurring instances before deleting them.
+    const childIds = client
+      .select({ id: tasks.id })
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.userId, ownerId),
+          sql`(${tasks.parentId} = ${taskId} OR ${tasks.baseTaskId} = ${taskId})`,
+        ),
+      )
+      .all()
+      .map((child) => child.id);
+    clearDueNotificationsForTask(client, ownerId, [taskId, ...childIds]);
 
     // Cascade-delete subtasks
     client

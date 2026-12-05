@@ -483,6 +483,20 @@ function ensureSqliteSchema(sqlite: Database.Database): void {
 
     if (!taskColumnNames.has('due_notified_date')) {
       sqlite.exec(`ALTER TABLE tasks ADD COLUMN due_notified_date TEXT`);
+      if (taskColumnNames.has('due_date')) {
+        sqlite.exec(`
+          UPDATE tasks
+          SET due_notified_date = substr(due_date, 1, 10)
+          WHERE due_date IS NOT NULL
+            AND EXISTS (
+              SELECT 1
+              FROM notifications
+              WHERE notifications.task_id = tasks.id
+                AND notifications.type IN ('due_today', 'due_time')
+                AND notifications.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-26 hours')
+            )
+        `);
+      }
     }
 
     if (!taskColumnNames.has('overdue_notified_at')) {

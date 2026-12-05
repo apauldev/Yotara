@@ -155,7 +155,7 @@ describe('NotificationsPageComponent', () => {
     expect(header).toContain('2 total');
   });
 
-  it('shows Show all button when 50 notifications are loaded and fetches 200 on click', () => {
+  it('shows Show all button when 50 notifications are loaded and fetches 200 on click', async () => {
     const fifty = Array.from({ length: 50 }, (_, idx) => ({
       ...mockNotifications[0],
       id: `n-${idx}`,
@@ -168,9 +168,25 @@ describe('NotificationsPageComponent', () => {
     expect(showAllBtn).toBeTruthy();
 
     showAllBtn.nativeElement.click();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(serviceSpy.fetchNotifications).toHaveBeenCalledWith(200);
     expect(fixture.debugElement.query(By.css('.show-all-button'))).toBeNull();
+  });
+
+  it('keeps Show all button visible if fetchNotifications fails', async () => {
+    const fifty = Array.from({ length: 50 }, (_, idx) => ({
+      ...mockNotifications[0],
+      id: `n-${idx}`,
+    }));
+    (serviceSpy as any).notifications.set(fifty);
+    serviceSpy.fetchNotifications.and.rejectWith(new Error('Network error'));
+    fixture.detectChanges();
+
+    await expectAsync(fixture.componentInstance.showAll()).toBeRejected();
+    fixture.detectChanges();
+
+    expect(fixture.debugElement.query(By.css('.show-all-button'))).toBeTruthy();
   });
 });
