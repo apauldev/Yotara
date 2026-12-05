@@ -109,6 +109,8 @@ const SQLITE_BOOTSTRAP_SQL = `
     sort_order INTEGER NOT NULL DEFAULT 0,
     due_date TEXT,
     due_time TEXT,
+    due_notified_date TEXT,
+    overdue_notified_at TEXT,
     simple_mode INTEGER NOT NULL DEFAULT 0,
     project_id TEXT,
     section_id TEXT REFERENCES project_sections(id) ON DELETE SET NULL,
@@ -477,6 +479,43 @@ function ensureSqliteSchema(sqlite: Database.Database): void {
       sqlite.exec(
         `ALTER TABLE tasks ADD COLUMN section_id TEXT REFERENCES project_sections(id) ON DELETE SET NULL`,
       );
+    }
+
+    if (!taskColumnNames.has('due_notified_date')) {
+      sqlite.exec(`ALTER TABLE tasks ADD COLUMN due_notified_date TEXT`);
+      if (taskColumnNames.has('due_date')) {
+        sqlite.exec(`
+          UPDATE tasks
+          SET due_notified_date = substr(due_date, 1, 10)
+          WHERE due_date IS NOT NULL
+            AND EXISTS (
+              SELECT 1
+              FROM notifications
+              WHERE notifications.task_id = tasks.id
+                AND notifications.type IN ('due_today', 'due_time')
+                AND notifications.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-26 hours')
+            )
+        `);
+      }
+    }
+
+    if (!taskColumnNames.has('overdue_notified_at')) {
+      sqlite.exec(`ALTER TABLE tasks ADD COLUMN overdue_notified_at TEXT`);
+      sqlite.exec(`
+        UPDATE tasks
+        SET overdue_notified_at = (
+          SELECT MAX(created_at)
+          FROM notifications
+          WHERE notifications.task_id = tasks.id
+            AND notifications.type = 'overdue'
+        )
+        WHERE EXISTS (
+          SELECT 1
+          FROM notifications
+          WHERE notifications.task_id = tasks.id
+            AND notifications.type = 'overdue'
+        )
+      `);
     }
 
     sqlite.exec(`CREATE INDEX IF NOT EXISTS idx_tasks_parent_id ON tasks(parent_id)`);

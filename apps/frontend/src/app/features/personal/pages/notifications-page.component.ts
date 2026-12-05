@@ -1,5 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  OnInit,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { faCheck, faCheckDouble, faEnvelope, faTrash } from '@fortawesome/free-solid-svg-icons';
 import type { Notification } from '@yotara/shared';
@@ -75,6 +82,13 @@ import { TIMED_REMINDERS_UNAVAILABLE } from '../utils/timezone-notices';
               </button>
             }
           </div>
+          @if (canShowAll()) {
+            <div class="notifications-footer">
+              <button type="button" class="action-button show-all-button" (click)="showAll()">
+                Show all
+              </button>
+            </div>
+          }
         }
       </div>
     </section>
@@ -275,6 +289,12 @@ import { TIMED_REMINDERS_UNAVAILABLE } from '../utils/timezone-notices';
         opacity: 1;
       }
 
+      .notifications-footer {
+        display: flex;
+        justify-content: center;
+        padding-top: 0.25rem;
+      }
+
       @media (max-width: 640px) {
         .notifications-card {
           padding: 1rem;
@@ -307,12 +327,24 @@ export class NotificationsPageComponent implements OnInit {
   protected readonly faTrash = faTrash;
 
   protected readonly unreadCount = this.service.unreadCount;
+  protected readonly showingAll = signal(false);
   protected readonly hasUnread = computed(() => this.service.notifications().some((n) => !n.read));
   protected readonly hasRead = computed(() => this.service.notifications().some((n) => n.read));
+  protected readonly canShowAll = computed(
+    () =>
+      !this.showingAll() &&
+      (this.service.notifications().length >= 50 ||
+        this.unreadCount() > this.service.notifications().length),
+  );
 
   async ngOnInit() {
-    await this.service.fetchNotifications();
+    await this.service.fetchNotifications(50);
     await this.service.fetchUnreadCount();
+  }
+
+  async showAll() {
+    await this.service.fetchNotifications(200);
+    this.showingAll.set(true);
   }
 
   protected typeLabel(type: Notification['type']): string {

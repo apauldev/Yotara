@@ -5,6 +5,7 @@ import { nowIsoTimestamp } from '../lib/timestamps.js';
 import type { TaskRow } from './task-mapper.js';
 import { getTaskForOwnerSync } from './task-query-service.js';
 import { getArchiveAutoDeleteForOwner } from './task-policy.js';
+import { clearDueNotificationsForTask } from './notification-service.js';
 
 const DELETE_BATCH_SIZE = 500;
 
@@ -130,6 +131,21 @@ export function deleteTaskForOwner(
     if (!row) {
       return null;
     }
+
+    // Remove open due/overdue notifications for this task and any cascaded
+    // subtasks/recurring instances before deleting them.
+    const childIds = client
+      .select({ id: tasks.id })
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.userId, ownerId),
+          sql`(${tasks.parentId} = ${taskId} OR ${tasks.baseTaskId} = ${taskId})`,
+        ),
+      )
+      .all()
+      .map((child) => child.id);
+    clearDueNotificationsForTask(client, ownerId, [taskId, ...childIds]);
 
     // Cascade-delete subtasks
     client

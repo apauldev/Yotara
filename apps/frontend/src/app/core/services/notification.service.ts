@@ -14,6 +14,7 @@ export class NotificationService {
 
   private readonly _notifications = signal<AppNotification[]>([]);
   private readonly _unreadCount = signal(0);
+  private activeLimit = 50;
   private readonly _permission = signal<NotificationPermission>(
     typeof globalThis.Notification !== 'undefined' ? globalThis.Notification.permission : 'default',
   );
@@ -71,13 +72,19 @@ export class NotificationService {
     );
   }
 
-  async fetchNotifications(limit = 50, background = false): Promise<void> {
+  async fetchNotifications(limit?: number, background = false): Promise<void> {
+    if (limit !== undefined) {
+      this.activeLimit = limit;
+    }
+    const effectiveLimit = limit ?? this.activeLimit;
     // The server evaluates due-state in the user's timezone, so every
     // notification call must carry it when the browser knows one.
     const zone = this.dueZone();
     const result = await firstValueFrom(
       this.http.get<AppNotification[]>(`${this.baseUrl}/notifications`, {
-        params: zone ? { limit: String(limit), tz: zone } : { limit: String(limit) },
+        params: zone
+          ? { limit: String(effectiveLimit), tz: zone }
+          : { limit: String(effectiveLimit) },
         headers: this.readHeaders(background),
         withCredentials: true,
       }),

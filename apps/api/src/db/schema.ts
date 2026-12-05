@@ -137,6 +137,8 @@ export const tasks = sqliteTable('tasks', {
   order: integer('sort_order').notNull().default(0),
   dueDate: text('due_date'),
   dueTime: text('due_time'),
+  dueNotifiedDate: text('due_notified_date'),
+  overdueNotifiedAt: text('overdue_notified_at'),
   simpleMode: integer('simple_mode', { mode: 'boolean' }).notNull().default(false),
   projectId: text('project_id').references(() => projects.id, { onDelete: 'set null' }),
   sectionId: text('section_id').references(() => projectSections.id, { onDelete: 'set null' }),
