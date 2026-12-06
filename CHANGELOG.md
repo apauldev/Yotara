@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.96.0](https://github.com/apauldev/Yotara/compare/v0.95.1...v0.96.0) (2026-12-06)
+
+
+### Features
+
+* **website:** refresh marketing site, blog, and self-hosting docs ([7590426](https://github.com/apauldev/Yotara/commit/7590426bc3409bb837b87820f104d5892c6d9cb8))
+
+
+### Bug Fixes
+
+* **website:** apply SEO polish, nav aria-label, and data path fix ([9d44818](https://github.com/apauldev/Yotara/commit/9d448181abb9a84ccb97d214fd74da6d021fd32b))
+* **website:** fix blog spacing, escaping, and 404 metadata ([cb59799](https://github.com/apauldev/Yotara/commit/cb59799309582bfc46f722fe2f8011b0120b31eb))
+
+
+### Chores
+
+* **website:** polish copy UX, footer landmarks, and WebP assets ([780a88c](https://github.com/apauldev/Yotara/commit/780a88c940a7ec6077b0d5ba47eeab6b5e1c4e6e))
+
 ## [0.95.1](https://github.com/apauldev/Yotara/compare/v0.95.0...v0.95.1) (2026-12-05)
 
 ## [0.95.0](https://github.com/apauldev/Yotara/compare/v0.94.24...v0.95.0) (2026-12-05)
