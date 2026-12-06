@@ -334,6 +334,7 @@ code {
 }
 
 .blog-card {
+  scroll-margin-top: 6rem;
   border: 1px solid rgba(191, 201, 193, 0.2);
   transition:
     box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1),

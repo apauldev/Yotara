@@ -29,7 +29,7 @@ function readingTimeFor(content) {
 }
 
 function renderContent(paragraphs) {
-  return paragraphs.map((p) => `<p>${p.trim()}</p>`).join('');
+  return paragraphs.map((p) => `<p>${escapeHtml(p.trim())}</p>`).join('');
 }
 
 function slugFor(title) {
@@ -44,16 +44,16 @@ function renderEntry(post) {
   const htmlContent = renderContent(post.content);
   const slug = slugFor(post.title);
   return `
-<article class="blog-card stagger-item group bg-surface-container-low rounded-2xl overflow-hidden transition-shadow duration-300" data-title="${escapeAttr(post.title)}" data-slug="${escapeAttr(slug)}" data-date="${post.date}" data-excerpt="${escapeAttr(excerpt)}">
+<article class="blog-card stagger-item group bg-surface-container-low rounded-2xl overflow-hidden transition-shadow duration-300" data-title="${escapeAttr(post.title)}" data-slug="${escapeAttr(slug)}" data-date="${escapeAttr(post.date)}" data-excerpt="${escapeAttr(excerpt)}">
   <div class="aspect-[16/9] overflow-hidden bg-surface-container-lowest">
-     <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="${post.image}" width="900" height="506" alt="${escapeAttr(post.title)}" loading="lazy" />
+     <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="${escapeAttr(post.image)}" width="900" height="506" alt="${escapeAttr(post.title)}" loading="lazy" />
   </div>
   <div class="p-6 md:p-8">
     <div class="flex items-center gap-2 text-sm text-outline tracking-wide mb-3 flex-wrap">
-      <time datetime="${post.date}">${formatDate(post.date)}</time>
+      <time datetime="${escapeAttr(post.date)}">${formatDate(post.date)}</time>
       <span aria-hidden="true">·</span>
       <span class="flex items-center gap-2">
-        <img class="blog-author-avatar" src="${post.author?.avatar || SITE_AUTHOR.avatar}" alt="${escapeAttr(post.author?.name || SITE_AUTHOR.name)}" width="36" height="36" loading="lazy" />
+        <img class="blog-author-avatar" src="${escapeAttr(post.author?.avatar || SITE_AUTHOR.avatar)}" alt="${escapeAttr(post.author?.name || SITE_AUTHOR.name)}" width="36" height="36" loading="lazy" />
         <span>${escapeHtml(post.author?.name || SITE_AUTHOR.name)}</span>
       </span>
       <span aria-hidden="true">·</span>
@@ -236,6 +236,7 @@ function expandCard(card) {
   clearCardTransition(full);
   full.classList.remove('hidden');
   full.style.maxHeight = '0';
+  void full.offsetHeight;
   requestAnimationFrame(() => {
     full.style.maxHeight = full.scrollHeight + 'px';
   });
@@ -246,6 +247,12 @@ function expandCard(card) {
   };
   full._onTransitionEnd = onEnd;
   full.addEventListener('transitionend', onEnd);
+  setTimeout(() => {
+    if (btn.getAttribute('aria-expanded') === 'true') {
+      full.style.maxHeight = '';
+      clearCardTransition(full);
+    }
+  }, 500);
 
   btn.setAttribute('aria-expanded', 'true');
   icon.classList.add('rotate-180');
