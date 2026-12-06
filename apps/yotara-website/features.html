@@ -3,34 +3,41 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Features — Yotara</title>
+    <title>Features — Quick Capture, Calendar & Themes | Yotara</title>
     <meta
       name="description"
-      content="Every feature in Yotara serves one purpose: helping you focus on what matters. Quick capture, a month calendar, projects, labels, recurring tasks, natural-language dates, markdown, and more."
+      content="Explore Yotara features: natural-language capture, Today and month Calendar views, color-coded labels, recurring tasks, Markdown notes, and JSON/CSV export."
     />
+    <meta name="theme-color" content="#0d2a1d" />
     <link rel="canonical" href="https://yotara.website/features" />
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
     <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
 
     <!-- Open Graph / Social -->
-    <meta property="og:title" content="Features — Yotara" />
+    <meta property="og:title" content="Features — Quick Capture, Calendar & Themes | Yotara" />
     <meta
       property="og:description"
-      content="Every feature in Yotara serves one purpose: helping you focus on what matters."
+      content="Explore Yotara features: natural-language capture, Today and month Calendar views, color-coded labels, recurring tasks, Markdown notes, and JSON/CSV export."
     />
     <meta property="og:url" content="https://yotara.website/features" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Yotara" />
     <meta property="og:locale" content="en_US" />
-    <meta property="og:image" content="https://yotara.website/assets/capture.webp" />
+    <meta property="og:image" content="https://yotara.website/assets/today.webp" />
+    <meta
+      property="og:image:alt"
+      content="Yotara Today view showing prioritized tasks, due times, and sidebar navigation"
+    />
+    <meta property="og:image:width" content="1400" />
+    <meta property="og:image:height" content="875" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@apauldev" />
-    <meta name="twitter:title" content="Features — Yotara" />
+    <meta name="twitter:title" content="Features — Quick Capture, Calendar & Themes | Yotara" />
     <meta
       name="twitter:description"
-      content="Every feature in Yotara serves one purpose: helping you focus on what matters."
+      content="Explore Yotara features: natural-language capture, Today and month Calendar views, color-coded labels, recurring tasks, Markdown notes, and JSON/CSV export."
     />
-    <meta name="twitter:image" content="https://yotara.website/assets/capture.webp" />
+    <meta name="twitter:image" content="https://yotara.website/assets/today.webp" />
     <link
       rel="preload"
       href="assets/fonts/manrope-latin.woff2"
@@ -108,6 +115,20 @@
             href="/blog"
             >Blog</a
           >
+          <a
+            class="nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50 inline-flex items-center gap-1.5"
+            href="https://github.com/apauldev/yotara"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Yotara on GitHub"
+          >
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+              />
+            </svg>
+            <span class="github-star-count text-xs hidden"></span>
+          </a>
         </div>
         <a
           class="btn-primary bg-primary text-on-primary px-6 py-3 rounded-2xl font-medium tracking-wide hidden md:inline-block text-center"
@@ -150,12 +171,23 @@
                 9 handcrafted themes
               </h2>
               <p class="text-lg text-on-surface-variant mb-6 leading-relaxed">
-                Every theme is designed by hand, not auto-generated from an algorithm. From the warm
-                forest floor to the deep ocean trench — pick the atmosphere that helps you focus.
+                Every theme is tuned by hand for contrast and calm. Click any palette below to
+                preview how Yotara looks in that theme.
               </p>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-                <div
-                  class="flex flex-col gap-2 p-4 rounded-xl bg-surface-container-highest cursor-default select-none"
+                <button
+                  type="button"
+                  class="theme-swatch-card is-active flex flex-col gap-2 p-4 rounded-xl bg-surface-container-highest select-none"
+                  aria-pressed="true"
+                  data-theme-swatch
+                  data-name="Light Forest"
+                  data-bg="#fcf9f0"
+                  data-surface="#ece7dd"
+                  data-primary="#0d2a1d"
+                  data-accent="#1d533b"
+                  data-chip="#dff0e7"
+                  data-text="#1c1c17"
+                  data-muted="#5d5952"
                 >
                   <div class="flex items-center gap-1.5">
                     <span
@@ -188,9 +220,20 @@
                     ></span>
                   </div>
                   <span class="text-xs font-semibold text-on-surface-variant">Light Forest</span>
-                </div>
-                <div
-                  class="flex flex-col gap-2 p-4 rounded-xl bg-surface-container-highest cursor-default select-none relative"
+                </button>
+                <button
+                  type="button"
+                  class="theme-swatch-card flex flex-col gap-2 p-4 rounded-xl bg-surface-container-highest select-none relative"
+                  aria-pressed="false"
+                  data-theme-swatch
+                  data-name="Dark Forest"
+                  data-bg="#1a241f"
+                  data-surface="#2b352f"
+                  data-primary="#a5d6a7"
+                  data-accent="#81c784"
+                  data-chip="#313c36"
+                  data-text="#d0e0d4"
+                  data-muted="#adc0b1"
                 >
                   <div class="flex items-center gap-1.5">
                     <span
@@ -229,9 +272,20 @@
                       >Dark</span
                     >
                   </div>
-                </div>
-                <div
-                  class="flex flex-col gap-2 p-4 rounded-xl bg-surface-container-highest cursor-default select-none"
+                </button>
+                <button
+                  type="button"
+                  class="theme-swatch-card flex flex-col gap-2 p-4 rounded-xl bg-surface-container-highest select-none"
+                  aria-pressed="false"
+                  data-theme-swatch
+                  data-name="Coastal Calm"
+                  data-bg="#f7f9fc"
+                  data-surface="#e6ecf2"
+                  data-primary="#1a365d"
+                  data-accent="#2a4365"
+                  data-chip="#e8f1f7"
+                  data-text="#1a1e22"
+                  data-muted="#5a646e"
                 >
                   <div class="flex items-center gap-1.5">
                     <span
@@ -264,9 +318,20 @@
                     ></span>
                   </div>
                   <span class="text-xs font-semibold text-on-surface-variant">Coastal Calm</span>
-                </div>
-                <div
-                  class="flex flex-col gap-2 p-4 rounded-xl bg-surface-container-highest cursor-default select-none"
+                </button>
+                <button
+                  type="button"
+                  class="theme-swatch-card flex flex-col gap-2 p-4 rounded-xl bg-surface-container-highest select-none"
+                  aria-pressed="false"
+                  data-theme-swatch
+                  data-name="Minimal Slate"
+                  data-bg="#f6f6f7"
+                  data-surface="#e7e7ea"
+                  data-primary="#1a1c1e"
+                  data-accent="#806000"
+                  data-chip="#ececed"
+                  data-text="#202025"
+                  data-muted="#555560"
                 >
                   <div class="flex items-center gap-1.5">
                     <span
@@ -299,9 +364,20 @@
                     ></span>
                   </div>
                   <span class="text-xs font-semibold text-on-surface-variant">Minimal Slate</span>
-                </div>
-                <div
-                  class="flex flex-col gap-2 p-4 rounded-xl bg-surface-container-highest cursor-default select-none"
+                </button>
+                <button
+                  type="button"
+                  class="theme-swatch-card flex flex-col gap-2 p-4 rounded-xl bg-surface-container-highest select-none"
+                  aria-pressed="false"
+                  data-theme-swatch
+                  data-name="Floral Blossoms"
+                  data-bg="#fbf5f7"
+                  data-surface="#efe0e6"
+                  data-primary="#7c2c4e"
+                  data-accent="#a53e66"
+                  data-chip="#f9ebf1"
+                  data-text="#2a1a22"
+                  data-muted="#6b5760"
                 >
                   <div class="flex items-center gap-1.5">
                     <span
@@ -334,9 +410,20 @@
                     ></span>
                   </div>
                   <span class="text-xs font-semibold text-on-surface-variant">Floral Blossoms</span>
-                </div>
-                <div
-                  class="flex flex-col gap-2 p-4 rounded-xl bg-surface-container-highest cursor-default select-none relative"
+                </button>
+                <button
+                  type="button"
+                  class="theme-swatch-card flex flex-col gap-2 p-4 rounded-xl bg-surface-container-highest select-none relative"
+                  aria-pressed="false"
+                  data-theme-swatch
+                  data-name="Midnight Amethyst"
+                  data-bg="#1a1625"
+                  data-surface="#2d263f"
+                  data-primary="#9575cd"
+                  data-accent="#b39ddb"
+                  data-chip="#362e4c"
+                  data-text="#e0d0f0"
+                  data-muted="#b0a0c0"
                 >
                   <div class="flex items-center gap-1.5">
                     <span
@@ -377,9 +464,20 @@
                       >Dark</span
                     >
                   </div>
-                </div>
-                <div
-                  class="flex flex-col gap-2 p-4 rounded-xl bg-surface-container-highest cursor-default select-none relative"
+                </button>
+                <button
+                  type="button"
+                  class="theme-swatch-card flex flex-col gap-2 p-4 rounded-xl bg-surface-container-highest select-none relative"
+                  aria-pressed="false"
+                  data-theme-swatch
+                  data-name="Ember Hearth"
+                  data-bg="#1c1410"
+                  data-surface="#2e221a"
+                  data-primary="#d98e4a"
+                  data-accent="#f0b26e"
+                  data-chip="#352a21"
+                  data-text="#ead9cb"
+                  data-muted="#b6a598"
                 >
                   <div class="flex items-center gap-1.5">
                     <span
@@ -418,9 +516,20 @@
                       >Dark</span
                     >
                   </div>
-                </div>
-                <div
-                  class="flex flex-col gap-2 p-4 rounded-xl bg-surface-container-highest cursor-default select-none"
+                </button>
+                <button
+                  type="button"
+                  class="theme-swatch-card flex flex-col gap-2 p-4 rounded-xl bg-surface-container-highest select-none"
+                  aria-pressed="false"
+                  data-theme-swatch
+                  data-name="Golden Hour"
+                  data-bg="#fefaf0"
+                  data-surface="#f0e6d2"
+                  data-primary="#8b5e3c"
+                  data-accent="#a67c52"
+                  data-chip="#fdf2e9"
+                  data-text="#3c3228"
+                  data-muted="#786e64"
                 >
                   <div class="flex items-center gap-1.5">
                     <span
@@ -453,9 +562,20 @@
                     ></span>
                   </div>
                   <span class="text-xs font-semibold text-on-surface-variant">Golden Hour</span>
-                </div>
-                <div
-                  class="flex flex-col gap-2 p-4 rounded-xl bg-surface-container-highest cursor-default select-none relative"
+                </button>
+                <button
+                  type="button"
+                  class="theme-swatch-card flex flex-col gap-2 p-4 rounded-xl bg-surface-container-highest select-none relative"
+                  aria-pressed="false"
+                  data-theme-swatch
+                  data-name="Deep Trench"
+                  data-bg="#0a121e"
+                  data-surface="#1a2436"
+                  data-primary="#009688"
+                  data-accent="#00bfa5"
+                  data-chip="#222d42"
+                  data-text="#c8dcf0"
+                  data-muted="#a0b4c8"
                 >
                   <div class="flex items-center gap-1.5">
                     <span
@@ -494,25 +614,43 @@
                       >Dark</span
                     >
                   </div>
-                </div>
+                </button>
               </div>
             </div>
             <div
-              class="relative w-full h-[300px] md:h-[400px] rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(28,28,23,0.08)] ring-1 ring-outline-variant/15 bg-surface"
+              id="theme-preview-window"
+              class="theme-preview-window relative w-full rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(28,28,23,0.08)] ring-1 ring-outline-variant/15"
             >
-              <div
-                class="absolute top-0 w-full h-12 bg-surface-container-low border-b border-outline-variant/15 flex items-center px-4 gap-2"
-              >
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div
-                  class="ml-4 flex-grow h-6 bg-surface-container-highest/50 rounded-md"
-                  aria-hidden="true"
-                ></div>
+              <div class="theme-preview-chrome h-12 flex items-center justify-between px-5">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold" id="theme-preview-name">Light Forest</span>
+                  <span class="text-xs theme-preview-muted">· live preview</span>
+                </div>
+                <span class="theme-preview-btn">+ Add Task</span>
               </div>
-              <div class="flex items-center justify-center h-full pt-12" aria-hidden="true">
-                <span class="material-symbols-outlined text-6xl text-outline-variant">palette</span>
+              <div class="p-6 space-y-3">
+                <div class="text-xs font-semibold tracking-wide theme-preview-muted">Today</div>
+                <div class="theme-preview-card flex items-center justify-between gap-3">
+                  <div>
+                    <div class="font-semibold text-sm">Prepare notes for Monday check-in</div>
+                    <div class="text-xs theme-preview-muted mt-1">Today, 10:30 AM · Work</div>
+                  </div>
+                  <span class="theme-preview-chip">Focus</span>
+                </div>
+                <div class="theme-preview-card flex items-center justify-between gap-3">
+                  <div>
+                    <div class="font-semibold text-sm">Pick up prescription from pharmacy</div>
+                    <div class="text-xs theme-preview-muted mt-1">Today, 5:30 PM · Personal</div>
+                  </div>
+                  <span class="theme-preview-chip">Errands</span>
+                </div>
+                <div class="theme-preview-card flex items-center justify-between gap-3">
+                  <div>
+                    <div class="font-semibold text-sm">Water balcony herbs &amp; repot basil</div>
+                    <div class="text-xs theme-preview-muted mt-1">Every 3 days · Home</div>
+                  </div>
+                  <span class="theme-preview-chip">Recurring</span>
+                </div>
               </div>
             </div>
           </div>
@@ -611,25 +749,14 @@
                 </li>
               </ul>
             </div>
-            <div
-              class="relative w-full h-[300px] md:h-[400px] rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(28,28,23,0.08)] ring-1 ring-outline-variant/15 bg-surface"
-            >
-              <div
-                class="absolute top-0 w-full h-12 bg-surface-container-low border-b border-outline-variant/15 flex items-center px-4 gap-2"
-              >
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div
-                  class="ml-4 flex-grow h-6 bg-surface-container-highest/50 rounded-md"
-                  aria-hidden="true"
-                ></div>
-              </div>
-              <div class="flex items-center justify-center h-full pt-12" aria-hidden="true">
-                <span class="material-symbols-outlined text-6xl text-outline-variant"
-                  >checklist</span
-                >
-              </div>
+            <div class="screenshot-frame">
+              <img
+                src="assets/today.webp"
+                alt="Yotara Today view showing prioritized tasks, due times, and sidebar navigation"
+                width="1400"
+                height="875"
+                loading="lazy"
+              />
             </div>
           </div>
         </div>
@@ -638,25 +765,50 @@
       <section class="py-24 bg-surface-container-low animate-in-left">
         <div class="max-w-7xl mx-auto px-8">
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-            <div
-              class="order-last lg:order-first relative w-full h-[300px] md:h-[400px] rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(28,28,23,0.08)] ring-1 ring-outline-variant/15 bg-surface-container-low"
-            >
-              <div
-                class="absolute top-0 w-full h-12 bg-surface-container-low border-b border-outline-variant/15 flex items-center px-4 gap-2"
-              >
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div
-                  class="ml-4 flex-grow h-6 bg-surface-container-highest/50 rounded-md"
-                  aria-hidden="true"
-                ></div>
-              </div>
-              <div class="flex items-center justify-center h-full pt-12" aria-hidden="true">
-                <span class="material-symbols-outlined text-6xl text-outline-variant"
-                  >move_to_inbox</span
+            <div class="order-last lg:order-first capture-sandbox">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="text-xs font-bold tracking-wide text-primary"
+                  >Try the capture bar</span
                 >
+                <span class="text-xs text-on-surface-variant">Parses locally as you type</span>
               </div>
+              <input
+                id="capture-sandbox-input"
+                type="text"
+                class="capture-sandbox-input mb-3"
+                value="Review Q4 budget tomorrow at 9am @Work #finance !high"
+                placeholder="Type a task like: Call mom Sunday @Personal !med"
+                aria-label="Try typing a task"
+                autocomplete="off"
+              />
+              <div class="flex flex-wrap gap-2 mb-4">
+                <button
+                  type="button"
+                  class="capture-preset-btn"
+                  data-capture-preset="Book dentist next Monday at 2pm @Health #errands"
+                >
+                  Dentist Monday
+                </button>
+                <button
+                  type="button"
+                  class="capture-preset-btn"
+                  data-capture-preset="Ship release notes today @Work #review !high"
+                >
+                  Release notes !high
+                </button>
+                <button
+                  type="button"
+                  class="capture-preset-btn"
+                  data-capture-preset="Buy coffee filters"
+                >
+                  Plain note &rarr; Inbox
+                </button>
+              </div>
+              <div
+                id="capture-sandbox-result"
+                class="p-4 rounded-xl bg-surface-container-low border border-outline-variant/20"
+                aria-live="polite"
+              ></div>
             </div>
             <div>
               <h2 class="text-[2rem] font-display font-bold text-on-surface mb-4 tracking-tight">
@@ -803,27 +955,26 @@
                     >Full keyboard navigation and screen-reader labels on every day.</span
                   >
                 </li>
+                <li class="flex items-start gap-3">
+                  <span
+                    class="material-symbols-outlined text-primary text-xl mt-0.5"
+                    aria-hidden="true"
+                    >check</span
+                  ><span class="text-on-surface-variant"
+                    >Read-only external calendar feeds (Google Calendar and ICS URLs), with feed
+                    credentials encrypted on your server.</span
+                  >
+                </li>
               </ul>
             </div>
-            <div
-              class="relative w-full h-[300px] md:h-[400px] rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(28,28,23,0.08)] ring-1 ring-outline-variant/15 bg-surface"
-            >
-              <div
-                class="absolute top-0 w-full h-12 bg-surface-container-low border-b border-outline-variant/15 flex items-center px-4 gap-2"
-              >
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div
-                  class="ml-4 flex-grow h-6 bg-surface-container-highest/50 rounded-md"
-                  aria-hidden="true"
-                ></div>
-              </div>
-              <div class="flex items-center justify-center h-full pt-12" aria-hidden="true">
-                <span class="material-symbols-outlined text-6xl text-outline-variant"
-                  >calendar_month</span
-                >
-              </div>
+            <div class="screenshot-frame">
+              <img
+                src="assets/calendar.webp"
+                alt="Yotara Calendar month view displaying scheduled tasks by day"
+                width="1400"
+                height="875"
+                loading="lazy"
+              />
             </div>
           </div>
         </div>
@@ -832,23 +983,14 @@
       <section class="py-24 bg-surface animate-in-left">
         <div class="max-w-7xl mx-auto px-8">
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-            <div
-              class="order-last lg:order-first relative w-full h-[300px] md:h-[400px] rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(28,28,23,0.08)] ring-1 ring-outline-variant/15 bg-surface-container-low"
-            >
-              <div
-                class="absolute top-0 w-full h-12 bg-surface-container-low border-b border-outline-variant/15 flex items-center px-4 gap-2"
-              >
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div
-                  class="ml-4 flex-grow h-6 bg-surface-container-highest/50 rounded-md"
-                  aria-hidden="true"
-                ></div>
-              </div>
-              <div class="flex items-center justify-center h-full pt-12" aria-hidden="true">
-                <span class="material-symbols-outlined text-6xl text-outline-variant">folder</span>
-              </div>
+            <div class="order-last lg:order-first screenshot-frame">
+              <img
+                src="assets/labels.webp"
+                alt="Yotara Labels view showing color-coded labels, task counts, and filtering"
+                width="1400"
+                height="875"
+                loading="lazy"
+              />
             </div>
             <div>
               <h2 class="text-[2rem] font-display font-bold text-on-surface mb-4 tracking-tight">
@@ -866,7 +1008,8 @@
                     aria-hidden="true"
                     >check</span
                   ><span class="text-on-surface-variant"
-                    >Projects with customizable colors — work, personal, any category.</span
+                    >Projects with customizable colors and @project capture shortcuts — work,
+                    personal, any category.</span
                   >
                 </li>
                 <li class="flex items-start gap-3">
@@ -1025,22 +1168,15 @@
                 </li>
               </ul>
             </div>
-            <div
-              class="relative w-full h-[300px] md:h-[400px] rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(28,28,23,0.08)] ring-1 ring-outline-variant/15 bg-surface"
-            >
-              <div
-                class="absolute top-0 w-full h-12 bg-surface-container-low border-b border-outline-variant/15 flex items-center px-4 gap-2"
-              >
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div
-                  class="ml-4 flex-grow h-6 bg-surface-container-highest/50 rounded-md"
-                  aria-hidden="true"
-                ></div>
-              </div>
-              <div class="flex items-center justify-center h-full pt-12" aria-hidden="true">
-                <span class="material-symbols-outlined text-6xl text-outline-variant">repeat</span>
+            <div>
+              <div class="phone-frame">
+                <img
+                  src="assets/mobile-calendar.webp"
+                  alt="Yotara mobile calendar and upcoming schedule view on a phone"
+                  width="520"
+                  height="1125"
+                  loading="lazy"
+                />
               </div>
             </div>
           </div>
@@ -1050,25 +1186,14 @@
       <section class="py-24 bg-surface animate-in-right">
         <div class="max-w-7xl mx-auto px-8">
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-            <div
-              class="order-last lg:order-first relative w-full h-[300px] md:h-[400px] rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(28,28,23,0.08)] ring-1 ring-outline-variant/15 bg-surface-container-low"
-            >
-              <div
-                class="absolute top-0 w-full h-12 bg-surface-container-low border-b border-outline-variant/15 flex items-center px-4 gap-2"
-              >
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div
-                  class="ml-4 flex-grow h-6 bg-surface-container-highest/50 rounded-md"
-                  aria-hidden="true"
-                ></div>
-              </div>
-              <div class="flex items-center justify-center h-full pt-12" aria-hidden="true">
-                <span class="material-symbols-outlined text-6xl text-outline-variant"
-                  >playlist_remove</span
-                >
-              </div>
+            <div class="order-last lg:order-first screenshot-frame">
+              <img
+                src="assets/task-modal.webp"
+                alt="Yotara task detail view with subtasks, priority, due date, and notes"
+                width="1400"
+                height="875"
+                loading="lazy"
+              />
             </div>
             <div>
               <h2 class="text-[2rem] font-display font-bold text-on-surface mb-4 tracking-tight">
@@ -1171,23 +1296,14 @@
                 </li>
               </ul>
             </div>
-            <div
-              class="relative w-full h-[300px] md:h-[400px] rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(28,28,23,0.08)] ring-1 ring-outline-variant/15 bg-surface"
-            >
-              <div
-                class="absolute top-0 w-full h-12 bg-surface-container-low border-b border-outline-variant/15 flex items-center px-4 gap-2"
-              >
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div
-                  class="ml-4 flex-grow h-6 bg-surface-container-highest/50 rounded-md"
-                  aria-hidden="true"
-                ></div>
-              </div>
-              <div class="flex items-center justify-center h-full pt-12" aria-hidden="true">
-                <span class="material-symbols-outlined text-6xl text-outline-variant">code</span>
-              </div>
+            <div class="screenshot-frame">
+              <img
+                src="assets/markdown-modal.webp"
+                alt="Yotara task note editor with Markdown formatting toolbar and live preview"
+                width="1400"
+                height="875"
+                loading="lazy"
+              />
             </div>
           </div>
         </div>
@@ -1196,25 +1312,14 @@
       <section class="py-24 bg-surface animate-in-left">
         <div class="max-w-7xl mx-auto px-8">
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-            <div
-              class="order-last lg:order-first relative w-full h-[300px] md:h-[400px] rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(28,28,23,0.08)] ring-1 ring-outline-variant/15 bg-surface-container-low"
-            >
-              <div
-                class="absolute top-0 w-full h-12 bg-surface-container-low border-b border-outline-variant/15 flex items-center px-4 gap-2"
-              >
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div
-                  class="ml-4 flex-grow h-6 bg-surface-container-highest/50 rounded-md"
-                  aria-hidden="true"
-                ></div>
-              </div>
-              <div class="flex items-center justify-center h-full pt-12" aria-hidden="true">
-                <span class="material-symbols-outlined text-6xl text-outline-variant"
-                  >database</span
-                >
-              </div>
+            <div class="order-last lg:order-first screenshot-frame">
+              <img
+                src="assets/data-export.webp"
+                alt="Yotara Settings data export panel for JSON and CSV downloads"
+                width="1200"
+                height="1021"
+                loading="lazy"
+              />
             </div>
             <div>
               <h2 class="text-[2rem] font-display font-bold text-on-surface mb-4 tracking-tight">
@@ -1270,22 +1375,58 @@
       <section class="py-24 bg-surface animate-in-right">
         <div class="max-w-7xl mx-auto px-8">
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-            <div
-              class="order-last lg:order-first relative w-full h-[300px] md:h-[400px] rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(28,28,23,0.08)] ring-1 ring-outline-variant/15 bg-surface-container-low"
-            >
-              <div
-                class="absolute top-0 w-full h-12 bg-surface-container-low border-b border-outline-variant/15 flex items-center px-4 gap-2"
-              >
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
-                <div
-                  class="ml-4 flex-grow h-6 bg-surface-container-highest/50 rounded-md"
-                  aria-hidden="true"
-                ></div>
+            <div class="order-last lg:order-first arch-card">
+              <div class="text-xs font-bold tracking-wide text-primary mb-4">
+                How self-hosted Yotara runs
               </div>
-              <div class="flex items-center justify-center h-full pt-12" aria-hidden="true">
-                <span class="material-symbols-outlined text-6xl text-outline-variant">shield</span>
+              <div class="arch-node">
+                <span class="material-symbols-outlined text-primary text-2xl" aria-hidden="true"
+                  >devices</span
+                >
+                <div>
+                  <div class="font-bold text-on-surface text-sm">Your Browser / Phone</div>
+                  <div class="text-xs text-on-surface-variant">
+                    Angular app served directly from your server
+                  </div>
+                </div>
+              </div>
+              <div class="arch-connector">
+                <span class="material-symbols-outlined text-base" aria-hidden="true"
+                  >arrow_downward</span
+                >
+                <span>HTTPS or localhost only — zero external analytics calls</span>
+              </div>
+              <div class="arch-node">
+                <span class="material-symbols-outlined text-primary text-2xl" aria-hidden="true"
+                  >deployed_code</span
+                >
+                <div>
+                  <div class="font-bold text-on-surface text-sm">
+                    Nginx + Fastify API Containers
+                  </div>
+                  <div class="text-xs text-on-surface-variant">
+                    Session auth, CSP headers, and REST API in Docker
+                  </div>
+                </div>
+              </div>
+              <div class="arch-connector">
+                <span class="material-symbols-outlined text-base" aria-hidden="true"
+                  >arrow_downward</span
+                >
+                <span>Local Docker volume (/app/apps/api/data)</span>
+              </div>
+              <div class="arch-node arch-node-server">
+                <span class="material-symbols-outlined text-primary text-2xl" aria-hidden="true"
+                  >database</span
+                >
+                <div>
+                  <div class="font-bold text-on-surface text-sm">
+                    Single SQLite File (yotara.db)
+                  </div>
+                  <div class="text-xs text-on-surface-variant">
+                    WAL mode, easy one-file backups, full JSON/CSV export
+                  </div>
+                </div>
               </div>
             </div>
             <div>
@@ -1343,14 +1484,18 @@
     <footer class="w-full mt-auto bg-inverse-surface">
       <div class="max-w-7xl mx-auto py-16 px-8 grid grid-cols-1 md:grid-cols-4 gap-12">
         <div class="md:col-span-1">
-          <h2 class="text-[1.25rem] font-bold text-surface-bright mb-4 font-headline">Yotara</h2>
-          <p class="leading-relaxed text-surface-variant mb-6">
+          <p class="text-[1.25rem] font-bold text-surface-bright mb-4 font-headline">Yotara</p>
+          <p class="leading-relaxed text-surface-variant mb-4">
             &copy; <span class="copyright-year">2026</span> Yotara. Built by
             <a href="https://github.com/apauldev" class="hover:underline">apauldev</a>.
           </p>
+          <p class="text-xs text-surface-variant leading-relaxed">
+            No cookies. No tracking. No analytics.
+            <a href="/privacy/" class="underline hover:text-surface-bright">Privacy</a>
+          </p>
         </div>
         <div>
-          <h4 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Pages</h4>
+          <h2 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Pages</h2>
           <ul class="space-y-3">
             <li>
               <a
@@ -1376,7 +1521,7 @@
           </ul>
         </div>
         <div>
-          <h4 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Resources</h4>
+          <h2 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Resources</h2>
           <ul class="space-y-3">
             <li>
               <a
@@ -1402,7 +1547,7 @@
           </ul>
         </div>
         <div>
-          <h4 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">GitHub</h4>
+          <h2 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">GitHub</h2>
           <ul class="space-y-3">
             <li>
               <a
@@ -1429,30 +1574,6 @@
         </div>
       </div>
     </footer>
-
-    <div
-      id="gdpr-banner"
-      class="fixed bottom-0 left-0 right-0 z-50 bg-inverse-surface text-surface-bright px-6 py-4 shadow-2xl translate-y-full transition-transform duration-500"
-      role="alert"
-      aria-live="polite"
-    >
-      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center gap-4">
-        <p class="text-sm leading-relaxed flex-grow">
-          No cookies. No tracking. No analytics. Cloudflare handles CDN and hosting.
-          <a
-            href="/privacy/"
-            class="text-primary-fixed underline hover:no-underline whitespace-nowrap"
-            >Learn more</a
-          >
-        </p>
-        <button
-          id="gdpr-dismiss"
-          class="shrink-0 bg-surface-bright text-inverse-surface px-5 py-3 rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity min-h-[44px]"
-        >
-          Got it
-        </button>
-      </div>
-    </div>
 
     <script src="js/scripts.js"></script>
   </body>

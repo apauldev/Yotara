@@ -3,32 +3,39 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Install — Yotara</title>
+    <title>Self-Host Yotara with Docker & SQLite | Install Guide</title>
     <meta
       name="description"
-      content="Get started with Yotara in minutes. Deploy on your own server with Docker or Docker Compose. Self-hosted, no vendor lock-in."
+      content="Deploy Yotara on your own server in minutes with Docker Compose and SQLite. Includes .env setup, HTTPS origins, persistent volumes, and WAL-safe backups."
     />
+    <meta name="theme-color" content="#0d2a1d" />
     <link rel="canonical" href="https://yotara.website/install" />
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
     <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
 
     <!-- Open Graph / Social -->
-    <meta property="og:title" content="Install — Yotara" />
+    <meta property="og:title" content="Self-Host Yotara with Docker & SQLite | Install Guide" />
     <meta
       property="og:description"
-      content="Get started with Yotara in minutes. Self-hosted with Docker."
+      content="Deploy Yotara on your own server in minutes with Docker Compose and SQLite. Includes .env setup, HTTPS origins, persistent volumes, and WAL-safe backups."
     />
     <meta property="og:url" content="https://yotara.website/install" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Yotara" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:image" content="https://yotara.website/assets/today.webp" />
+    <meta
+      property="og:image:alt"
+      content="Yotara self-hosted task manager Today view running in Docker"
+    />
+    <meta property="og:image:width" content="1400" />
+    <meta property="og:image:height" content="875" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@apauldev" />
-    <meta name="twitter:title" content="Install — Yotara" />
+    <meta name="twitter:title" content="Self-Host Yotara with Docker & SQLite | Install Guide" />
     <meta
       name="twitter:description"
-      content="Get started with Yotara in minutes. Self-hosted with Docker."
+      content="Deploy Yotara on your own server in minutes with Docker Compose and SQLite. Includes .env setup, HTTPS origins, persistent volumes, and WAL-safe backups."
     />
     <meta name="twitter:image" content="https://yotara.website/assets/today.webp" />
     <link
@@ -59,6 +66,36 @@
             "position": 2,
             "name": "Install",
             "item": "https://yotara.website/install"
+          }
+        ]
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "HowTo",
+        "name": "Self-host Yotara with Docker Compose",
+        "description": "Deploy Yotara on your own server using Docker Compose and SQLite.",
+        "totalTime": "PT15M",
+        "tool": [
+          { "@type": "HowToTool", "name": "Docker Engine and Docker Compose" },
+          { "@type": "HowToTool", "name": "OpenSSL" }
+        ],
+        "step": [
+          {
+            "@type": "HowToStep",
+            "name": "Download Docker Compose configuration",
+            "text": "Download docker-compose.selfhost.yml as docker-compose.yml onto your server."
+          },
+          {
+            "@type": "HowToStep",
+            "name": "Create .env secrets and configuration",
+            "text": "Generate BETTER_AUTH_SECRET, set RESEND_API_KEY and EMAIL_FROM, configure HTTPS origin URLs when off localhost, and restrict .env file permissions."
+          },
+          {
+            "@type": "HowToStep",
+            "name": "Start the containers",
+            "text": "Run docker compose up -d and visit your configured host to create your account."
           }
         ]
       }
@@ -108,6 +145,20 @@
             href="/blog"
             >Blog</a
           >
+          <a
+            class="nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50 inline-flex items-center gap-1.5"
+            href="https://github.com/apauldev/yotara"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Yotara on GitHub"
+          >
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+              />
+            </svg>
+            <span class="github-star-count text-xs hidden"></span>
+          </a>
         </div>
         <a
           class="btn-primary bg-primary text-on-primary px-6 py-3 rounded-2xl font-medium tracking-wide hidden md:inline-block text-center"
@@ -199,13 +250,13 @@
                 >key</span
               >
               <div>
-                <h3 class="font-semibold text-on-surface mb-1">Set two keys</h3>
+                <h3 class="font-semibold text-on-surface mb-1">Set your keys &amp; sender</h3>
                 <p class="text-on-surface-variant text-sm leading-relaxed">
-                  You must generate a
+                  Generate a
                   <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
                     >BETTER_AUTH_SECRET</code
                   >
-                  to sign sessions, and a free
+                  to sign sessions, add a free
                   <a
                     class="text-primary font-semibold hover:underline"
                     href="https://resend.com"
@@ -213,8 +264,12 @@
                     rel="noopener noreferrer"
                     >Resend</a
                   >
-                  API key for verification and password-reset emails. Without either, the stack
-                  refuses to boot in production.
+                  API key, and set
+                  <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
+                    >EMAIL_FROM</code
+                  >
+                  to an address verified in your Resend account (the default belongs to
+                  yotara.website).
                 </p>
               </div>
             </div>
@@ -225,8 +280,18 @@
               <div>
                 <h3 class="font-semibold text-on-surface mb-1">Plan for persistence</h3>
                 <p class="text-on-surface-variant text-sm leading-relaxed">
-                  Your data lives in a SQLite file. Keep it on a named volume or mounted path so it
-                  survives container restarts.
+                  Your data lives in SQLite on the
+                  <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
+                    >yotara_api_data</code
+                  >
+                  named volume. If you swap in a host bind mount instead, set ownership to UID
+                  <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
+                    >1000:1000</code
+                  >
+                  (the API runs as non-root
+                  <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
+                    >node</code
+                  >).
                 </p>
               </div>
             </div>
@@ -237,11 +302,15 @@
               <div>
                 <h3 class="font-semibold text-on-surface mb-1">Back it up</h3>
                 <p class="text-on-surface-variant text-sm leading-relaxed">
-                  You own the data, which means you own the backups. Yotara runs SQLite in WAL mode
-                  — use
+                  Yotara runs SQLite in WAL mode inside the Docker volume (the API image has no
                   <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
-                    >sqlite3 yotara.db ".backup yotara-backup.db"</code
-                  >, or copy the database while the app is stopped, and keep backups off-server.
+                    >sqlite3</code
+                  >
+                  CLI). Back up with an ephemeral Alpine container running
+                  <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
+                    >sqlite3 /data/yotara.db ".backup ..."</code
+                  >
+                  or stop the stack before copying the volume files.
                 </p>
               </div>
             </div>
@@ -250,11 +319,26 @@
                 >dns</span
               >
               <div>
-                <h3 class="font-semibold text-on-surface mb-1">Expose it safely</h3>
+                <h3 class="font-semibold text-on-surface mb-1">Use HTTPS off localhost</h3>
                 <p class="text-on-surface-variant text-sm leading-relaxed">
-                  For real use, put it behind a domain with TLS. The included nginx config serves
-                  plain HTTP on port 80. Add a TLS-terminating reverse proxy (e.g. Caddy, nginx with
-                  certbot, or Cloudflare Tunnel) in front of it.
+                  Production session cookies set the
+                  <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
+                    >Secure</code
+                  >
+                  flag, so plain HTTP only works on
+                  <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
+                    >localhost</code
+                  >. On any remote host or domain, put nginx behind HTTPS (Caddy, nginx + certbot,
+                  or Cloudflare Tunnel) and set
+                  <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
+                    >APP_BASE_URL</code
+                  >,
+                  <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
+                    >FRONTEND_BASE_URL</code
+                  >, and
+                  <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
+                    >TRUSTED_ORIGINS</code
+                  >.
                 </p>
               </div>
             </div>
@@ -290,12 +374,10 @@
               <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
               <div class="ml-auto">
                 <button
+                  type="button"
+                  data-copy-btn
+                  data-copy-text="curl -o docker-compose.yml https://raw.githubusercontent.com/apauldev/yotara/main/docker-compose.selfhost.yml &amp;&amp; cat &lt;&lt;EOF &gt; .env&#10;BETTER_AUTH_SECRET=$(openssl rand -base64 32)&#10;RESEND_API_KEY=re_your_key_here&#10;EMAIL_FROM=noreply@yourdomain.com&#10;EOF&#10;chmod 600 .env &amp;&amp; docker compose up -d"
                   class="text-xs text-on-surface-variant hover:text-on-surface transition-colors px-3 py-1 rounded-lg bg-surface-container-highest/50"
-                  onclick="
-                    navigator.clipboard?.writeText(
-                      'curl -o docker-compose.yml https://raw.githubusercontent.com/apauldev/yotara/main/docker-compose.selfhost.yml && export BETTER_AUTH_SECRET=$(openssl rand -base64 32) && export RESEND_API_KEY=re_your_key_here && docker compose up -d',
-                    )
-                  "
                   aria-label="Copy Docker Compose command"
                 >
                   <span class="material-symbols-outlined text-base">content_copy</span>
@@ -307,9 +389,12 @@
               style="background: #1c1c17; color: #e5e2da"
             ><span style="color: #acf2cb;">$</span> curl -o docker-compose.yml \
   https://raw.githubusercontent.com/apauldev/yotara/main/docker-compose.selfhost.yml
-<span style="color: #acf2cb;">$</span> export BETTER_AUTH_SECRET=$(openssl rand -base64 32)
-<span style="color: #acf2cb;">$</span> export RESEND_API_KEY=re_your_key_here
-<span style="color: #acf2cb;">$</span> docker compose up -d</pre>
+<span style="color: #acf2cb;">$</span> cat &lt;&lt;EOF &gt; .env
+BETTER_AUTH_SECRET=$(openssl rand -base64 32)
+RESEND_API_KEY=re_your_key_here
+EMAIL_FROM=noreply@yourdomain.com
+EOF
+<span style="color: #acf2cb;">$</span> chmod 600 .env &amp;&amp; docker compose up -d</pre>
           </div>
           <p class="text-on-surface-variant text-lg">
             → Open
@@ -318,7 +403,11 @@
             >
           </p>
           <p class="text-on-surface-variant mt-6 text-base leading-relaxed">
-            The API refuses to boot without a
+            Saving settings in
+            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
+              >.env</code
+            >
+            keeps secrets out of shell history and survives restarts. The API requires a
             <a
               class="text-primary font-semibold hover:underline"
               href="https://resend.com"
@@ -326,12 +415,59 @@
               rel="noopener noreferrer"
               >Resend</a
             >
-            API key — it powers signup verification and password resets, and the free tier is plenty
-            for personal use. Once you've verified a sender domain with Resend, set
+            API key in production, and
             <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
               >EMAIL_FROM</code
             >
-            to match it.
+            must match a domain verified in your Resend account (the fallback
+            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
+              >noreply@email.yotara.website</code
+            >
+            will fail with your key; use
+            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
+              >onboarding@resend.dev</code
+            >
+            if only testing to your own Resend account email).
+          </p>
+          <p class="text-on-surface-variant mt-4 text-base leading-relaxed">
+            <strong class="text-on-surface">Deploying to a real domain?</strong> Put port
+            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
+              >8080</code
+            >
+            behind HTTPS and add
+            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
+              >APP_BASE_URL</code
+            >,
+            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
+              >FRONTEND_BASE_URL</code
+            >, and
+            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
+              >TRUSTED_ORIGINS</code
+            >
+            (all set to your
+            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
+              >https://your-domain</code
+            >
+            with no
+            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
+              >/api</code
+            >
+            suffix) to
+            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
+              >.env</code
+            >. For local-only evaluation without Resend, set
+            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
+              >DEV_MODE=true</code
+            >
+            and
+            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
+              >ALLOW_DEV_MODE_IN_PRODUCTION=true</code
+            >
+            instead of
+            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
+              >RESEND_API_KEY</code
+            >
+            — never enable that on a public server.
           </p>
         </div>
       </section>
@@ -363,12 +499,10 @@
               <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
               <div class="ml-auto">
                 <button
+                  type="button"
+                  data-copy-btn
+                  data-copy-target="compose-code"
                   class="text-xs text-on-surface-variant hover:text-on-surface transition-colors px-3 py-1 rounded-lg bg-surface-container-highest/50"
-                  onclick="
-                    navigator.clipboard?.writeText(
-                      document.getElementById('compose-code').innerText,
-                    )
-                  "
                   aria-label="Copy Docker Compose file"
                 >
                   <span class="material-symbols-outlined text-base">content_copy</span>
@@ -382,6 +516,7 @@
             ><span style="color: #91d5b0;">services:</span>
   api:
     image: apauldev2/yotara-api:v0.95.1
+    restart: unless-stopped
     environment:
       DATABASE_URL: /app/apps/api/data/yotara.db
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
@@ -389,9 +524,12 @@
       TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-http://localhost:8080}
       TRUST_PROXY: ${TRUST_PROXY:-172.16.0.0/12}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET?set a strong BETTER_AUTH_SECRET (openssl rand -base64 32)}
+      CALENDAR_ENCRYPTION_KEY: ${CALENDAR_ENCRYPTION_KEY:-}
       HOST: 0.0.0.0
       PORT: ${PORT:-3000}
       NODE_ENV: ${NODE_ENV:-production}
+      DEV_MODE: ${DEV_MODE:-}
+      ALLOW_DEV_MODE_IN_PRODUCTION: ${ALLOW_DEV_MODE_IN_PRODUCTION:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       EMAIL_FROM: ${EMAIL_FROM:-noreply@email.yotara.website}
       CONTENT_SECURITY_POLICY: ${CONTENT_SECURITY_POLICY:-default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'}
@@ -407,6 +545,7 @@
 
   frontend:
     image: apauldev2/yotara-frontend:v0.95.1
+    restart: unless-stopped
     depends_on:
       - api
     environment:
@@ -417,14 +556,41 @@
 <span style="color: #91d5b0;">volumes:</span>
   yotara_api_data:</pre>
           </div>
-          <p class="text-lg text-on-surface-variant mb-4">Then run:</p>
+          <p class="text-lg text-on-surface-variant mb-4">
+            Create a
+            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
+              >.env</code
+            >
+            file alongside it and start the stack:
+          </p>
           <div class="rounded-2xl overflow-hidden ring-1 ring-outline-variant/15 mb-6">
+            <div
+              class="h-12 bg-surface-container-low border-b border-outline-variant/15 flex items-center px-4 gap-2"
+            >
+              <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
+              <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
+              <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
+              <div class="ml-auto">
+                <button
+                  type="button"
+                  data-copy-btn
+                  data-copy-text="cat &lt;&lt;EOF &gt; .env&#10;BETTER_AUTH_SECRET=$(openssl rand -base64 32)&#10;RESEND_API_KEY=re_your_key_here&#10;EMAIL_FROM=noreply@yourdomain.com&#10;EOF&#10;chmod 600 .env &amp;&amp; docker compose up -d"
+                  class="text-xs text-on-surface-variant hover:text-on-surface transition-colors px-3 py-1 rounded-lg bg-surface-container-highest/50"
+                  aria-label="Copy environment setup and start command"
+                >
+                  <span class="material-symbols-outlined text-base">content_copy</span>
+                </button>
+              </div>
+            </div>
             <pre
               class="p-4 text-sm leading-relaxed overflow-x-auto font-mono"
               style="background: #1c1c17; color: #e5e2da"
-            ><span style="color: #acf2cb;">$</span> export BETTER_AUTH_SECRET=$(openssl rand -base64 32)
-<span style="color: #acf2cb;">$</span> export RESEND_API_KEY=re_your_key_here
-<span style="color: #acf2cb;">$</span> docker compose up -d</pre>
+            ><span style="color: #acf2cb;">$</span> cat &lt;&lt;EOF &gt; .env
+BETTER_AUTH_SECRET=$(openssl rand -base64 32)
+RESEND_API_KEY=re_your_key_here
+EMAIL_FROM=noreply@yourdomain.com
+EOF
+<span style="color: #acf2cb;">$</span> chmod 600 .env &amp;&amp; docker compose up -d</pre>
           </div>
           <p class="text-on-surface-variant text-lg">
             → Open
@@ -482,26 +648,37 @@
                 >check_circle</span
               >
               <span class="text-on-surface-variant"
-                >A free Resend API key for verification and reset emails</span
+                >A free Resend API key and verified sender address for verification and reset
+                emails</span
               >
             </div>
           </div>
           <p class="text-on-surface-variant mt-6 text-base">
             That's it — no external database, no Redis, and no mail server to run (email delivery
-            uses Resend's free tier). Generate your
+            uses Resend's free tier). Put your generated
             <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
               >BETTER_AUTH_SECRET</code
             >
-            with
-            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
+            (<code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
               >openssl rand -base64 32</code
-            >
-            and export it, along with your
+            >),
             <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
               >RESEND_API_KEY</code
-            >, before
+            >, and
             <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
-              >docker compose up</code
+              >EMAIL_FROM</code
+            >
+            in a
+            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
+              >.env</code
+            >
+            file next to
+            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
+              >docker-compose.yml</code
+            >
+            before running
+            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
+              >docker compose up -d</code
             >.
           </p>
         </div>
@@ -530,30 +707,58 @@
                 >check_circle</span
               >
               <span class="text-on-surface-variant"
-                ><strong class="text-on-surface">Serve over HTTPS</strong> with a real domain and a
-                valid certificate — the stack ships security headers, but TLS is on you.</span
-              >
-            </li>
-            <li class="flex items-start gap-3 p-4 rounded-2xl bg-surface">
-              <span class="material-symbols-outlined text-primary mt-0.5" aria-hidden="true"
-                >check_circle</span
-              >
-              <span class="text-on-surface-variant"
-                ><strong class="text-on-surface">Persist the database</strong> on a named volume
-                (the Compose file does this) or a backed-up mount.</span
-              >
-            </li>
-            <li class="flex items-start gap-3 p-4 rounded-2xl bg-surface">
-              <span class="material-symbols-outlined text-primary mt-0.5" aria-hidden="true"
-                >check_circle</span
-              >
-              <span class="text-on-surface-variant"
-                ><strong class="text-on-surface">Automate backups</strong> with
+                ><strong class="text-on-surface">Serve over HTTPS with matching origins</strong> —
+                production session cookies require HTTPS outside
                 <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
-                  >sqlite3 yotara.db ".backup yotara-backup.db"</code
+                  >localhost</code
+                >. Put port 8080 behind a TLS proxy and set
+                <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
+                  >APP_BASE_URL</code
+                >,
+                <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
+                  >FRONTEND_BASE_URL</code
+                >, and
+                <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
+                  >TRUSTED_ORIGINS</code
                 >
-                (WAL-safe) or a copy taken while the app is stopped, and test a restore
-                occasionally.</span
+                to your
+                <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
+                  >https://</code
+                >
+                URL.</span
+              >
+            </li>
+            <li class="flex items-start gap-3 p-4 rounded-2xl bg-surface">
+              <span class="material-symbols-outlined text-primary mt-0.5" aria-hidden="true"
+                >check_circle</span
+              >
+              <span class="text-on-surface-variant"
+                ><strong class="text-on-surface">Persist the database</strong> on the named volume
+                (the Compose file does this) or a host bind mount owned by UID
+                <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
+                  >1000:1000</code
+                >.</span
+              >
+            </li>
+            <li class="flex items-start gap-3 p-4 rounded-2xl bg-surface">
+              <span class="material-symbols-outlined text-primary mt-0.5" aria-hidden="true"
+                >check_circle</span
+              >
+              <span class="text-on-surface-variant"
+                ><strong class="text-on-surface">Automate WAL-safe backups</strong> with
+                <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
+                  >docker run --rm -v &lt;project&gt;_yotara_api_data:/data:ro -v "$(pwd)":/backups
+                  alpine:3.21 sh -c 'apk add --no-cache sqlite &gt;/dev/null &amp;&amp; sqlite3
+                  /data/yotara.db ".backup /backups/yotara-backup.db"'</code
+                >
+                (replace
+                <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
+                  >&lt;project&gt;</code
+                >
+                with your directory name from
+                <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
+                  >docker volume ls</code
+                >), and test a restore occasionally.</span
               >
             </li>
             <li class="flex items-start gap-3 p-4 rounded-2xl bg-surface">
@@ -605,7 +810,7 @@
               class="inline-flex items-center gap-2 bg-surface-container-low text-on-surface font-semibold px-8 py-4 rounded-2xl hover:bg-surface-container-high transition-all ring-1 ring-outline-variant/20"
               href="https://hub.docker.com/u/apauldev2"
             >
-              <span class="material-symbols-outlined" aria-hidden="true">container</span>
+              <span class="material-symbols-outlined" aria-hidden="true">deployed_code</span>
               Docker Hub
             </a>
             <a
@@ -634,12 +839,7 @@
             Coming soon
           </h2>
           <div class="stagger-container grid grid-cols-1 md:grid-cols-2 gap-8">
-            <a
-              href="https://github.com/users/apauldev/projects/1"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="stagger-item p-8 rounded-2xl bg-surface/60 ring-1 ring-outline-variant/10 hover:bg-surface-container-high/50 transition-colors block"
-            >
+            <div class="stagger-item p-8 rounded-2xl bg-surface/60 ring-1 ring-outline-variant/10">
               <div class="flex items-center gap-3 mb-4">
                 <span class="text-2xl" aria-hidden="true">🔜</span>
                 <h3 class="text-xl font-bold font-headline text-on-surface">
@@ -652,35 +852,23 @@
               </p>
               <span
                 class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed/30 text-primary text-sm font-medium"
-                >Follow along
-                <span class="material-symbols-outlined text-base" aria-hidden="true"
-                  >arrow_forward</span
-                ></span
+                >On the roadmap</span
               >
-            </a>
-            <a
-              href="https://github.com/users/apauldev/projects/1"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="stagger-item p-8 rounded-2xl bg-surface/60 ring-1 ring-outline-variant/10 hover:bg-surface-container-high/50 transition-colors block"
-            >
+            </div>
+            <div class="stagger-item p-8 rounded-2xl bg-surface/60 ring-1 ring-outline-variant/10">
               <div class="flex items-center gap-3 mb-4">
                 <span class="text-2xl" aria-hidden="true">🔜</span>
-                <h3 class="text-xl font-bold font-headline text-on-surface">
-                  Managed Yotara Cloud
-                </h3>
+                <h3 class="text-xl font-bold font-headline text-on-surface">Hosted Yotara Cloud</h3>
               </div>
               <p class="text-on-surface-variant leading-relaxed mb-6">
-                Let us host it for you. Managed backups, automatic updates, and priority support.
+                A hosted single-instance option with a free tier and an inexpensive Pro plan — no
+                server setup required.
               </p>
               <span
                 class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed/30 text-primary text-sm font-medium"
-                >Follow along
-                <span class="material-symbols-outlined text-base" aria-hidden="true"
-                  >arrow_forward</span
-                ></span
+                >On the roadmap</span
               >
-            </a>
+            </div>
           </div>
         </div>
       </section>
@@ -689,14 +877,18 @@
     <footer class="w-full mt-auto bg-inverse-surface">
       <div class="max-w-7xl mx-auto py-16 px-8 grid grid-cols-1 md:grid-cols-4 gap-12">
         <div class="md:col-span-1">
-          <h2 class="text-[1.25rem] font-bold text-surface-bright mb-4 font-headline">Yotara</h2>
-          <p class="leading-relaxed text-surface-variant mb-6">
+          <p class="text-[1.25rem] font-bold text-surface-bright mb-4 font-headline">Yotara</p>
+          <p class="leading-relaxed text-surface-variant mb-4">
             &copy; <span class="copyright-year">2026</span> Yotara. Built by
             <a href="https://github.com/apauldev" class="hover:underline">apauldev</a>.
           </p>
+          <p class="text-xs text-surface-variant leading-relaxed">
+            No cookies. No tracking. No analytics.
+            <a href="/privacy/" class="underline hover:text-surface-bright">Privacy</a>
+          </p>
         </div>
         <div>
-          <h4 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Pages</h4>
+          <h2 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Pages</h2>
           <ul class="space-y-3">
             <li>
               <a
@@ -722,7 +914,7 @@
           </ul>
         </div>
         <div>
-          <h4 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Resources</h4>
+          <h2 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Resources</h2>
           <ul class="space-y-3">
             <li>
               <a
@@ -748,7 +940,7 @@
           </ul>
         </div>
         <div>
-          <h4 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">GitHub</h4>
+          <h2 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">GitHub</h2>
           <ul class="space-y-3">
             <li>
               <a
@@ -775,30 +967,6 @@
         </div>
       </div>
     </footer>
-
-    <div
-      id="gdpr-banner"
-      class="fixed bottom-0 left-0 right-0 z-50 bg-inverse-surface text-surface-bright px-6 py-4 shadow-2xl translate-y-full transition-transform duration-500"
-      role="alert"
-      aria-live="polite"
-    >
-      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center gap-4">
-        <p class="text-sm leading-relaxed flex-grow">
-          No cookies. No tracking. No analytics. Cloudflare handles CDN and hosting.
-          <a
-            href="/privacy/"
-            class="text-primary-fixed underline hover:no-underline whitespace-nowrap"
-            >Learn more</a
-          >
-        </p>
-        <button
-          id="gdpr-dismiss"
-          class="shrink-0 bg-surface-bright text-inverse-surface px-5 py-3 rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity min-h-[44px]"
-        >
-          Got it
-        </button>
-      </div>
-    </div>
 
     <script src="js/scripts.js"></script>
   </body>

@@ -3,7 +3,7 @@ const PER_PAGE = 5;
 const SITE_NAME = 'Yotara';
 const SITE_URL = 'https://yotara.website';
 const BLOG_DESCRIPTION =
-  'Thoughts, updates, and deep dives into building focused digital environments.';
+  'Read Yotara dev notes on SQLite storage, self-hosting in Docker, privacy-first design, natural-language task capture, themes, and security hardening.';
 const SITE_AUTHOR = { name: 'apauldev', avatar: 'assets/author-thumb.jpg' };
 
 function formatDate(iso) {
@@ -29,12 +29,7 @@ function readingTimeFor(content) {
 }
 
 function renderContent(paragraphs) {
-  return paragraphs.map((p) => `<p>${p.trim()}</p>`).join('');
-}
-
-function renderSrcset(url) {
-  const base = url.split('?')[0];
-  return `${base}?w=600&h=338&fit=crop 600w, ${base}?w=900&h=506&fit=crop 900w, ${base}?w=1200&h=675&fit=crop 1200w`;
+  return paragraphs.map((p) => `<p>${escapeHtml(p.trim())}</p>`).join('');
 }
 
 function slugFor(title) {
@@ -49,16 +44,16 @@ function renderEntry(post) {
   const htmlContent = renderContent(post.content);
   const slug = slugFor(post.title);
   return `
-<article class="blog-card stagger-item group bg-surface-container-low rounded-2xl overflow-hidden transition-shadow duration-300" data-title="${escapeAttr(post.title)}" data-slug="${escapeAttr(slug)}" data-date="${post.date}" data-excerpt="${escapeAttr(excerpt)}">
+<article class="blog-card stagger-item group bg-surface-container-low rounded-2xl overflow-hidden transition-shadow duration-300" data-title="${escapeAttr(post.title)}" data-slug="${escapeAttr(slug)}" data-date="${escapeAttr(post.date)}" data-excerpt="${escapeAttr(excerpt)}">
   <div class="aspect-[16/9] overflow-hidden bg-surface-container-lowest">
-     <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="${post.image}" srcset="${renderSrcset(post.image)}" sizes="(max-width: 768px) 100vw, 896px" alt="${escapeAttr(post.title)}" loading="lazy" />
+     <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="${escapeAttr(post.image)}" width="900" height="506" alt="${escapeAttr(post.title)}" loading="lazy" />
   </div>
   <div class="p-6 md:p-8">
     <div class="flex items-center gap-2 text-sm text-outline tracking-wide mb-3 flex-wrap">
-      <time datetime="${post.date}">${formatDate(post.date)}</time>
+      <time datetime="${escapeAttr(post.date)}">${formatDate(post.date)}</time>
       <span aria-hidden="true">·</span>
       <span class="flex items-center gap-2">
-        <img class="blog-author-avatar" src="${post.author?.avatar || SITE_AUTHOR.avatar}" alt="${escapeAttr(post.author?.name || SITE_AUTHOR.name)}" width="36" height="36" loading="lazy" />
+        <img class="blog-author-avatar" src="${escapeAttr(post.author?.avatar || SITE_AUTHOR.avatar)}" alt="${escapeAttr(post.author?.name || SITE_AUTHOR.name)}" width="36" height="36" loading="lazy" />
         <span>${escapeHtml(post.author?.name || SITE_AUTHOR.name)}</span>
       </span>
       <span aria-hidden="true">·</span>
@@ -71,10 +66,16 @@ function renderEntry(post) {
         <div class="mt-4 pt-4 border-t border-outline-variant/20">${htmlContent}</div>
       </div>
     </div>
-    <button class="blog-toggle self-start mt-4 inline-flex items-center gap-2 text-primary font-semibold hover:text-primary-container transition-colors" aria-expanded="false">
-      <span class="blog-toggle-text">Read more</span>
-      <span class="blog-toggle-icon material-symbols-outlined text-sm transition-transform duration-300" aria-hidden="true">expand_more</span>
-    </button>
+    <div class="mt-4 flex flex-wrap items-center gap-4">
+      <button class="blog-toggle self-start inline-flex items-center gap-2 text-primary font-semibold hover:text-primary-container transition-colors" aria-expanded="false">
+        <span class="blog-toggle-text">Read more</span>
+        <span class="blog-toggle-icon material-symbols-outlined text-sm transition-transform duration-300" aria-hidden="true">expand_more</span>
+      </button>
+      <button type="button" class="blog-share-link text-sm text-on-surface-variant hover:text-primary transition-colors inline-flex items-center gap-1" data-slug="${escapeAttr(slug)}">
+        <span class="material-symbols-outlined text-base" aria-hidden="true">link</span>
+        <span>Copy link</span>
+      </button>
+    </div>
   </div>
 </article>`;
 }
@@ -129,12 +130,15 @@ function setMeta(name, content) {
 
 function updatePageMeta(title, description, image) {
   const isPost = !!title;
-  document.title = isPost ? `${title} — ${SITE_NAME}` : `${SITE_NAME} — Blog`;
+  document.title = isPost
+    ? `${title} — ${SITE_NAME}`
+    : `${SITE_NAME} Blog — Dev Notes, Releases & Self-Hosting`;
   const desc = description || BLOG_DESCRIPTION;
   const url = isPost
     ? `${SITE_URL}/blog#${encodeURIComponent(slugFor(title))}`
     : `${SITE_URL}/blog`;
-  const img = image || `${SITE_URL}/assets/inbox.webp`;
+  const rawImg = image || `${SITE_URL}/assets/blog/security-hardening.webp`;
+  const img = rawImg.startsWith('http') ? rawImg : `${SITE_URL}/${rawImg.replace(/^\/+/, '')}`;
 
   setMeta('description', desc);
   setMeta('og:title', document.title);
@@ -180,7 +184,7 @@ function buildBlogJsonLd(posts) {
       description: excerptFor(p),
       datePublished: p.date,
       dateModified: p.date,
-      image: p.image,
+      image: p.image.startsWith('http') ? p.image : `${SITE_URL}/${p.image.replace(/^\/+/, '')}`,
       url: `${SITE_URL}/blog#${slugFor(p.title)}`,
       author: {
         '@type': 'Person',
@@ -205,7 +209,20 @@ function buildBreadcrumbJsonLd() {
 // ── Hash routing ─────────────────────────────────────────────────────────
 
 function getHashSlug() {
-  return window.location.hash ? decodeURIComponent(window.location.hash.slice(1)) : '';
+  if (!window.location.hash) return '';
+  const raw = window.location.hash.slice(1);
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+function clearCardTransition(full) {
+  if (full._onTransitionEnd) {
+    full.removeEventListener('transitionend', full._onTransitionEnd);
+    full._onTransitionEnd = null;
+  }
 }
 
 function expandCard(card) {
@@ -216,16 +233,26 @@ function expandCard(card) {
 
   if (btn.getAttribute('aria-expanded') === 'true') return;
 
+  clearCardTransition(full);
   full.classList.remove('hidden');
   full.style.maxHeight = '0';
+  void full.offsetHeight;
   requestAnimationFrame(() => {
     full.style.maxHeight = full.scrollHeight + 'px';
   });
-  const onEnd = () => {
+  const onEnd = (e) => {
+    if (e.target !== full || btn.getAttribute('aria-expanded') !== 'true') return;
     full.style.maxHeight = '';
-    full.removeEventListener('transitionend', onEnd);
+    clearCardTransition(full);
   };
-  full.addEventListener('transitionend', onEnd, { once: true });
+  full._onTransitionEnd = onEnd;
+  full.addEventListener('transitionend', onEnd);
+  setTimeout(() => {
+    if (btn.getAttribute('aria-expanded') === 'true') {
+      full.style.maxHeight = '';
+      clearCardTransition(full);
+    }
+  }, 500);
 
   btn.setAttribute('aria-expanded', 'true');
   icon.classList.add('rotate-180');
@@ -245,16 +272,19 @@ function collapseCard(card) {
 
   if (btn.getAttribute('aria-expanded') === 'false') return;
 
+  clearCardTransition(full);
   full.style.maxHeight = full.scrollHeight + 'px';
   requestAnimationFrame(() => {
     full.style.maxHeight = '0';
   });
-  const onEnd = () => {
+  const onEnd = (e) => {
+    if (e.target !== full || btn.getAttribute('aria-expanded') !== 'false') return;
     full.classList.add('hidden');
     full.style.maxHeight = '';
-    full.removeEventListener('transitionend', onEnd);
+    clearCardTransition(full);
   };
-  full.addEventListener('transitionend', onEnd, { once: true });
+  full._onTransitionEnd = onEnd;
+  full.addEventListener('transitionend', onEnd);
 
   btn.setAttribute('aria-expanded', 'false');
   icon.classList.remove('rotate-180');
@@ -299,7 +329,7 @@ function initBlog() {
     const entries = blogData.slice(start, start + PER_PAGE);
 
     container.innerHTML = entries.map((e) => renderEntry(e)).join('');
-    stagger.innerHTML = renderPagination(page, totalPages);
+    if (stagger) stagger.innerHTML = renderPagination(page, totalPages);
 
     updatePageMeta(null, null);
 
@@ -319,15 +349,41 @@ function initBlog() {
       });
     });
 
-    stagger.querySelectorAll('.page-btn').forEach((btn) => {
+    container.querySelectorAll('.blog-share-link').forEach((btn) => {
+      let resetTimer = null;
       btn.addEventListener('click', () => {
-        history.replaceState(null, '', window.location.pathname + window.location.search);
-        renderPage(parseInt(btn.dataset.page));
-        document
-          .getElementById('blog-container')
-          ?.previousElementSibling?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const url = `${window.location.origin}${window.location.pathname}#${btn.dataset.slug}`;
+        const label = btn.querySelector('span:last-child');
+        const showFeedback = (text) => {
+          if (!label) return;
+          label.textContent = text;
+          clearTimeout(resetTimer);
+          resetTimer = setTimeout(() => {
+            label.textContent = 'Copy link';
+          }, 1500);
+        };
+        if (!navigator.clipboard?.writeText) {
+          showFeedback('Copy unavailable');
+          return;
+        }
+        navigator.clipboard
+          .writeText(url)
+          .then(() => showFeedback('Link copied'))
+          .catch(() => showFeedback('Copy failed'));
       });
     });
+
+    if (stagger) {
+      stagger.querySelectorAll('.page-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+          renderPage(parseInt(btn.dataset.page));
+          document
+            .getElementById('blog-container')
+            ?.previousElementSibling?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+    }
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -350,6 +406,14 @@ function initBlog() {
   }
 
   window.addEventListener('hashchange', () => {
+    const hash = getHashSlug();
+    if (hash && blogData.length > 0) {
+      const idx = blogData.findIndex((p) => slugFor(p.title) === hash);
+      if (idx >= 0 && !container.querySelector(`[data-slug="${CSS.escape(hash)}"]`)) {
+        renderPage(Math.floor(idx / PER_PAGE) + 1);
+        return;
+      }
+    }
     collapseAllCards(container);
     expandByHash(container);
   });
