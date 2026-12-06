@@ -148,7 +148,7 @@
             "name": "How do backups work?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "All your data lives in one SQLite file. Yotara runs SQLite in WAL mode, which keeps -wal and -shm sidecar files next to the database — so copy the database while the app is stopped, or run sqlite3 yotara.db \".backup yotara-backup.db\", which is safe while it's running. Schedule backups to another disk, a remote server, or a cloud bucket."
+              "text": "All your data lives in one SQLite file inside the Docker volume yotara_api_data (alongside -wal and -shm sidecar files while running). Back up safely online with an Alpine container running sqlite3 /data/yotara.db \".backup /backups/yotara-backup.db\", or stop the stack before copying the volume files. Schedule backups to another disk, a remote server, or a cloud bucket."
             }
           },
           {
@@ -164,7 +164,15 @@
             "name": "How much does Yotara cost?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yotara is free and open source under the MIT license. There is no paid tier, no subscriptions, no premium features. You pay for your own server, which can be as cheap as a $5/month VPS."
+              "text": "Yotara is free and open source under the MIT license, and hosting it yourself is always free — you only pay for your own server, such as a $5/month VPS. The public beta is also free right now."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does Yotara make money?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Everything is free for now. Similar to other apps you can self-host for free on your own server, a hosted SaaS is planned with two tiers: a free tier (Yotara has a very light infrastructure footprint) and an inexpensive Pro plan for heavier users."
             }
           }
         ]
@@ -262,13 +270,14 @@
               <h1
                 class="hero-fade-in hero-fade-in-delay-2 text-[2rem] md:text-[4rem] leading-[1.1] font-display font-extrabold text-on-surface mb-6 tracking-tight"
               >
-                A lightweight, self-hosted<br /><span class="text-primary">task manager</span> that
-                puts your privacy first.
+                A calm, self-hosted<br /><span class="text-primary">task manager</span> for everyday
+                focus.
               </h1>
               <p
                 class="hero-fade-in hero-fade-in-delay-3 text-xl text-on-surface-variant mb-10 leading-relaxed"
               >
-                Capture, organize, and focus. Your data stays on your server, under your control.
+                Jot down what's on your mind, plan your day without clutter, and keep your tasks on
+                your own server.
               </p>
               <div
                 class="hero-fade-in hero-fade-in-delay-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-4"
@@ -348,9 +357,9 @@
                 >
                   <img
                     src="assets/capture.webp"
-                    alt="Inbox view for quick capture"
-                    width="2749"
-                    height="260"
+                    alt="Capture bar parsing natural dates, #labels, @projects, and priority shortcuts"
+                    width="1200"
+                    height="278"
                     loading="lazy"
                     class="w-full h-auto"
                   />
@@ -359,8 +368,11 @@
               <div class="flex-1 w-full md:w-1/2">
                 <h3 class="text-2xl font-bold mb-4 font-headline text-on-surface">Capture</h3>
                 <p class="text-lg text-on-surface-variant leading-relaxed">
-                  Type a thought and press enter. File it to a project on the spot, or leave it in
-                  the Inbox and decide later — either way it takes seconds.
+                  Type a thought the way you'd say it — like
+                  <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-sm font-mono"
+                    >Book eye exam tomorrow at 2pm #Errands @Personal</code
+                  >
+                  — or leave it in the Inbox and sort it later.
                 </p>
               </div>
             </div>
@@ -371,9 +383,9 @@
                 >
                   <img
                     src="assets/today.webp"
-                    alt="Today view for daily planning"
-                    width="2834"
-                    height="1674"
+                    alt="Today view showing due tasks, subtasks, and recurring schedules"
+                    width="1400"
+                    height="875"
                     loading="lazy"
                     class="w-full h-auto"
                   />
@@ -382,9 +394,8 @@
               <div class="flex-1 w-full md:w-1/2">
                 <h3 class="text-2xl font-bold mb-4 font-headline text-on-surface">Plan Today</h3>
                 <p class="text-lg text-on-surface-variant leading-relaxed">
-                  Today surfaces what's due and what you flagged — and an in-app reminder nudges you
-                  when a task's time comes due. One clear screen tells you where to put your
-                  attention.
+                  Today brings together what's due, overdue items, and events from any connected ICS
+                  calendar. Timed tasks trigger quiet in-app reminders right on schedule.
                 </p>
               </div>
             </div>
@@ -395,9 +406,9 @@
                 >
                   <img
                     src="assets/project2.webp"
-                    alt="Projects view for organizing tasks"
-                    width="2776"
-                    height="1287"
+                    alt="Project detail view with sections and open task counts"
+                    width="1400"
+                    height="875"
                     loading="lazy"
                     class="w-full h-auto"
                   />
@@ -408,8 +419,8 @@
                   Organize projects
                 </h3>
                 <p class="text-lg text-on-surface-variant leading-relaxed">
-                  Group related work into projects with colors and labels. Triage the inbox when
-                  you're ready, not when tasks arrive.
+                  Group tasks into finite projects or ongoing areas of life, split them with
+                  lightweight sections, and tag across projects with colored labels.
                 </p>
               </div>
             </div>
@@ -443,9 +454,8 @@
               </div>
               <h3 class="text-xl font-bold mb-3 font-headline text-on-surface">A little setup</h3>
               <p class="text-on-surface-variant leading-relaxed">
-                Be honest with yourself: self-hosting isn't zero effort. You'll run a Docker
-                container and set one secret to sign sessions. Budget about fifteen minutes the
-                first time — then it just runs.
+                Self-hosting isn't zero effort. You'll run a Docker container and set one secret to
+                sign sessions. Budget about fifteen minutes the first time — then it just runs.
               </p>
             </div>
             <div
@@ -511,9 +521,9 @@
               </div>
               <h3 class="text-xl font-bold mb-3 font-headline text-on-surface">Quick Capture</h3>
               <p class="text-on-surface-variant leading-relaxed">
-                Hit the capture bar, type your task, and move on. Dates and times work the way you
-                say them: 'tomorrow at 3pm' parses with a preview before you save, and priorities
-                are simple markers.
+                Type your task with natural dates ('tomorrow at 3pm'), <code>#labels</code>,
+                <code>@projects</code>, or <code>!high</code> priority — with a live preview before
+                you save.
               </p>
             </div>
             <div
@@ -592,11 +602,11 @@
                 <span class="material-symbols-outlined text-3xl text-primary">calendar_month</span>
               </div>
               <h3 class="text-xl font-bold mb-3 font-headline text-on-surface">
-                Calendar &amp; Upcoming
+                Calendar &amp; ICS Feeds
               </h3>
               <p class="text-on-surface-variant leading-relaxed">
-                A month view of everything due — drag a task to another day to move it. Upcoming
-                groups the rest into This Week, Next Week, and Later.
+                See tasks on a month grid (drag to reschedule) alongside read-only ICS feeds from
+                Google Calendar or other providers — encrypted at rest on your server.
               </p>
             </div>
           </div>
@@ -622,8 +632,9 @@
                     >download</span
                   >
                   <span class="text-on-surface-variant"
-                    ><strong class="text-on-surface">Export anytime.</strong> Pull your tasks as
-                    JSON from the API whenever you like — no request, no wait.</span
+                    ><strong class="text-on-surface">Export anytime.</strong> Download your tasks,
+                    projects, and labels as CSV or JSON from Settings whenever you like — no
+                    request, no wait.</span
                   >
                 </li>
                 <li class="flex items-start gap-3">
@@ -651,12 +662,58 @@
             >
               <img
                 src="assets/data-export.webp"
-                alt="Your tasks stay in your hands"
-                width="1727"
-                height="1194"
+                alt="Settings data export showing CSV and JSON download options"
+                width="1200"
+                height="1021"
                 loading="lazy"
                 class="w-full h-auto"
               />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- About section — low-key placeholder you can fill in or expand later -->
+      <section id="about" class="py-24 bg-surface animate-in">
+        <div class="max-w-3xl mx-auto px-8">
+          <div class="about-card rounded-2xl p-8">
+            <h2 class="text-[1.75rem] font-display font-bold text-on-surface mb-4 tracking-tight">
+              About
+            </h2>
+            <p class="text-lg text-on-surface-variant leading-relaxed mb-4">
+              Yotara is an independent open-source project built by
+              <a
+                class="text-primary font-semibold hover:underline"
+                href="https://github.com/apauldev"
+                target="_blank"
+                rel="noopener noreferrer"
+                >apauldev</a
+              >
+              for people who want a calm, self-hosted place to plan their week without subscriptions
+              or noisy dashboards.
+            </p>
+            <p class="text-base text-on-surface-variant leading-relaxed mb-6">
+              <!-- Replace or expand this paragraph with your own story, motivation, or contact note -->
+              Built in public with a small footprint — Angular, Fastify, and SQLite — and shaped by
+              real daily use. Have feedback or ideas? Open an issue on GitHub or read the dev notes
+              on the blog.
+            </p>
+            <div class="flex flex-wrap gap-6 text-sm font-semibold">
+              <a class="text-primary hover:underline" href="/blog">Read the blog</a>
+              <a
+                class="text-primary hover:underline"
+                href="https://github.com/apauldev/yotara"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Source on GitHub</a
+              >
+              <a
+                class="text-primary hover:underline"
+                href="https://github.com/apauldev/yotara/issues"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Share feedback</a
+              >
             </div>
           </div>
         </div>
@@ -792,7 +849,11 @@
                 >
               </summary>
               <p class="text-on-surface-variant leading-relaxed mt-4">
-                All your data lives in one SQLite file. Yotara runs SQLite in WAL mode, which keeps
+                All your data lives in one SQLite file inside the
+                <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
+                  >yotara_api_data</code
+                >
+                Docker volume. Because Yotara runs SQLite in WAL mode (with
                 <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
                   >-wal</code
                 >
@@ -800,12 +861,13 @@
                 <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
                   >-shm</code
                 >
-                sidecar files next to the database — so copy the database while the app is stopped,
-                or run
+                sidecars), stop the stack before copying the volume files or run an online backup
+                via Alpine:
                 <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
-                  >sqlite3 yotara.db ".backup yotara-backup.db"</code
-                >, which is safe while it's running. Schedule backups to another disk, a remote
-                server, or a cloud bucket.
+                  >docker run --rm -v &lt;project&gt;_yotara_api_data:/data:ro -v "$(pwd)":/backups
+                  alpine:3.21 sh -c 'apk add --no-cache sqlite &gt;/dev/null &amp;&amp; sqlite3
+                  /data/yotara.db ".backup /backups/yotara-backup.db"'</code
+                >.
               </p>
             </details>
             <details class="group rounded-2xl bg-surface p-6">
@@ -835,9 +897,25 @@
                 >
               </summary>
               <p class="text-on-surface-variant leading-relaxed mt-4">
-                Yotara is free and open source under the MIT license. There is no paid tier, no
-                subscriptions, no premium features. You pay for your own server, which can be as
-                cheap as a $5/month VPS.
+                Yotara is free and open source under the MIT license, and hosting it yourself is
+                always free — you only pay for your own server, such as a $5/month VPS. The public
+                beta is also free right now.
+              </p>
+            </details>
+            <details class="group rounded-2xl bg-surface p-6">
+              <summary
+                class="flex items-center justify-between cursor-pointer font-semibold text-on-surface text-lg list-none"
+              >
+                How does Yotara make money?
+                <span
+                  class="material-symbols-outlined text-on-surface-variant transition-transform group-open:rotate-180"
+                  >expand_more</span
+                >
+              </summary>
+              <p class="text-on-surface-variant leading-relaxed mt-4">
+                Everything is free for now. Similar to other apps you can self-host for free on your
+                own server, a hosted SaaS is planned with two tiers: a free tier (Yotara has a very
+                light infrastructure footprint) and an inexpensive Pro plan for heavier users.
               </p>
             </details>
           </div>
@@ -879,7 +957,7 @@
                 aria-hidden="true"
                 >download</span
               >
-              Export your data as JSON
+              Export as CSV or JSON
             </span>
             <span class="inline-flex items-center gap-2">
               <span
@@ -891,7 +969,7 @@
             </span>
           </div>
           <div
-            class="inline-block bg-[#1a1a18] text-surface-bright rounded-xl px-6 py-4 mb-10 font-mono text-sm text-left w-full max-w-xl mx-auto overflow-x-auto"
+            class="inline-block bg-[#1a1a18] text-surface-bright rounded-xl px-6 py-4 mb-4 font-mono text-sm text-left w-full max-w-xl mx-auto overflow-x-auto"
           >
             <span class="text-surface-variant">$</span>
             <span class="text-primary-fixed"
@@ -899,14 +977,23 @@
               https://raw.githubusercontent.com/apauldev/yotara/main/docker-compose.selfhost.yml</span
             ><br />
             <span class="text-surface-variant">$</span>
-            <span class="text-primary-fixed"
-              >export BETTER_AUTH_SECRET=$(openssl rand -base64 32)</span
+            <span class="text-primary-fixed">cat &lt;&lt;EOF &gt; .env</span><br />
+            <span class="text-primary-fixed">BETTER_AUTH_SECRET=$(openssl rand -base64 32)</span
             ><br />
+            <span class="text-primary-fixed">RESEND_API_KEY=re_your_key_here</span><br />
+            <span class="text-primary-fixed">EMAIL_FROM=noreply@yourdomain.com</span><br />
+            <span class="text-primary-fixed">EOF</span><br />
             <span class="text-surface-variant">$</span>
-            <span class="text-primary-fixed">export RESEND_API_KEY=re_your_key_here</span><br />
-            <span class="text-surface-variant">$</span>
-            <span class="text-primary-fixed">docker compose up -d</span>
+            <span class="text-primary-fixed">chmod 600 .env &amp;&amp; docker compose up -d</span>
           </div>
+          <p class="text-xs text-surface-variant mb-10 max-w-xl mx-auto">
+            Set <code class="text-primary-fixed">EMAIL_FROM</code> to a sender verified in your
+            Resend account. Deploying on a domain? See the
+            <a href="/install" class="text-primary-fixed underline hover:no-underline"
+              >install guide</a
+            >
+            for HTTPS and origin settings.
+          </p>
           <div class="flex flex-col sm:flex-row items-center justify-center gap-6">
             <a
               class="ring-2 ring-surface-bright text-surface-bright px-8 py-4 rounded-2xl font-bold text-lg tracking-wide w-full sm:w-auto text-center hover:bg-surface-bright hover:text-inverse-surface transition-all"
@@ -929,9 +1016,13 @@
       <div class="max-w-7xl mx-auto py-16 px-8 grid grid-cols-1 md:grid-cols-4 gap-12">
         <div class="md:col-span-1">
           <h2 class="text-[1.25rem] font-bold text-surface-bright mb-4 font-headline">Yotara</h2>
-          <p class="leading-relaxed text-surface-variant mb-6">
+          <p class="leading-relaxed text-surface-variant mb-4">
             &copy; <span class="copyright-year">2026</span> Yotara. Built by
             <a href="https://github.com/apauldev" class="hover:underline">apauldev</a>.
+          </p>
+          <p class="text-xs text-surface-variant leading-relaxed">
+            No cookies. No tracking. No analytics.
+            <a href="/privacy/" class="underline hover:text-surface-bright">Privacy</a>
           </p>
         </div>
         <div>
@@ -1014,30 +1105,6 @@
         </div>
       </div>
     </footer>
-
-    <div
-      id="gdpr-banner"
-      class="fixed bottom-0 left-0 right-0 z-50 bg-inverse-surface text-surface-bright px-6 py-4 shadow-2xl translate-y-full transition-transform duration-500"
-      role="alert"
-      aria-live="polite"
-    >
-      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center gap-4">
-        <p class="text-sm leading-relaxed flex-grow">
-          No cookies. No tracking. No analytics. Cloudflare handles CDN and hosting.
-          <a
-            href="/privacy/"
-            class="text-primary-fixed underline hover:no-underline whitespace-nowrap"
-            >Learn more</a
-          >
-        </p>
-        <button
-          id="gdpr-dismiss"
-          class="shrink-0 bg-surface-bright text-inverse-surface px-5 py-3 rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity min-h-[44px]"
-        >
-          Got it
-        </button>
-      </div>
-    </div>
 
     <script src="js/scripts.js"></script>
   </body>

@@ -13,6 +13,7 @@ services:
       # No default — compose fails fast if BETTER_AUTH_SECRET is unset, and the
       # API also refuses to boot with the old placeholder value.
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET?set a strong BETTER_AUTH_SECRET (openssl rand -base64 32)}
+      CALENDAR_ENCRYPTION_KEY: ${CALENDAR_ENCRYPTION_KEY:-}
       HOST: 0.0.0.0
       PORT: ${PORT:-3000}
       NODE_ENV: ${NODE_ENV:-production}
@@ -26,6 +27,7 @@ services:
       # REQUIRED for production mode: the API refuses to boot without it when
       # NODE_ENV=production (fail-loud contract). Dev mode ignores it.
       RESEND_API_KEY: ${RESEND_API_KEY:-}
+      # Set EMAIL_FROM to a sender verified in your own Resend account.
       EMAIL_FROM: ${EMAIL_FROM:-noreply@email.yotara.website}
       CONTENT_SECURITY_POLICY: ${CONTENT_SECURITY_POLICY:-default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'}
     volumes:

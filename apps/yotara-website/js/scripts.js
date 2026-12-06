@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Mobile overlay classes applied when menu opens
   const OVERLAY_CLASSES = [
+    'flex',
     'flex-col',
     'absolute',
     'left-0',
@@ -175,21 +176,7 @@ document.addEventListener('DOMContentLoaded', () => {
     observer.observe(el);
   });
 
-  // GDPR banner
-  const gdprBanner = document.getElementById('gdpr-banner');
-  const gdprDismiss = document.getElementById('gdpr-dismiss');
-  if (gdprBanner && gdprDismiss && !localStorage.getItem('gdpr-dismissed')) {
-    // Show after a brief delay
-    setTimeout(() => {
-      gdprBanner.classList.remove('translate-y-full');
-    }, 500);
-    gdprDismiss.addEventListener('click', () => {
-      gdprBanner.classList.add('translate-y-full');
-      localStorage.setItem('gdpr-dismissed', 'true');
-    });
-  }
-
-  // GitHub star count
+  // GitHub star count (tab-scoped cache only, no cookies or localStorage)
   const starEl = document.querySelector('.github-star-count');
   if (starEl) {
     const cached = sessionStorage.getItem('gh-stars');
@@ -209,5 +196,124 @@ document.addEventListener('DOMContentLoaded', () => {
         })
         .catch(() => {});
     }
+  }
+
+  // Copy button feedback on install.html
+  document.querySelectorAll('[data-copy-btn]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const icon = btn.querySelector('.material-symbols-outlined');
+      if (!icon) return;
+      const original = icon.textContent;
+      icon.textContent = 'check';
+      setTimeout(() => {
+        icon.textContent = original;
+      }, 1500);
+    });
+  });
+
+  // Interactive 9-theme live preview on features.html
+  const themePreview = document.getElementById('theme-preview-window');
+  const themeSwatches = document.querySelectorAll('[data-theme-swatch]');
+  if (themePreview && themeSwatches.length > 0) {
+    const themeLabel = document.getElementById('theme-preview-name');
+    const applyThemePreview = (card) => {
+      themeSwatches.forEach((el) => {
+        el.classList.remove('is-active');
+        el.setAttribute('aria-pressed', 'false');
+      });
+      card.classList.add('is-active');
+      card.setAttribute('aria-pressed', 'true');
+      themePreview.style.setProperty('--tp-bg', card.dataset.bg || '#fcf9f0');
+      themePreview.style.setProperty('--tp-surface', card.dataset.surface || '#ece7dd');
+      themePreview.style.setProperty('--tp-primary', card.dataset.primary || '#0d2a1d');
+      themePreview.style.setProperty('--tp-accent', card.dataset.accent || '#1d533b');
+      themePreview.style.setProperty('--tp-chip', card.dataset.chip || '#dff0e7');
+      themePreview.style.setProperty('--tp-text', card.dataset.text || '#1c1c17');
+      themePreview.style.setProperty('--tp-muted', card.dataset.muted || '#5d5952');
+      if (themeLabel) themeLabel.textContent = card.dataset.name || 'Light Forest';
+    };
+    themeSwatches.forEach((card) => {
+      card.addEventListener('click', () => applyThemePreview(card));
+    });
+  }
+
+  // Interactive capture-bar sandbox on features.html
+  const captureInput = document.getElementById('capture-sandbox-input');
+  const captureResult = document.getElementById('capture-sandbox-result');
+  if (captureInput && captureResult) {
+    const parsePreview = (raw) => {
+      let text = raw.trim();
+      const chips = [];
+
+      const prioMatch = text.match(/(?:^|\s)!(high|med|medium|low|h|m|l)\b/i);
+      if (prioMatch) {
+        const val = prioMatch[1].toLowerCase();
+        const label =
+          val === 'h' || val === 'high'
+            ? 'High priority'
+            : val === 'm' || val === 'med' || val === 'medium'
+              ? 'Medium priority'
+              : 'Low priority';
+        chips.push({ cls: 'capture-token-priority', text: label });
+        text = text.replace(prioMatch[0], ' ');
+      }
+
+      const projMatch = text.match(/(?:^|\s)@([\w-]+)/);
+      if (projMatch) {
+        chips.push({ cls: 'capture-token-project', text: `Project: ${projMatch[1]}` });
+        text = text.replace(projMatch[0], ' ');
+      }
+
+      for (const m of [...text.matchAll(/(?:^|\s)#([\w-]+)/g)]) {
+        chips.push({ cls: 'capture-token-label', text: `#${m[1]}` });
+        text = text.replace(m[0], ' ');
+      }
+
+      const dateMatch = text.match(
+        /\b(today|tomorrow|next\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|in\s+\d+\s+days?)(?:\s+at\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)|(?:\s+at\s+(?:noon|midnight)))?/i,
+      );
+      if (dateMatch) {
+        chips.push({ cls: 'capture-token-date', text: `Due: ${dateMatch[0].trim()}` });
+        text = text.replace(dateMatch[0], ' ');
+      }
+
+      const cleanTitle = text.replace(/\s+/g, ' ').trim();
+      if (!cleanTitle && chips.length === 0) {
+        captureResult.innerHTML =
+          '<span class="text-sm text-on-surface-variant">Type a task above to see how Yotara reads it.</span>';
+        return;
+      }
+
+      const titleEl = document.createElement('div');
+      titleEl.className = 'font-semibold text-on-surface mb-2';
+      titleEl.textContent = cleanTitle || '(task title)';
+
+      const row = document.createElement('div');
+      row.className = 'flex flex-wrap gap-2';
+      if (chips.length === 0) {
+        const inbox = document.createElement('span');
+        inbox.className = 'capture-token-badge capture-token-date';
+        inbox.textContent = 'Lands in Inbox (unfiled)';
+        row.appendChild(inbox);
+      } else {
+        for (const c of chips) {
+          const span = document.createElement('span');
+          span.className = `capture-token-badge ${c.cls}`;
+          span.textContent = c.text;
+          row.appendChild(span);
+        }
+      }
+
+      captureResult.replaceChildren(titleEl, row);
+    };
+
+    captureInput.addEventListener('input', () => parsePreview(captureInput.value));
+    document.querySelectorAll('[data-capture-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        captureInput.value = btn.dataset.capturePreset || '';
+        parsePreview(captureInput.value);
+      });
+    });
+    parsePreview(captureInput.value);
   }
 });

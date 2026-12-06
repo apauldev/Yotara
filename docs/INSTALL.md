@@ -75,8 +75,12 @@ Recommended for self-hosting. The stack runs behind a single nginx front on port
 8080.
 
 ```bash
-export BETTER_AUTH_SECRET=$(openssl rand -base64 32)
-export RESEND_API_KEY=re_your_key_here
+cat <<EOF > .env
+BETTER_AUTH_SECRET=$(openssl rand -base64 32)
+RESEND_API_KEY=re_your_key_here
+EMAIL_FROM=noreply@yourdomain.com
+EOF
+chmod 600 .env
 docker compose up --build -d
 # Then open http://localhost:8080
 ```
@@ -85,18 +89,26 @@ docker compose up --build -d
 API refuses to boot with placeholder, plain-text, malformed, or undersized
 values. `RESEND_API_KEY` is required in production as well: the API refuses to
 boot without it because signup verification and password resets depend on email
-delivery (a free [Resend](https://resend.com) key is enough). You can also use
+delivery (a free [Resend](https://resend.com) key is enough), and `EMAIL_FROM`
+must be set to a sender verified in your own Resend account (otherwise the
+fallback `noreply@email.yotara.website` fails with your key). You can also use
 the pre-built images for a zero-build start:
 
 ```bash
 curl -o docker-compose.yml https://raw.githubusercontent.com/apauldev/yotara/main/docker-compose.selfhost.yml
-export BETTER_AUTH_SECRET=$(openssl rand -base64 32)
-export RESEND_API_KEY=re_your_key_here
+cat <<EOF > .env
+BETTER_AUTH_SECRET=$(openssl rand -base64 32)
+RESEND_API_KEY=re_your_key_here
+EMAIL_FROM=noreply@yourdomain.com
+EOF
+chmod 600 .env
 docker compose up -d
 ```
 
-See [DOCKER.md](../DOCKER.md) for security hardening, volumes, TLS termination,
-and troubleshooting.
+For domain deployments off `localhost`, also put port `8080` behind HTTPS (required
+for `Secure` production session cookies) and set `APP_BASE_URL`, `FRONTEND_BASE_URL`,
+and `TRUSTED_ORIGINS` in `.env`. See [DOCKER.md](../DOCKER.md) for security hardening,
+volumes, WAL-safe backups, TLS termination, and troubleshooting.
 
 ## Verifying the setup
 
@@ -164,7 +176,7 @@ The SQLite database defaults to `./data/yotara.db` for local development, create
 automatically on first run. The Docker stack keeps it in the `yotara_api_data`
 volume. To reset a local database, stop the dev server and delete the file.
 
-Back up that single file and you have backed up everything.
+When backing up a running instance, use `sqlite3 <db> ".backup <backup>"` (WAL-safe, since SQLite creates `-wal` and `-shm` sidecar files) or stop the process before copying; for Docker volumes, see [DOCKER.md](../DOCKER.md#backups).
 
 ## Troubleshooting
 

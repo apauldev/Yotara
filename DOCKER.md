@@ -18,7 +18,7 @@ Two-container setup:
 | `http://localhost:8080/docs` | Swagger UI |
 | `http://localhost:8080/docs/openapi.json` | OpenAPI spec |
 
-Data persists in a named Docker volume.
+Data persists in the named Docker volume `yotara_api_data` (mounted at `/app/apps/api/data`).
 
 ## Requirements
 
@@ -36,8 +36,12 @@ Use the [self-host compose file](./docker-compose.selfhost.yml) for the quickest
 
 ```bash
 curl -o docker-compose.yml https://raw.githubusercontent.com/apauldev/yotara/main/docker-compose.selfhost.yml
-export BETTER_AUTH_SECRET=$(openssl rand -base64 32)
-export RESEND_API_KEY=re_your_key_here
+cat <<EOF > .env
+BETTER_AUTH_SECRET=$(openssl rand -base64 32)
+RESEND_API_KEY=re_your_key_here
+EMAIL_FROM=noreply@yourdomain.com
+EOF
+chmod 600 .env
 docker compose up -d
 ```
 
@@ -46,9 +50,17 @@ one-line change. `docker-compose.hub.yml` is the maintainer's own beta host
 config — it mounts host-specific TLS paths and is not meant for self-hosting.
 
 The API refuses to boot in production without `RESEND_API_KEY` — create a free key at
-[resend.com](https://resend.com) and set `EMAIL_FROM` to a sender you have verified there.
+[resend.com](https://resend.com), and set `EMAIL_FROM` to a sender address verified in
+your Resend account. Leave `EMAIL_FROM` unset and it defaults to `noreply@email.yotara.website`,
+which belongs to the maintainer's account and will fail with your API key (for testing
+sends only to your own Resend email, you can use `onboarding@resend.dev`).
 
-The rest of this document covers building from source.
+For a local evaluation instance without Resend, omit `RESEND_API_KEY`/`EMAIL_FROM` and
+set `DEV_MODE=true` plus `ALLOW_DEV_MODE_IN_PRODUCTION=true` in `.env` — verification
+links will print to `docker compose logs api` instead. Never enable dev mode on a
+publicly reachable server.
+
+The rest of this document covers building from source, domain/HTTPS setup, and backups.
 
 ## Quick Start
 
@@ -82,12 +94,15 @@ it is unset, and the API refuses to boot with placeholders, plain-text passphras
 malformed values, or values representing fewer than 32 bytes. This secret signs session tokens; without a
 strong unique value, an attacker can forge sessions for any account.
 
-Generate it on every deploy and never commit a real value:
+Generate it on every fresh deploy and store it in `.env` (or pass via env) — never commit a real value:
 
 ```bash
-export BETTER_AUTH_SECRET=$(openssl rand -base64 32)
-# Or: export BETTER_AUTH_SECRET=$(openssl rand -hex 32)
-export RESEND_API_KEY=re_your_key_here
+cat <<EOF > .env
+BETTER_AUTH_SECRET=$(openssl rand -base64 32)
+RESEND_API_KEY=re_your_key_here
+EMAIL_FROM=noreply@yourdomain.com
+EOF
+chmod 600 .env
 docker compose up -d
 ```
 
@@ -98,16 +113,17 @@ random generator rather than a hand-written value.
 `RESEND_API_KEY` is also mandatory in production: the API refuses to boot without it
 because signup verification and password reset depend on email delivery. Create a free key
 at [resend.com](https://resend.com), and set `EMAIL_FROM` to a sender address you have
-verified there.
+verified there (otherwise the default `noreply@email.yotara.website` will fail with your key).
 
 | Variable | Default / Req'd | Purpose |
 |:---|:---:|:---|
 | `BETTER_AUTH_SECRET` | **Required** | Session signing key (canonical hex/Base64, at least 32 decoded bytes) |
 | `RESEND_API_KEY` | **Required** | Resend API key for verification and password-reset emails; the API refuses to boot in production without it |
-| `EMAIL_FROM` | `noreply@email.yotara.website` | Outgoing email sender; must be an address verified with your Resend account |
-| `DATABASE_URL` | `./apps/api/data/yotara.db` | SQLite path (inside container or volume) |
-| `APP_BASE_URL` | `http://localhost:8080` | Public URL for Better Auth callbacks. Do **not** append `/api` — nginx strips that prefix before proxying |
-| `TRUSTED_ORIGINS` | `http://localhost:8080` | Allowed auth/CORS origins |
+| `EMAIL_FROM` | `noreply@email.yotara.website` | Outgoing email sender; **must** be changed to an address verified with your Resend account |
+| `DATABASE_URL` | `./apps/api/data/yotara.db` (`docker-compose.yml`) / `/app/apps/api/data/yotara.db` (`docker-compose.selfhost.yml`) | SQLite path inside the API container (both resolve to `/app/apps/api/data/yotara.db`) |
+| `APP_BASE_URL` | `http://localhost:8080` | Public URL for Better Auth callbacks. Set to your `https://` origin on non-localhost deploys. Do **not** append `/api` — nginx strips that prefix before proxying |
+| `FRONTEND_BASE_URL` | `http://localhost:8080` | Public frontend URL used in verification and password-reset email links |
+| `TRUSTED_ORIGINS` | `http://localhost:8080` | Allowed auth/CORS/CSRF origins. Must match your public origin on non-localhost deploys |
 | `TRUST_PROXY` | `172.16.0.0/12` in Compose | Trusted reverse-proxy IPs/CIDRs; unset for direct API access |
 | `PORT` | `3000` | API container port |
 | `CONTENT_SECURITY_POLICY` | *(see below)* | Override the CSP for both nginx and the API |
@@ -247,6 +263,33 @@ services:
     environment:
       RATE_LIMIT_MAX: "100"
 ```
+
+### Public & Domain Deployments (HTTPS and Origins)
+
+- **HTTPS is required outside `localhost`.** `NODE_ENV=production` enables `Secure` session cookies, so browsers will refuse to store or send session cookies over plain `http://` on a remote server IP or LAN hostname. Put a TLS-terminating reverse proxy (Caddy, nginx + certbot, Traefik, or Cloudflare Tunnel) in front of port `8080`.
+- **Set all three origin variables.** Add your public `https://` origin (no trailing slash or `/api`) to `.env`:
+
+  ```dotenv
+  APP_BASE_URL=https://tasks.example.com
+  FRONTEND_BASE_URL=https://tasks.example.com
+  TRUSTED_ORIGINS=https://tasks.example.com
+  ```
+
+  Leaving these at `http://localhost:8080` causes CSRF checks to reject mutations with `403` and puts `localhost` URLs inside verification emails.
+- **Host bind mounts need UID `1000`.** If you replace `yotara_api_data:/app/apps/api/data` with a host directory (e.g. `./data:/app/apps/api/data`), run `chown 1000:1000 ./data` before starting. The API container runs as non-root `node` (UID `1000`) with `read_only: true` and `cap_drop: ALL`.
+
+### Backups
+
+The `api` container does not include the `sqlite3` CLI, and SQLite runs in WAL mode (`-wal` and `-shm` sidecar files). Either stop the stack before copying the volume, or run a WAL-safe online backup via an ephemeral Alpine container (replace `<project>` with your Compose directory prefix from `docker volume ls`):
+
+```bash
+docker run --rm \
+  -v <project>_yotara_api_data:/data:ro \
+  -v "$(pwd)":/backups \
+  alpine:3.21 sh -c 'apk add --no-cache sqlite >/dev/null && sqlite3 /data/yotara.db ".backup /backups/yotara-backup.db"'
+```
+
+See [`scripts/ec2-backup.sh`](./scripts/ec2-backup.sh) for an example with integrity verification, optional `age` encryption, and S3 upload.
 
 ## Troubleshooting
 

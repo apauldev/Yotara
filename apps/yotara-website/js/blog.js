@@ -32,11 +32,6 @@ function renderContent(paragraphs) {
   return paragraphs.map((p) => `<p>${p.trim()}</p>`).join('');
 }
 
-function renderSrcset(url) {
-  const base = url.split('?')[0];
-  return `${base}?w=600&h=338&fit=crop 600w, ${base}?w=900&h=506&fit=crop 900w, ${base}?w=1200&h=675&fit=crop 1200w`;
-}
-
 function slugFor(title) {
   return title
     .toLowerCase()
@@ -51,7 +46,7 @@ function renderEntry(post) {
   return `
 <article class="blog-card stagger-item group bg-surface-container-low rounded-2xl overflow-hidden transition-shadow duration-300" data-title="${escapeAttr(post.title)}" data-slug="${escapeAttr(slug)}" data-date="${post.date}" data-excerpt="${escapeAttr(excerpt)}">
   <div class="aspect-[16/9] overflow-hidden bg-surface-container-lowest">
-     <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="${post.image}" srcset="${renderSrcset(post.image)}" sizes="(max-width: 768px) 100vw, 896px" alt="${escapeAttr(post.title)}" loading="lazy" />
+     <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="${post.image}" width="900" height="506" alt="${escapeAttr(post.title)}" loading="lazy" />
   </div>
   <div class="p-6 md:p-8">
     <div class="flex items-center gap-2 text-sm text-outline tracking-wide mb-3 flex-wrap">
@@ -71,10 +66,16 @@ function renderEntry(post) {
         <div class="mt-4 pt-4 border-t border-outline-variant/20">${htmlContent}</div>
       </div>
     </div>
-    <button class="blog-toggle self-start mt-4 inline-flex items-center gap-2 text-primary font-semibold hover:text-primary-container transition-colors" aria-expanded="false">
-      <span class="blog-toggle-text">Read more</span>
-      <span class="blog-toggle-icon material-symbols-outlined text-sm transition-transform duration-300" aria-hidden="true">expand_more</span>
-    </button>
+    <div class="mt-4 flex flex-wrap items-center gap-4">
+      <button class="blog-toggle self-start inline-flex items-center gap-2 text-primary font-semibold hover:text-primary-container transition-colors" aria-expanded="false">
+        <span class="blog-toggle-text">Read more</span>
+        <span class="blog-toggle-icon material-symbols-outlined text-sm transition-transform duration-300" aria-hidden="true">expand_more</span>
+      </button>
+      <button type="button" class="blog-share-link text-sm text-on-surface-variant hover:text-primary transition-colors inline-flex items-center gap-1" data-slug="${escapeAttr(slug)}">
+        <span class="material-symbols-outlined text-base" aria-hidden="true">link</span>
+        <span>Copy link</span>
+      </button>
+    </div>
   </div>
 </article>`;
 }
@@ -319,6 +320,20 @@ function initBlog() {
       });
     });
 
+    container.querySelectorAll('.blog-share-link').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const url = `${window.location.origin}${window.location.pathname}#${btn.dataset.slug}`;
+        navigator.clipboard?.writeText(url)?.catch(() => {});
+        const label = btn.querySelector('span:last-child');
+        if (label) {
+          label.textContent = 'Link copied';
+          setTimeout(() => {
+            label.textContent = 'Copy link';
+          }, 1500);
+        }
+      });
+    });
+
     stagger.querySelectorAll('.page-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -350,6 +365,14 @@ function initBlog() {
   }
 
   window.addEventListener('hashchange', () => {
+    const hash = getHashSlug();
+    if (hash && blogData.length > 0) {
+      const idx = blogData.findIndex((p) => slugFor(p.title) === hash);
+      if (idx >= 0 && !container.querySelector(`[data-slug="${CSS.escape(hash)}"]`)) {
+        renderPage(Math.floor(idx / PER_PAGE) + 1);
+        return;
+      }
+    }
     collapseAllCards(container);
     expandByHash(container);
   });

@@ -1,10 +1,16 @@
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
   /* safe area support for notched phones */
   --sat: env(safe-area-inset-top, 0px);
   --sar: env(safe-area-inset-right, 0px);
   --sab: env(safe-area-inset-bottom, 0px);
   --sal: env(safe-area-inset-left, 0px);
+}
+
+body,
+main {
+  overflow-x: clip;
 }
 
 /* Material Symbols — self-hosted class so icons don't break if Google Fonts is slow or blocked */
@@ -185,8 +191,9 @@ nav {
   }
 
   .nav-links.open a {
-    display: block;
-    padding: 0.75rem 0;
+    display: flex;
+    align-items: center;
+    padding: 0.5rem 0;
     font-size: 1.125rem;
     width: 100%;
   }
@@ -536,4 +543,224 @@ code {
     opacity: 1;
     transform: none;
   }
+}
+
+/* Interactive theme preview on features.html */
+.theme-swatch-card {
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  text-align: left;
+  width: 100%;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.theme-swatch-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(28, 28, 23, 0.08);
+}
+
+.theme-swatch-card.is-active {
+  border-color: #236849;
+  box-shadow: 0 0 0 3px rgba(35, 104, 73, 0.14);
+}
+
+.theme-preview-window {
+  --tp-bg: #fcf9f0;
+  --tp-surface: #ece7dd;
+  --tp-primary: #0d2a1d;
+  --tp-accent: #1d533b;
+  --tp-chip: #dff0e7;
+  --tp-text: #1c1c17;
+  --tp-muted: #5d5952;
+  background-color: var(--tp-bg);
+  color: var(--tp-text);
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
+}
+
+.theme-preview-chrome {
+  background-color: var(--tp-surface);
+  border-bottom: 1px solid color-mix(in srgb, var(--tp-muted) 20%, transparent);
+  transition: background-color 0.3s ease;
+}
+
+.theme-preview-card {
+  background-color: var(--tp-surface);
+  border: 1px solid color-mix(in srgb, var(--tp-muted) 18%, transparent);
+  border-radius: 0.75rem;
+  padding: 0.875rem 1rem;
+  transition: background-color 0.3s ease;
+}
+
+.theme-preview-chip {
+  background-color: var(--tp-chip);
+  color: var(--tp-text);
+  border-radius: 9999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.theme-preview-btn {
+  background-color: var(--tp-primary);
+  color: var(--tp-bg);
+  border-radius: 0.75rem;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.theme-preview-muted {
+  color: var(--tp-muted);
+}
+
+/* Interactive capture sandbox on features.html */
+.capture-sandbox {
+  background-color: #fcf9f0;
+  border: 1px solid rgba(191, 201, 193, 0.45);
+  border-radius: 1rem;
+  padding: 1.5rem;
+}
+
+.capture-sandbox-input {
+  width: 100%;
+  background: #ffffff;
+  color: #1c1c17;
+  border: 1.5px solid rgba(35, 104, 73, 0.35);
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.95rem;
+  font-family: inherit;
+  outline: none;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.capture-sandbox-input:focus {
+  border-color: #236849;
+  box-shadow: 0 0 0 3px rgba(35, 104, 73, 0.15);
+}
+
+.capture-preset-btn {
+  font-size: 0.75rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 9999px;
+  background: #ece7dd;
+  color: #404943;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.capture-preset-btn:hover {
+  background: #dff0e7;
+  border-color: rgba(35, 104, 73, 0.25);
+}
+
+.capture-token-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.2rem 0.65rem;
+  border-radius: 9999px;
+}
+
+.capture-token-date {
+  background: #dff0e7;
+  color: #0d2a1d;
+}
+
+.capture-token-project {
+  background: #f5e6d8;
+  color: #6b3b18;
+}
+
+.capture-token-label {
+  background: #e4eef7;
+  color: #1a365d;
+}
+
+.capture-token-priority {
+  background: #fbe4e6;
+  color: #7f1d1d;
+}
+
+/* Mobile screenshot bezel */
+.phone-frame {
+  max-width: 280px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0.65rem;
+  border-radius: 2rem;
+  background: #1c1c17;
+  box-shadow: 0 24px 54px rgba(28, 28, 23, 0.16);
+}
+
+.phone-frame img {
+  border-radius: 1.45rem;
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Self-hosted architecture diagram on features.html */
+.arch-card {
+  background: #fcf9f0;
+  border: 1px solid rgba(191, 201, 193, 0.45);
+  border-radius: 1rem;
+  padding: 1.5rem;
+}
+
+.arch-node {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  background: #ece7dd;
+  border-radius: 0.875rem;
+  padding: 0.875rem 1rem;
+}
+
+.arch-node-server {
+  background: #dff0e7;
+  border: 1px solid rgba(35, 104, 73, 0.22);
+}
+
+.arch-connector {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 1.25rem;
+  color: #5d5952;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+/* Screenshot showcase frame */
+.screenshot-frame {
+  border-radius: 1rem;
+  overflow: hidden;
+  border: 1px solid rgba(191, 201, 193, 0.35);
+  box-shadow: 0 20px 50px rgba(28, 28, 23, 0.08);
+  background: #fcf9f0;
+}
+
+.screenshot-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Low-key About card */
+.about-card {
+  border: 1px dashed rgba(35, 104, 73, 0.28);
+  background: rgba(252, 249, 240, 0.7);
 }

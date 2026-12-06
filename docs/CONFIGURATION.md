@@ -20,7 +20,7 @@ Values you set in the shell take precedence over `.env` for the Docker path.
 | `DATABASE_URL` | `./data/yotara.db` | SQLite file path. The Docker Compose stack sets `./apps/api/data/yotara.db` (and `/app/apps/api/data/yotara.db` for the Hub image). The directory is created if missing. |
 | `PORT` | `3000` | API listen port. |
 | `HOST` | `0.0.0.0` | API bind address. |
-| `NODE_ENV` | unset | Fails closed: every value other than explicit `development` or `test` (including unset or `staging`) enables secure cookies, strict CORS/CSRF defaults, `BETTER_AUTH_SECRET` validation, `RESEND_API_KEY` enforcement, and email verification. Compose sets `NODE_ENV=production`. |
+| `NODE_ENV` | unset | Fails closed: every value other than explicit `development` or `test` (including unset or `staging`) enables `Secure` session cookies (requiring HTTPS outside `localhost`), strict CORS/CSRF defaults, `BETTER_AUTH_SECRET` validation, `RESEND_API_KEY` enforcement, and email verification. Compose sets `NODE_ENV=production`. |
 | `APP_BASE_URL` | `http://localhost:3000` | Public API URL used for Better Auth callbacks. Docker Compose sets `http://localhost:8080`. Do **not** append `/api` — nginx strips that prefix before proxying. |
 | `FRONTEND_BASE_URL` | `http://localhost:4200` in `development`/`test`; derived from `APP_BASE_URL` with a trailing `/api` removed otherwise | Public frontend URL used in verification and password-reset email links. Set this for split-origin deployments. |
 | `TRUST_PROXY` | unset (no proxy trust) | Comma-separated reverse-proxy addresses or CIDRs whose `X-Forwarded-For` is trusted. The Compose stack sets `172.16.0.0/12`. |
@@ -100,7 +100,7 @@ openssl rand -base64 32  # canonical Base64
 | Variable | Default | Purpose |
 |:---|:---|:---|
 | `RESEND_API_KEY` | unset | [Resend](https://resend.com) API key. When unset, emails are logged to the console instead of sent. Required to boot in production, since the verification flow depends on delivery. |
-| `EMAIL_FROM` | `noreply@email.yotara.website` | From address for outgoing email. Must be a sender you have verified with Resend. |
+| `EMAIL_FROM` | `noreply@email.yotara.website` | From address for outgoing email. The default belongs to the maintainer's domain and will fail with a self-hoster's `RESEND_API_KEY` — set this to an address verified in your Resend account (or `onboarding@resend.dev` when testing to your own Resend email). |
 | `SKIP_EMAIL_DOMAIN_VALIDATION` | unset (`false`) | Emergency bypass for signup validation of disposable/dummy domains and DNS mail-server checks. Set to `true` only if DNS validation misbehaves on a public instance; restart the API process for the change to take effect. Skipped automatically in test mode, dev mode, and on non-production loopback deployments — production Docker uses a loopback `APP_BASE_URL` behind nginx and is still validated. |
 
 ## Calendar feeds
