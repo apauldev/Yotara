@@ -3,32 +3,39 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Install — Yotara</title>
+    <title>Self-Host Yotara with Docker & SQLite | Install Guide</title>
     <meta
       name="description"
-      content="Get started with Yotara in minutes. Deploy on your own server with Docker or Docker Compose. Self-hosted, no vendor lock-in."
+      content="Deploy Yotara on your own server in minutes with Docker Compose and SQLite. Includes .env setup, HTTPS origins, persistent volumes, and WAL-safe backups."
     />
+    <meta name="theme-color" content="#0d2a1d" />
     <link rel="canonical" href="https://yotara.website/install" />
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
     <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
 
     <!-- Open Graph / Social -->
-    <meta property="og:title" content="Install — Yotara" />
+    <meta property="og:title" content="Self-Host Yotara with Docker & SQLite | Install Guide" />
     <meta
       property="og:description"
-      content="Get started with Yotara in minutes. Self-hosted with Docker."
+      content="Deploy Yotara on your own server in minutes with Docker Compose and SQLite. Includes .env setup, HTTPS origins, persistent volumes, and WAL-safe backups."
     />
     <meta property="og:url" content="https://yotara.website/install" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Yotara" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:image" content="https://yotara.website/assets/today.webp" />
+    <meta
+      property="og:image:alt"
+      content="Yotara self-hosted task manager Today view running in Docker"
+    />
+    <meta property="og:image:width" content="1400" />
+    <meta property="og:image:height" content="875" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@apauldev" />
-    <meta name="twitter:title" content="Install — Yotara" />
+    <meta name="twitter:title" content="Self-Host Yotara with Docker & SQLite | Install Guide" />
     <meta
       name="twitter:description"
-      content="Get started with Yotara in minutes. Self-hosted with Docker."
+      content="Deploy Yotara on your own server in minutes with Docker Compose and SQLite. Includes .env setup, HTTPS origins, persistent volumes, and WAL-safe backups."
     />
     <meta name="twitter:image" content="https://yotara.website/assets/today.webp" />
     <link
@@ -59,6 +66,36 @@
             "position": 2,
             "name": "Install",
             "item": "https://yotara.website/install"
+          }
+        ]
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "HowTo",
+        "name": "Self-host Yotara with Docker Compose",
+        "description": "Deploy Yotara on your own server using Docker Compose and SQLite.",
+        "totalTime": "PT15M",
+        "tool": [
+          { "@type": "HowToTool", "name": "Docker Engine and Docker Compose" },
+          { "@type": "HowToTool", "name": "OpenSSL" }
+        ],
+        "step": [
+          {
+            "@type": "HowToStep",
+            "name": "Download Docker Compose configuration",
+            "text": "Download docker-compose.selfhost.yml as docker-compose.yml onto your server."
+          },
+          {
+            "@type": "HowToStep",
+            "name": "Create .env secrets and configuration",
+            "text": "Generate BETTER_AUTH_SECRET, set RESEND_API_KEY and EMAIL_FROM, configure HTTPS origin URLs when off localhost, and restrict .env file permissions."
+          },
+          {
+            "@type": "HowToStep",
+            "name": "Start the containers",
+            "text": "Run docker compose up -d and visit your configured host to create your account."
           }
         ]
       }
@@ -113,6 +150,7 @@
             href="https://github.com/apauldev/yotara"
             target="_blank"
             rel="noopener noreferrer"
+            aria-label="Yotara on GitHub"
           >
             <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
               <path
@@ -869,7 +907,7 @@ EOF
     <footer class="w-full mt-auto bg-inverse-surface">
       <div class="max-w-7xl mx-auto py-16 px-8 grid grid-cols-1 md:grid-cols-4 gap-12">
         <div class="md:col-span-1">
-          <h2 class="text-[1.25rem] font-bold text-surface-bright mb-4 font-headline">Yotara</h2>
+          <p class="text-[1.25rem] font-bold text-surface-bright mb-4 font-headline">Yotara</p>
           <p class="leading-relaxed text-surface-variant mb-4">
             &copy; <span class="copyright-year">2026</span> Yotara. Built by
             <a href="https://github.com/apauldev" class="hover:underline">apauldev</a>.
@@ -880,7 +918,7 @@ EOF
           </p>
         </div>
         <div>
-          <h4 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Pages</h4>
+          <p class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Pages</p>
           <ul class="space-y-3">
             <li>
               <a
@@ -906,7 +944,7 @@ EOF
           </ul>
         </div>
         <div>
-          <h4 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Resources</h4>
+          <p class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Resources</p>
           <ul class="space-y-3">
             <li>
               <a
@@ -932,7 +970,7 @@ EOF
           </ul>
         </div>
         <div>
-          <h4 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">GitHub</h4>
+          <p class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">GitHub</p>
           <ul class="space-y-3">
             <li>
               <a

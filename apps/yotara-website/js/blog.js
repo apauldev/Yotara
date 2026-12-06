@@ -3,7 +3,7 @@ const PER_PAGE = 5;
 const SITE_NAME = 'Yotara';
 const SITE_URL = 'https://yotara.website';
 const BLOG_DESCRIPTION =
-  'Thoughts, updates, and deep dives into building focused digital environments.';
+  'Read Yotara dev notes on SQLite storage, self-hosting in Docker, privacy-first design, natural-language task capture, themes, and security hardening.';
 const SITE_AUTHOR = { name: 'apauldev', avatar: 'assets/author-thumb.jpg' };
 
 function formatDate(iso) {
@@ -130,12 +130,15 @@ function setMeta(name, content) {
 
 function updatePageMeta(title, description, image) {
   const isPost = !!title;
-  document.title = isPost ? `${title} — ${SITE_NAME}` : `${SITE_NAME} — Blog`;
+  document.title = isPost
+    ? `${title} — ${SITE_NAME}`
+    : `${SITE_NAME} Blog — Dev Notes, Releases & Self-Hosting`;
   const desc = description || BLOG_DESCRIPTION;
   const url = isPost
     ? `${SITE_URL}/blog#${encodeURIComponent(slugFor(title))}`
     : `${SITE_URL}/blog`;
-  const img = image || `${SITE_URL}/assets/inbox.webp`;
+  const rawImg = image || `${SITE_URL}/assets/blog/security-hardening.webp`;
+  const img = rawImg.startsWith('http') ? rawImg : `${SITE_URL}/${rawImg.replace(/^\/+/, '')}`;
 
   setMeta('description', desc);
   setMeta('og:title', document.title);
@@ -181,7 +184,7 @@ function buildBlogJsonLd(posts) {
       description: excerptFor(p),
       datePublished: p.date,
       dateModified: p.date,
-      image: p.image,
+      image: p.image.startsWith('http') ? p.image : `${SITE_URL}/${p.image.replace(/^\/+/, '')}`,
       url: `${SITE_URL}/blog#${slugFor(p.title)}`,
       author: {
         '@type': 'Person',

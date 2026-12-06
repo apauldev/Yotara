@@ -3,38 +3,79 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Blog — Yotara</title>
+    <title>Yotara Blog — Dev Notes, Releases & Self-Hosting</title>
     <meta
       name="description"
-      content="Thoughts, updates, and deep dives into building focused digital environments."
+      content="Read Yotara dev notes on SQLite storage, self-hosting in Docker, privacy-first design, natural-language task capture, themes, and security hardening."
     />
+    <meta name="theme-color" content="#0d2a1d" />
     <link rel="canonical" href="https://yotara.website/blog" />
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
     <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
 
     <!-- Open Graph / Social -->
-    <meta property="og:title" content="Blog — Yotara" />
+    <meta property="og:title" content="Yotara Blog — Dev Notes, Releases & Self-Hosting" />
     <meta
       property="og:description"
-      content="Thoughts, updates, and deep dives into building focused digital environments."
+      content="Read Yotara dev notes on SQLite storage, self-hosting in Docker, privacy-first design, natural-language task capture, themes, and security hardening."
     />
     <meta property="og:url" content="https://yotara.website/blog" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Yotara" />
     <meta property="og:locale" content="en_US" />
-    <meta property="og:image" content="https://yotara.website/assets/inbox.webp" />
+    <meta
+      property="og:image"
+      content="https://yotara.website/assets/blog/security-hardening.webp"
+    />
+    <meta property="og:image:alt" content="Yotara blog editorial cover artwork" />
+    <meta property="og:image:width" content="900" />
+    <meta property="og:image:height" content="506" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@apauldev" />
-    <meta name="twitter:title" content="Blog — Yotara" />
+    <meta name="twitter:title" content="Yotara Blog — Dev Notes, Releases & Self-Hosting" />
     <meta
       name="twitter:description"
-      content="Thoughts, updates, and deep dives into building focused digital environments."
+      content="Read Yotara dev notes on SQLite storage, self-hosting in Docker, privacy-first design, natural-language task capture, themes, and security hardening."
     />
-    <meta name="twitter:image" content="https://yotara.website/assets/inbox.webp" />
+    <meta
+      name="twitter:image"
+      content="https://yotara.website/assets/blog/security-hardening.webp"
+    />
 
-    <!-- JSON-LD (injected by blog.js) -->
-    <script id="ld-blog" type="application/ld+json"></script>
-    <script id="ld-breadcrumbs" type="application/ld+json"></script>
+    <!-- JSON-LD (enriched dynamically by blog.js) -->
+    <script id="ld-blog" type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Blog",
+        "name": "Yotara Blog",
+        "description": "Read Yotara dev notes on SQLite storage, self-hosting in Docker, privacy-first design, natural-language task capture, themes, and security hardening.",
+        "url": "https://yotara.website/blog",
+        "publisher": {
+          "@type": "Organization",
+          "name": "Yotara",
+          "url": "https://yotara.website",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://yotara.website/assets/logo.svg"
+          }
+        }
+      }
+    </script>
+    <script id="ld-breadcrumbs" type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://yotara.website/" },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Blog",
+            "item": "https://yotara.website/blog"
+          }
+        ]
+      }
+    </script>
     <link
       rel="preload"
       href="assets/fonts/manrope-latin.woff2"
@@ -102,6 +143,7 @@
             href="https://github.com/apauldev/yotara"
             target="_blank"
             rel="noopener noreferrer"
+            aria-label="Yotara on GitHub"
           >
             <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
               <path
@@ -149,7 +191,7 @@
     <footer class="w-full mt-auto bg-inverse-surface">
       <div class="max-w-7xl mx-auto py-16 px-8 grid grid-cols-1 md:grid-cols-4 gap-12">
         <div class="md:col-span-1">
-          <h2 class="text-[1.25rem] font-bold text-surface-bright mb-4 font-headline">Yotara</h2>
+          <p class="text-[1.25rem] font-bold text-surface-bright mb-4 font-headline">Yotara</p>
           <p class="leading-relaxed text-surface-variant mb-4">
             &copy; <span class="copyright-year">2026</span> Yotara. Built by
             <a href="https://github.com/apauldev" class="hover:underline">apauldev</a>.
@@ -160,7 +202,7 @@
           </p>
         </div>
         <div>
-          <h4 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Pages</h4>
+          <p class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Pages</p>
           <ul class="space-y-3">
             <li>
               <a
@@ -186,7 +228,7 @@
           </ul>
         </div>
         <div>
-          <h4 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Resources</h4>
+          <p class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Resources</p>
           <ul class="space-y-3">
             <li>
               <a
@@ -212,7 +254,7 @@
           </ul>
         </div>
         <div>
-          <h4 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">GitHub</h4>
+          <p class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">GitHub</p>
           <ul class="space-y-3">
             <li>
               <a
