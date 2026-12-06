@@ -209,7 +209,20 @@ function buildBreadcrumbJsonLd() {
 // ── Hash routing ─────────────────────────────────────────────────────────
 
 function getHashSlug() {
-  return window.location.hash ? decodeURIComponent(window.location.hash.slice(1)) : '';
+  if (!window.location.hash) return '';
+  const raw = window.location.hash.slice(1);
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+function clearCardTransition(full) {
+  if (full._onTransitionEnd) {
+    full.removeEventListener('transitionend', full._onTransitionEnd);
+    full._onTransitionEnd = null;
+  }
 }
 
 function expandCard(card) {
@@ -220,16 +233,19 @@ function expandCard(card) {
 
   if (btn.getAttribute('aria-expanded') === 'true') return;
 
+  clearCardTransition(full);
   full.classList.remove('hidden');
   full.style.maxHeight = '0';
   requestAnimationFrame(() => {
     full.style.maxHeight = full.scrollHeight + 'px';
   });
-  const onEnd = () => {
+  const onEnd = (e) => {
+    if (e.target !== full || btn.getAttribute('aria-expanded') !== 'true') return;
     full.style.maxHeight = '';
-    full.removeEventListener('transitionend', onEnd);
+    clearCardTransition(full);
   };
-  full.addEventListener('transitionend', onEnd, { once: true });
+  full._onTransitionEnd = onEnd;
+  full.addEventListener('transitionend', onEnd);
 
   btn.setAttribute('aria-expanded', 'true');
   icon.classList.add('rotate-180');
@@ -249,16 +265,19 @@ function collapseCard(card) {
 
   if (btn.getAttribute('aria-expanded') === 'false') return;
 
+  clearCardTransition(full);
   full.style.maxHeight = full.scrollHeight + 'px';
   requestAnimationFrame(() => {
     full.style.maxHeight = '0';
   });
-  const onEnd = () => {
+  const onEnd = (e) => {
+    if (e.target !== full || btn.getAttribute('aria-expanded') !== 'false') return;
     full.classList.add('hidden');
     full.style.maxHeight = '';
-    full.removeEventListener('transitionend', onEnd);
+    clearCardTransition(full);
   };
-  full.addEventListener('transitionend', onEnd, { once: true });
+  full._onTransitionEnd = onEnd;
+  full.addEventListener('transitionend', onEnd);
 
   btn.setAttribute('aria-expanded', 'false');
   icon.classList.remove('rotate-180');
@@ -303,7 +322,7 @@ function initBlog() {
     const entries = blogData.slice(start, start + PER_PAGE);
 
     container.innerHTML = entries.map((e) => renderEntry(e)).join('');
-    stagger.innerHTML = renderPagination(page, totalPages);
+    if (stagger) stagger.innerHTML = renderPagination(page, totalPages);
 
     updatePageMeta(null, null);
 
@@ -324,28 +343,40 @@ function initBlog() {
     });
 
     container.querySelectorAll('.blog-share-link').forEach((btn) => {
+      let resetTimer = null;
       btn.addEventListener('click', () => {
         const url = `${window.location.origin}${window.location.pathname}#${btn.dataset.slug}`;
-        navigator.clipboard?.writeText(url)?.catch(() => {});
         const label = btn.querySelector('span:last-child');
-        if (label) {
-          label.textContent = 'Link copied';
-          setTimeout(() => {
+        const showFeedback = (text) => {
+          if (!label) return;
+          label.textContent = text;
+          clearTimeout(resetTimer);
+          resetTimer = setTimeout(() => {
             label.textContent = 'Copy link';
           }, 1500);
+        };
+        if (!navigator.clipboard?.writeText) {
+          showFeedback('Copy unavailable');
+          return;
         }
+        navigator.clipboard
+          .writeText(url)
+          .then(() => showFeedback('Link copied'))
+          .catch(() => showFeedback('Copy failed'));
       });
     });
 
-    stagger.querySelectorAll('.page-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        history.replaceState(null, '', window.location.pathname + window.location.search);
-        renderPage(parseInt(btn.dataset.page));
-        document
-          .getElementById('blog-container')
-          ?.previousElementSibling?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (stagger) {
+      stagger.querySelectorAll('.page-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+          renderPage(parseInt(btn.dataset.page));
+          document
+            .getElementById('blog-container')
+            ?.previousElementSibling?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
       });
-    });
+    }
 
     const observer = new IntersectionObserver(
       (entries) => {

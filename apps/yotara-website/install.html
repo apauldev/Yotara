@@ -374,15 +374,10 @@
               <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
               <div class="ml-auto">
                 <button
+                  type="button"
                   data-copy-btn
+                  data-copy-text="curl -o docker-compose.yml https://raw.githubusercontent.com/apauldev/yotara/main/docker-compose.selfhost.yml &amp;&amp; cat &lt;&lt;EOF &gt; .env&#10;BETTER_AUTH_SECRET=$(openssl rand -base64 32)&#10;RESEND_API_KEY=re_your_key_here&#10;EMAIL_FROM=noreply@yourdomain.com&#10;EOF&#10;chmod 600 .env &amp;&amp; docker compose up -d"
                   class="text-xs text-on-surface-variant hover:text-on-surface transition-colors px-3 py-1 rounded-lg bg-surface-container-highest/50"
-                  onclick="
-                    navigator.clipboard
-                      ?.writeText(
-                        'curl -o docker-compose.yml https://raw.githubusercontent.com/apauldev/yotara/main/docker-compose.selfhost.yml && cat <<EOF > .env\nBETTER_AUTH_SECRET=$(openssl rand -base64 32)\nRESEND_API_KEY=re_your_key_here\nEMAIL_FROM=noreply@yourdomain.com\nEOF\nchmod 600 .env && docker compose up -d',
-                      )
-                      ?.catch(() => {})
-                  "
                   aria-label="Copy Docker Compose command"
                 >
                   <span class="material-symbols-outlined text-base">content_copy</span>
@@ -504,13 +499,10 @@ EOF
               <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
               <div class="ml-auto">
                 <button
+                  type="button"
                   data-copy-btn
+                  data-copy-target="compose-code"
                   class="text-xs text-on-surface-variant hover:text-on-surface transition-colors px-3 py-1 rounded-lg bg-surface-container-highest/50"
-                  onclick="
-                    navigator.clipboard
-                      ?.writeText(document.getElementById('compose-code').innerText)
-                      ?.catch(() => {})
-                  "
                   aria-label="Copy Docker Compose file"
                 >
                   <span class="material-symbols-outlined text-base">content_copy</span>
@@ -580,15 +572,10 @@ EOF
               <div class="w-3 h-3 rounded-full bg-outline-variant" aria-hidden="true"></div>
               <div class="ml-auto">
                 <button
+                  type="button"
                   data-copy-btn
+                  data-copy-text="cat &lt;&lt;EOF &gt; .env&#10;BETTER_AUTH_SECRET=$(openssl rand -base64 32)&#10;RESEND_API_KEY=re_your_key_here&#10;EMAIL_FROM=noreply@yourdomain.com&#10;EOF&#10;chmod 600 .env &amp;&amp; docker compose up -d"
                   class="text-xs text-on-surface-variant hover:text-on-surface transition-colors px-3 py-1 rounded-lg bg-surface-container-highest/50"
-                  onclick="
-                    navigator.clipboard
-                      ?.writeText(
-                        'cat <<EOF > .env\nBETTER_AUTH_SECRET=$(openssl rand -base64 32)\nRESEND_API_KEY=re_your_key_here\nEMAIL_FROM=noreply@yourdomain.com\nEOF\nchmod 600 .env && docker compose up -d',
-                      )
-                      ?.catch(() => {})
-                  "
                   aria-label="Copy environment setup and start command"
                 >
                   <span class="material-symbols-outlined text-base">content_copy</span>
@@ -852,12 +839,7 @@ EOF
             Coming soon
           </h2>
           <div class="stagger-container grid grid-cols-1 md:grid-cols-2 gap-8">
-            <a
-              href="https://github.com/users/apauldev/projects/1"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="stagger-item p-8 rounded-2xl bg-surface/60 ring-1 ring-outline-variant/10 hover:bg-surface-container-high/50 transition-colors block"
-            >
+            <div class="stagger-item p-8 rounded-2xl bg-surface/60 ring-1 ring-outline-variant/10">
               <div class="flex items-center gap-3 mb-4">
                 <span class="text-2xl" aria-hidden="true">🔜</span>
                 <h3 class="text-xl font-bold font-headline text-on-surface">
@@ -870,35 +852,23 @@ EOF
               </p>
               <span
                 class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed/30 text-primary text-sm font-medium"
-                >Follow along
-                <span class="material-symbols-outlined text-base" aria-hidden="true"
-                  >arrow_forward</span
-                ></span
+                >On the roadmap</span
               >
-            </a>
-            <a
-              href="https://github.com/users/apauldev/projects/1"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="stagger-item p-8 rounded-2xl bg-surface/60 ring-1 ring-outline-variant/10 hover:bg-surface-container-high/50 transition-colors block"
-            >
+            </div>
+            <div class="stagger-item p-8 rounded-2xl bg-surface/60 ring-1 ring-outline-variant/10">
               <div class="flex items-center gap-3 mb-4">
                 <span class="text-2xl" aria-hidden="true">🔜</span>
-                <h3 class="text-xl font-bold font-headline text-on-surface">
-                  Managed Yotara Cloud
-                </h3>
+                <h3 class="text-xl font-bold font-headline text-on-surface">Hosted Yotara Cloud</h3>
               </div>
               <p class="text-on-surface-variant leading-relaxed mb-6">
-                Let us host it for you. Managed backups, automatic updates, and priority support.
+                A hosted single-instance option with a free tier and an inexpensive Pro plan — no
+                server setup required.
               </p>
               <span
                 class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed/30 text-primary text-sm font-medium"
-                >Follow along
-                <span class="material-symbols-outlined text-base" aria-hidden="true"
-                  >arrow_forward</span
-                ></span
+                >On the roadmap</span
               >
-            </a>
+            </div>
           </div>
         </div>
       </section>
@@ -918,7 +888,7 @@ EOF
           </p>
         </div>
         <div>
-          <p class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Pages</p>
+          <h2 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Pages</h2>
           <ul class="space-y-3">
             <li>
               <a
@@ -944,7 +914,7 @@ EOF
           </ul>
         </div>
         <div>
-          <p class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Resources</p>
+          <h2 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Resources</h2>
           <ul class="space-y-3">
             <li>
               <a
@@ -970,7 +940,7 @@ EOF
           </ul>
         </div>
         <div>
-          <p class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">GitHub</p>
+          <h2 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">GitHub</h2>
           <ul class="space-y-3">
             <li>
               <a

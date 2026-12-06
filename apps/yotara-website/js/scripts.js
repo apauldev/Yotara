@@ -198,16 +198,49 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Copy button feedback on install.html
+  // Copy buttons on install.html with real clipboard status and manual-select fallback
   document.querySelectorAll('[data-copy-btn]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    const defaultLabel = btn.getAttribute('aria-label') || 'Copy to clipboard';
+    let resetTimer = null;
+
+    const showStatus = (iconName, label) => {
       const icon = btn.querySelector('.material-symbols-outlined');
-      if (!icon) return;
-      const original = icon.textContent;
-      icon.textContent = 'check';
-      setTimeout(() => {
-        icon.textContent = original;
-      }, 1500);
+      if (icon) icon.textContent = iconName;
+      btn.setAttribute('aria-label', label);
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        if (icon) icon.textContent = 'content_copy';
+        btn.setAttribute('aria-label', defaultLabel);
+      }, 1800);
+    };
+
+    const selectFallback = () => {
+      const targetEl = btn.dataset.copyTarget
+        ? document.getElementById(btn.dataset.copyTarget)
+        : btn.closest('.rounded-2xl')?.querySelector('pre');
+      if (targetEl && window.getSelection) {
+        const range = document.createRange();
+        range.selectNodeContents(targetEl);
+        const sel = window.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+      }
+      showStatus('close', 'Copy failed — select manually');
+    };
+
+    btn.addEventListener('click', () => {
+      const targetEl = btn.dataset.copyTarget
+        ? document.getElementById(btn.dataset.copyTarget)
+        : null;
+      const text = targetEl ? targetEl.innerText : btn.dataset.copyText || '';
+      if (!navigator.clipboard?.writeText || !text) {
+        selectFallback();
+        return;
+      }
+      navigator.clipboard
+        .writeText(text)
+        .then(() => showStatus('check', 'Copied'))
+        .catch(() => selectFallback());
     });
   });
 

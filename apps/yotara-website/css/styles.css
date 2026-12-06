@@ -591,9 +591,12 @@ code {
 .theme-preview-card {
   background-color: var(--tp-surface);
   border: 1px solid color-mix(in srgb, var(--tp-muted) 18%, transparent);
+  border-left: 3px solid var(--tp-accent);
   border-radius: 0.75rem;
   padding: 0.875rem 1rem;
-  transition: background-color 0.3s ease;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease;
 }
 
 .theme-preview-chip {
