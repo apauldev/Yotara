@@ -56,7 +56,7 @@
     "@playwright/test": "^1.62.0",
     "@spartan-ng/cli": "0.0.1-alpha.646",
     "@tailwindcss/postcss": "^4.3.3",
-    "@tailwindcss/upgrade": "^4.3.3",
+    "@tailwindcss/upgrade": "^4.3.5",
     "@types/jasmine": "~5.1.0",
     "@types/luxon": "^3.7.5",
     "@types/node": "^22.0.0",
