@@ -67,7 +67,7 @@
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.2.0",
     "katex": "^0.18.1",
-    "marked-katex-extension": "^5.1.10",
+    "marked-katex-extension": "^5.1.13",
     "postcss": "^8.5.8",
     "postcss-scss": "^4.0.9",
     "stylelint": "^17.16.0",
