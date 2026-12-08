@@ -61,7 +61,22 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="../css/fonts.css" />
+    <style>
+      @font-face {
+        font-family: 'Manrope';
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url('/assets/fonts/manrope-latin.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Material Symbols Outlined';
+        font-style: normal;
+        font-weight: 100 700;
+        font-display: swap;
+        src: url('/assets/fonts/material-symbols-outlined.woff2') format('woff2');
+      }
+    </style>
     <link rel="stylesheet" href="../css/tailwind.min.css" />
     <link rel="stylesheet" href="../css/styles.css" />
     <script type="application/ld+json">
@@ -96,7 +111,7 @@
           class="text-[1.375rem] font-bold text-primary tracking-wide font-headline flex items-center gap-2"
           href="/"
         >
-          <img src="../assets/logo.svg" alt="Yotara" class="h-8 w-8" />
+          <img src="../assets/logo.svg" alt="" class="h-8 w-8" />
           Yotara
         </a>
         <div
@@ -158,15 +173,13 @@
     <main id="main-content" class="flex-grow pt-24 pb-24">
       <div class="max-w-[720px] mx-auto px-8 pt-8">
         <h1
-          class="hero-fade-in text-[2rem] md:text-[3rem] font-display font-bold text-on-surface mb-3 tracking-tight"
+          class="text-[2rem] md:text-[3rem] font-display font-bold text-on-surface mb-3 tracking-tight"
         >
           Privacy Policy
         </h1>
-        <p class="hero-fade-in hero-fade-in-delay-1 text-on-surface-variant mb-12">
-          Last updated: September 2, 2026
-        </p>
+        <p class="text-on-surface-variant mb-12">Last updated: December 8, 2026</p>
 
-        <p class="hero-fade-in hero-fade-in-delay-2 text-lg text-on-surface leading-relaxed mb-12">
+        <p class="text-lg text-on-surface leading-relaxed mb-12">
           Yotara has two different operating models. The open-source software is designed for
           self-hosting, while the public beta is operated as a hosted service. The information below
           explains what each model means for your data.
@@ -228,8 +241,8 @@
             use browser local storage for local preferences such as theme and interface settings.
           </p>
           <p class="text-on-surface-variant leading-relaxed mt-4">
-            The marketing site uses no cookies, no localStorage, and no analytics or tracking
-            scripts. It stores one tab-scoped sessionStorage entry (<code>gh-stars</code>) to cache
+            The marketing site uses no cookies, no localStorage, and no advertising or cross-site
+            tracking. It stores one tab-scoped sessionStorage entry (<code>gh-stars</code>) to cache
             the public GitHub star count during your visit, cleared when you close the tab.
             Cloudflare may process connection information when delivering the marketing site and
             hosted beta.
@@ -261,9 +274,12 @@
             are outside our complete control. The provider set may change as the beta develops.
           </p>
           <p class="text-on-surface-variant leading-relaxed mt-4">
-            The marketing site is served through Cloudflare's CDN. Its fonts, stylesheets, and
-            images are self-hosted, and it does not intentionally load Google Fonts or advertising
-            scripts.
+            The marketing site is served through Cloudflare Pages. Its fonts, stylesheets, and
+            images are self-hosted, and it does not load Google Fonts or advertising trackers.
+            Cloudflare Web Analytics is enabled on the marketing site to collect cookieless,
+            aggregate traffic and performance metrics without storing cookies or tracking users
+            across sites, and Cloudflare Email Address Obfuscation is enabled to protect email
+            strings in rendered HTML from automated scrapers.
           </p>
         </section>
 
@@ -360,7 +376,7 @@
             <a href="https://github.com/apauldev" class="hover:underline">apauldev</a>.
           </p>
           <p class="text-xs text-surface-variant leading-relaxed">
-            No cookies. No tracking. No analytics.
+            No cookies. No cross-site tracking. Cookieless Cloudflare analytics.
             <a href="/privacy/" class="underline hover:text-surface-bright">Privacy</a>
           </p>
         </div>

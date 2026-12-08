@@ -58,7 +58,22 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="css/fonts.css" />
+    <style>
+      @font-face {
+        font-family: 'Manrope';
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url('/assets/fonts/manrope-latin.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Material Symbols Outlined';
+        font-style: normal;
+        font-weight: 100 700;
+        font-display: swap;
+        src: url('/assets/fonts/material-symbols-outlined.woff2') format('woff2');
+      }
+    </style>
     <link rel="stylesheet" href="css/tailwind.min.css" />
     <link rel="stylesheet" href="css/styles.css" />
     <script type="application/ld+json">
@@ -93,7 +108,7 @@
           class="text-[1.375rem] font-bold text-primary tracking-wide font-headline flex items-center gap-2"
           href="/"
         >
-          <img src="assets/logo.svg" alt="Yotara" class="h-8 w-8" />
+          <img src="assets/logo.svg" alt="" class="h-8 w-8" />
           Yotara
         </a>
         <div
@@ -157,13 +172,11 @@
       <section class="py-20 bg-surface">
         <div class="max-w-3xl mx-auto px-8 text-center">
           <h1
-            class="hero-fade-in text-[2rem] md:text-[3.5rem] leading-[1.1] font-display font-extrabold text-on-surface mb-6 tracking-tight"
+            class="text-[2rem] md:text-[3.5rem] leading-[1.1] font-display font-extrabold text-on-surface mb-6 tracking-tight"
           >
             Built for focus, <br /><span class="text-primary">not for noise</span>.
           </h1>
-          <p
-            class="hero-fade-in hero-fade-in-delay-1 text-xl text-on-surface-variant leading-relaxed max-w-2xl mx-auto"
-          >
+          <p class="text-xl text-on-surface-variant leading-relaxed max-w-2xl mx-auto">
             Every feature in Yotara serves one purpose: helping you focus on what matters.
           </p>
         </div>
@@ -758,6 +771,8 @@
             <div class="screenshot-frame">
               <img
                 src="assets/today.webp"
+                srcset="assets/today-640.webp 640w, assets/today.webp 1400w"
+                sizes="(max-width: 1023px) 92vw, 576px"
                 alt="Yotara Today view showing prioritized tasks, due times, and sidebar navigation"
                 width="1400"
                 height="875"
@@ -1321,6 +1336,8 @@
             <div class="order-last lg:order-first screenshot-frame">
               <img
                 src="assets/data-export.webp"
+                srcset="assets/data-export-640.webp 640w, assets/data-export.webp 1200w"
+                sizes="(max-width: 1023px) 92vw, 576px"
                 alt="Yotara Settings data export panel for JSON and CSV downloads"
                 width="1200"
                 height="1021"
@@ -1496,7 +1513,7 @@
             <a href="https://github.com/apauldev" class="hover:underline">apauldev</a>.
           </p>
           <p class="text-xs text-surface-variant leading-relaxed">
-            No cookies. No tracking. No analytics.
+            No cookies. No cross-site tracking. Cookieless Cloudflare analytics.
             <a href="/privacy/" class="underline hover:text-surface-bright">Privacy</a>
           </p>
         </div>

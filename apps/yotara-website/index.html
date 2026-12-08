@@ -58,7 +58,22 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="css/fonts.css" />
+    <style>
+      @font-face {
+        font-family: 'Manrope';
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url('/assets/fonts/manrope-latin.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Material Symbols Outlined';
+        font-style: normal;
+        font-weight: 100 700;
+        font-display: swap;
+        src: url('/assets/fonts/material-symbols-outlined.woff2') format('woff2');
+      }
+    </style>
     <link rel="stylesheet" href="css/tailwind.min.css" />
     <link rel="stylesheet" href="css/styles.css" />
     <script type="application/ld+json">
@@ -215,7 +230,7 @@
           class="text-[1.375rem] font-bold text-primary tracking-wide font-headline flex items-center gap-2"
           href="/"
         >
-          <img src="assets/logo.svg" alt="Yotara" class="h-8 w-8" />
+          <img src="assets/logo.svg" alt="" class="h-8 w-8" />
           Yotara
         </a>
         <div
@@ -283,26 +298,22 @@
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             <div class="max-w-2xl">
               <div
-                class="hero-fade-in hero-fade-in-delay-1 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-high text-on-surface-variant text-sm font-medium tracking-wide mb-8"
+                class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-high text-on-surface-variant text-sm font-medium tracking-wide mb-8"
               >
                 <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
                 Open source. MIT license
               </div>
               <h1
-                class="hero-fade-in hero-fade-in-delay-2 text-[2rem] md:text-[4rem] leading-[1.1] font-display font-extrabold text-on-surface mb-6 tracking-tight"
+                class="text-[2rem] md:text-[4rem] leading-[1.1] font-display font-extrabold text-on-surface mb-6 tracking-tight"
               >
                 A calm, self-hosted<br /><span class="text-primary">task manager</span> for everyday
                 focus.
               </h1>
-              <p
-                class="hero-fade-in hero-fade-in-delay-3 text-xl text-on-surface-variant mb-10 leading-relaxed"
-              >
+              <p class="text-xl text-on-surface-variant mb-10 leading-relaxed">
                 Jot down what's on your mind, plan your day without clutter, and keep your tasks on
                 your own server.
               </p>
-              <div
-                class="hero-fade-in hero-fade-in-delay-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-4"
-              >
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
                 <a
                   class="btn-primary bg-primary text-on-primary px-8 py-4 rounded-2xl font-bold text-lg tracking-wide shadow-[0_8px_30px_rgb(0,0,0,0.08)] w-full sm:w-auto text-center"
                   href="https://beta.yotara.website/login"
@@ -316,9 +327,7 @@
                   Self-host Yotara
                 </a>
               </div>
-              <p
-                class="hero-fade-in hero-fade-in-delay-3 mt-6 text-sm font-medium tracking-wide text-on-surface-variant"
-              >
+              <p class="mt-6 text-sm font-medium tracking-wide text-on-surface-variant">
                 Open source · Self-hosted · Docker in minutes
               </p>
               <a
@@ -339,6 +348,8 @@
               <img
                 class="w-full h-auto object-cover"
                 src="assets/inbox.webp"
+                srcset="assets/inbox-640.webp 640w, assets/inbox.webp 1400w"
+                sizes="(max-width: 1023px) 92vw, 576px"
                 alt="Yotara task management interface showing tasks organized by project in a clean, minimal UI"
                 width="1400"
                 height="875"
@@ -378,6 +389,8 @@
                 >
                   <img
                     src="assets/capture.webp"
+                    srcset="assets/capture-640.webp 640w, assets/capture.webp 1200w"
+                    sizes="(max-width: 1023px) 92vw, 576px"
                     alt="Capture bar parsing natural dates, #labels, @projects, and priority shortcuts"
                     width="1200"
                     height="278"
@@ -404,6 +417,8 @@
                 >
                   <img
                     src="assets/today.webp"
+                    srcset="assets/today-640.webp 640w, assets/today.webp 1400w"
+                    sizes="(max-width: 1023px) 92vw, 576px"
                     alt="Today view showing due tasks, subtasks, and recurring schedules"
                     width="1400"
                     height="875"
@@ -427,6 +442,8 @@
                 >
                   <img
                     src="assets/project2.webp"
+                    srcset="assets/project2-640.webp 640w, assets/project2.webp 1400w"
+                    sizes="(max-width: 1023px) 92vw, 576px"
                     alt="Project detail view with sections and open task counts"
                     width="1400"
                     height="875"
@@ -683,6 +700,8 @@
             >
               <img
                 src="assets/data-export.webp"
+                srcset="assets/data-export-640.webp 640w, assets/data-export.webp 1200w"
+                sizes="(max-width: 1023px) 92vw, 576px"
                 alt="Settings data export showing CSV and JSON download options"
                 width="1200"
                 height="1021"
@@ -1042,7 +1061,7 @@
             <a href="https://github.com/apauldev" class="hover:underline">apauldev</a>.
           </p>
           <p class="text-xs text-surface-variant leading-relaxed">
-            No cookies. No tracking. No analytics.
+            No cookies. No cross-site tracking. Cookieless Cloudflare analytics.
             <a href="/privacy/" class="underline hover:text-surface-bright">Privacy</a>
           </p>
         </div>

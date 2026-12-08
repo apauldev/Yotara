@@ -29,8 +29,8 @@ manifest. Open a page in a browser, or serve the directory, and it works.
 
 Hosted on Cloudflare Pages, which reads two conventions from this directory:
 
-- `_headers` — response headers applied to every route (nosniff, DENY framing, strict-origin-when-cross-origin referrer policy)
-- `functions/api/stars.js` — a Pages Function serving `GET /api/stars`, which proxies the GitHub star count with a one-hour in-memory cache. It uses an optional `GITHUB_TOKEN` environment variable; without it, the unauthenticated GitHub rate limit applies server-side.
+- `_headers` — response headers applied to every route (nosniff, DENY framing, strict-origin-when-cross-origin referrer policy, same-origin COOP)
+- `functions/api/stars.js` — a Pages Function serving `GET /api/stars`, which proxies the GitHub star count with a one-hour in-memory cache. It uses an optional `GITHUB_TOKEN` environment variable; without it, the unauthenticated GitHub rate limit applies server-side. **Important:** in Cloudflare Pages settings, set the project's **Root directory** to `apps/yotara-website` (and Build output directory `.`) so Cloudflare discovers `functions/api/stars.js` instead of looking at the monorepo root.
 
 `robots.txt`, `sitemap.xml`, and `rss.xml` are served as-is (`sitemap.xml` and `rss.xml` are updated by `pnpm website:blog`; update `STATIC_SITEMAP_URLS` in `scripts/generate-website-blog.mjs` when adding another top-level page).
 
