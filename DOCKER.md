@@ -38,27 +38,33 @@ Use the [self-host compose file](./docker-compose.selfhost.yml) for the quickest
 curl -o docker-compose.yml https://raw.githubusercontent.com/apauldev/yotara/main/docker-compose.selfhost.yml
 cat <<EOF > .env
 BETTER_AUTH_SECRET=$(openssl rand -base64 32)
-RESEND_API_KEY=re_your_key_here
-EMAIL_FROM=noreply@yourdomain.com
+LOCAL_ACCOUNTS=true
 EOF
 chmod 600 .env
 docker compose up -d
+docker compose exec api node apps/api/dist/scripts/manage-user.js create --username admin --name "Admin"
 ```
 
 It pulls the published images pinned to the released version, so a rollback is a
 one-line change. `docker-compose.hub.yml` is the maintainer's own beta host
 config — it mounts host-specific TLS paths and is not meant for self-hosting.
 
-The API refuses to boot in production without `RESEND_API_KEY` — create a free key at
-[resend.com](https://resend.com), and set `EMAIL_FROM` to a sender address verified in
-your Resend account. Leave `EMAIL_FROM` unset and it defaults to `noreply@email.yotara.website`,
-which belongs to the maintainer's account and will fail with your API key (for testing
-sends only to your own Resend email, you can use `onboarding@resend.dev`).
+**No email provider (`LOCAL_ACCOUNTS=true`):** Ideal for personal or closed servers. The API
+skips `RESEND_API_KEY`, disables public signups and password-reset emails, and keeps all
+production protections active. See [docs/LOCAL-ACCOUNTS.md](./docs/LOCAL-ACCOUNTS.md) for CLI
+commands (`create`, `reset-password`, `list`).
 
-For a local evaluation instance without Resend, omit `RESEND_API_KEY`/`EMAIL_FROM` and
-set `DEV_MODE=true` plus `ALLOW_DEV_MODE_IN_PRODUCTION=true` in `.env` — verification
-links will print to `docker compose logs api` instead. Never enable dev mode on a
-publicly reachable server.
+**Email-based signups (Resend):** Omit `LOCAL_ACCOUNTS` and set `RESEND_API_KEY` plus
+`EMAIL_FROM` in `.env` instead. Without `LOCAL_ACCOUNTS=true`, the API refuses to boot in
+production without `RESEND_API_KEY` — create a free key at
+[resend.com](https://resend.com), and set `EMAIL_FROM` to a sender address verified in
+your Resend account (the fallback `noreply@email.yotara.website` belongs to the maintainer's
+account and will fail with your key; use `onboarding@resend.dev` when testing to your own
+Resend email).
+
+For a local evaluation instance with email-first testing without Resend, set `DEV_MODE=true`
+plus `ALLOW_DEV_MODE_IN_PRODUCTION=true` in `.env` — verification links will print to
+`docker compose logs api` instead. Never enable dev mode on a publicly reachable server.
 
 The rest of this document covers building from source, domain/HTTPS setup, and backups.
 
@@ -99,8 +105,10 @@ Generate it on every fresh deploy and store it in `.env` (or pass via env) — n
 ```bash
 cat <<EOF > .env
 BETTER_AUTH_SECRET=$(openssl rand -base64 32)
-RESEND_API_KEY=re_your_key_here
-EMAIL_FROM=noreply@yourdomain.com
+LOCAL_ACCOUNTS=true
+# Or omit LOCAL_ACCOUNTS and provide Resend credentials instead:
+# RESEND_API_KEY=re_your_key_here
+# EMAIL_FROM=noreply@yourdomain.com
 EOF
 chmod 600 .env
 docker compose up -d
@@ -110,15 +118,19 @@ Production accepts canonical hex or Base64 representing at least 32 decoded rand
 The validator cannot prove how a value was generated, so use a cryptographically secure
 random generator rather than a hand-written value.
 
-`RESEND_API_KEY` is also mandatory in production: the API refuses to boot without it
-because signup verification and password reset depend on email delivery. Create a free key
-at [resend.com](https://resend.com), and set `EMAIL_FROM` to a sender address you have
-verified there (otherwise the default `noreply@email.yotara.website` will fail with your key).
+In email mode (the default), `RESEND_API_KEY` is mandatory in production: the API refuses
+to boot without it because signup verification and password reset depend on email
+delivery. Create a free key at [resend.com](https://resend.com), and set `EMAIL_FROM` to
+a sender address you have verified there (otherwise the default
+`noreply@email.yotara.website` will fail with your key). Set `LOCAL_ACCOUNTS=true` to run
+without any email provider instead (see [docs/LOCAL-ACCOUNTS.md](./docs/LOCAL-ACCOUNTS.md)).
 
 | Variable | Default / Req'd | Purpose |
 |:---|:---:|:---|
 | `BETTER_AUTH_SECRET` | **Required** | Session signing key (canonical hex/Base64, at least 32 decoded bytes) |
-| `RESEND_API_KEY` | **Required** | Resend API key for verification and password-reset emails; the API refuses to boot in production without it |
+| `LOCAL_ACCOUNTS` | unset (`false`) | Set to `true` to run without Resend/email; users sign in with usernames provisioned via `manage-user` |
+| `LOCAL_ACCOUNT_DOMAIN` | `yotara.local` | Internal email suffix appended to usernames when `LOCAL_ACCOUNTS=true` (must contain a dot and 2+ letter TLD) |
+| `RESEND_API_KEY` | **Req'd unless `LOCAL_ACCOUNTS=true`** | Resend API key for verification and password-reset emails; the API refuses to boot in production without it in email mode |
 | `EMAIL_FROM` | `noreply@email.yotara.website` | Outgoing email sender; **must** be changed to an address verified with your Resend account |
 | `DATABASE_URL` | `./apps/api/data/yotara.db` (`docker-compose.yml`) / `/app/apps/api/data/yotara.db` (`docker-compose.selfhost.yml`) | SQLite path inside the API container (both resolve to `/app/apps/api/data/yotara.db`) |
 | `APP_BASE_URL` | `http://localhost:8080` | Public URL for Better Auth callbacks. Set to your `https://` origin on non-localhost deploys. Do **not** append `/api` — nginx strips that prefix before proxying |
@@ -322,7 +334,8 @@ docker compose logs api
 
 Common causes:
 - Missing `BETTER_AUTH_SECRET` environment variable
-- Missing `RESEND_API_KEY` (required in production; see [Environment Variables](#environment-variables))
+- Missing `RESEND_API_KEY` in email mode (set `LOCAL_ACCOUNTS=true` to run without an email provider, or see [Environment Variables](#environment-variables))
+- Invalid `LOCAL_ACCOUNT_DOMAIN` when `LOCAL_ACCOUNTS=true` (must contain a dot and ≥2-letter TLD, e.g. `yotara.local`)
 - SQLite directory not writable
 
 ### Database not persisting

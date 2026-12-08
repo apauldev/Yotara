@@ -13,6 +13,7 @@ import { checkRateLimitOrThrow } from '../lib/email.js';
 import { recordEmailSend } from '../lib/email-rate-limit.js';
 import { banIp, isIpBanned } from '../lib/blocked-ips.js';
 import { bypassLoginLockout } from '../lib/dev-mode.js';
+import { localAccountsEnabled, toLocalEmail } from '../lib/local-accounts.js';
 import { shouldValidateSignupEmail, validateSignupEmail } from '../lib/email-validator.js';
 import { scanDueNotifications } from '../services/notification-service.js';
 import { isValidEmail, normalizeEmail } from '@yotara/shared';
@@ -119,10 +120,14 @@ function validateEmailActionPayload(
 }
 
 function handleFailedSignIn(clientIp: string, email: string, reply: FastifyReply) {
+  const invalidCredentialsMessage = localAccountsEnabled()
+    ? 'Invalid username or password.'
+    : 'Invalid email or password.';
+
   if (bypassLoginLockout()) {
     // Dev mode: plain invalid-credentials response — no attempt
     // counting, no lockout messaging.
-    return reply.code(401).send({ message: 'Invalid email or password.' });
+    return reply.code(401).send({ message: invalidCredentialsMessage });
   }
 
   const result = recordFailedAttempt(clientIp, email);
@@ -135,7 +140,7 @@ function handleFailedSignIn(clientIp: string, email: string, reply: FastifyReply
     });
   }
 
-  return reply.code(401).send({ message: 'Invalid email or password.' });
+  return reply.code(401).send({ message: invalidCredentialsMessage });
 }
 
 export function applyCorsHeaders(reply: Pick<FastifyReply, 'header'>, origin: string | undefined) {
@@ -176,10 +181,15 @@ export default async function authBridgePlugin(app: FastifyInstance) {
       );
       const isSignIn = request.method === 'POST' && url.pathname.startsWith('/auth/sign-in');
       const isSignUp = request.method === 'POST' && url.pathname.startsWith('/auth/sign-up/email');
+      const isSignUpPath = request.method === 'POST' && url.pathname.startsWith('/auth/sign-up');
       const isForgetPassword =
         request.method === 'POST' && url.pathname.startsWith('/auth/request-password-reset');
+      const isResetPassword =
+        url.pathname === '/auth/reset-password' || url.pathname.startsWith('/auth/reset-password/');
       const isSendVerificationEmail =
         request.method === 'POST' && url.pathname === '/auth/send-verification-email';
+      const isVerifyEmail =
+        url.pathname === '/auth/verify-email' || url.pathname.startsWith('/auth/verify-email/');
 
       // Client IP is socket-derived unless the connection comes from an
       // explicitly trusted proxy, preventing spoofed forwarding headers from
@@ -190,6 +200,25 @@ export default async function authBridgePlugin(app: FastifyInstance) {
       const parsedBody = parseRequestBody(request.body);
       if (request.method === 'POST' && parsedBody === null) {
         return reply.code(400).send({ message: 'Invalid JSON body' });
+      }
+
+      // In local accounts mode, block signup, password-reset request/redemption,
+      // and email-verification request/redemption before touching rate-limit or
+      // honeypot state (closes pre-switch tokens too).
+      if (
+        localAccountsEnabled() &&
+        (isSignUpPath ||
+          isForgetPassword ||
+          isResetPassword ||
+          isSendVerificationEmail ||
+          isVerifyEmail)
+      ) {
+        const message = isSignUpPath
+          ? 'Account registration is disabled in local accounts mode. Contact your server administrator.'
+          : isForgetPassword || isResetPassword
+            ? 'Password reset via email is disabled in local accounts mode. Contact your server administrator.'
+            : 'Email verification is disabled in local accounts mode.';
+        return reply.code(403).send({ message, error: 'FORBIDDEN' });
       }
 
       // The app owns profile updates at PATCH /me, which validates avatars.
@@ -237,10 +266,21 @@ export default async function authBridgePlugin(app: FastifyInstance) {
       // Normalize once so rate limits, lockout, and validation share the same
       // key as the lowercased email Better Auth stores. Without this,
       // `Alice@x.com` and `alice@example.com` get separate rate-limit buckets.
-      const loginEmail =
-        isSignIn && isRecord(parsedBody) && typeof parsedBody.email === 'string'
-          ? normalizeEmail(parsedBody.email)
-          : null;
+      let loginEmail: string | null = null;
+      if (isSignIn && isRecord(parsedBody) && typeof parsedBody.email === 'string') {
+        const rawLoginEmail = parsedBody.email;
+        if (localAccountsEnabled()) {
+          try {
+            loginEmail = toLocalEmail(rawLoginEmail);
+            parsedBody['email'] = loginEmail;
+            forwardBody = parsedBody;
+          } catch {
+            loginEmail = normalizeEmail(rawLoginEmail);
+          }
+        } else {
+          loginEmail = normalizeEmail(rawLoginEmail);
+        }
+      }
       const isEmailAction = isSignUp || isForgetPassword || isSendVerificationEmail;
       let actionEmail: string | null = null;
       if (isEmailAction && isRecord(parsedBody)) {

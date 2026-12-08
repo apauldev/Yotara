@@ -208,6 +208,8 @@ describe('SettingsPageComponent', () => {
       updateProfile: jasmine.createSpy('updateProfile').and.resolveTo({}),
       signOut: jasmine.createSpy('signOut').and.resolveTo(),
       getCounts: jasmine.createSpy('getCounts').and.resolveTo({ tasks: 5, projects: 3, labels: 2 }),
+      isLocalAccountsMode: signal(false),
+      formatAccountIdentifier: (email: string | null | undefined) => email ?? '',
     };
 
     await TestBed.configureTestingModule({
@@ -987,6 +989,25 @@ describe('SettingsPageComponent', () => {
       expect(comp.photoError()).toBe('Could not save your photo. Please try again.');
       expect(comp.isSavingPhoto()).toBeFalse();
       expect(comp.isAvatarEditorOpen()).toBeTrue();
+    });
+
+    it('displays Username and Server account badge in local accounts mode', () => {
+      const authState = TestBed.inject(AuthStateService) as any;
+      authState.isLocalAccountsMode.set(true);
+      authState.formatAccountIdentifier = (email: string) => email.replace(/@yotara\.local$/, '');
+      authState.user.set({
+        id: 'user-1',
+        email: 'admin@yotara.local',
+        archiveAutoDelete: true,
+        captureBehavior: 'quick',
+      });
+      fixture.detectChanges();
+
+      const text = fixture.nativeElement.textContent as string;
+      expect(text).toContain('Username');
+      expect(text).toContain('admin');
+      expect(text).toContain('Server account');
+      expect(text).not.toContain('admin@yotara.local');
     });
   });
 });

@@ -24,8 +24,10 @@ services:
       # (deliberate double opt-in — dev mode disables auth protections).
       DEV_MODE: ${DEV_MODE:-}
       ALLOW_DEV_MODE_IN_PRODUCTION: ${ALLOW_DEV_MODE_IN_PRODUCTION:-}
-      # REQUIRED for production mode: the API refuses to boot without it when
-      # NODE_ENV=production (fail-loud contract). Dev mode ignores it.
+      # REQUIRED for email mode (the default): the API refuses to boot without
+      # RESEND_API_KEY unless LOCAL_ACCOUNTS=true (or DEV_MODE=true).
+      LOCAL_ACCOUNTS: ${LOCAL_ACCOUNTS:-}
+      LOCAL_ACCOUNT_DOMAIN: ${LOCAL_ACCOUNT_DOMAIN:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       # Set EMAIL_FROM to a sender verified in your own Resend account.
       EMAIL_FROM: ${EMAIL_FROM:-noreply@email.yotara.website}

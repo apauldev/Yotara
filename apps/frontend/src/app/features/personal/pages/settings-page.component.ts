@@ -284,16 +284,20 @@ import type { CalendarSource } from '@yotara/shared';
           }
           <div class="settings-item">
             <div class="settings-item-copy">
-              <strong>Email</strong>
-              <span>{{ userEmail() || '—' }}</span>
+              <strong>{{ isLocalAccountsMode() ? 'Username' : 'Email' }}</strong>
+              <span>{{ accountIdentifier() || '—' }}</span>
             </div>
-            <span class="verified-badge" [class.unverified]="!emailVerified()">
-              @if (emailVerified()) {
-                ✓ Verified
-              } @else {
-                Unverified
-              }
-            </span>
+            @if (isLocalAccountsMode()) {
+              <span class="verified-badge">Server account</span>
+            } @else {
+              <span class="verified-badge" [class.unverified]="!emailVerified()">
+                @if (emailVerified()) {
+                  ✓ Verified
+                } @else {
+                  Unverified
+                }
+              </span>
+            }
           </div>
           <button
             type="button"
@@ -577,6 +581,8 @@ import type { CalendarSource } from '@yotara/shared';
       [projectCount]="projectCount()"
       [labelCount]="labelCount()"
       [userEmail]="userEmail()"
+      [displayIdentifier]="accountIdentifier()"
+      [localAccountsMode]="isLocalAccountsMode()"
       (close)="isDeleteAccountOpen.set(false)"
       (deleted)="onDeleteAccount()"
     />
@@ -1132,6 +1138,12 @@ export class SettingsPageComponent implements AfterViewInit {
   protected readonly projectCount = computed(() => this.dataCounts().projects);
   protected readonly labelCount = computed(() => this.dataCounts().labels);
   protected readonly userEmail = computed(() => this.authState.user()?.email ?? '');
+  protected readonly isLocalAccountsMode = computed(
+    () => this.authState.isLocalAccountsMode?.() ?? false,
+  );
+  protected readonly accountIdentifier = computed(
+    () => this.authState.formatAccountIdentifier?.(this.userEmail()) ?? this.userEmail(),
+  );
   protected readonly userName = computed(() => this.authState.user()?.name ?? '');
   protected readonly userImage = computed(() => this.authState.user()?.image ?? null);
   protected readonly emailVerified = computed(() => this.authState.user()?.emailVerified ?? false);

@@ -144,3 +144,21 @@ test('all tsconfigs extend the base and share one resolution per entry point', (
 
   assert.deepEqual([...declarations].sort(), [...expected].sort());
 });
+
+test('Compose files forward local-accounts environment variables', () => {
+  for (const file of [
+    'docker-compose.yml',
+    'docker-compose.selfhost.yml',
+    'docker-compose.hub.yml',
+  ]) {
+    const source = read(file);
+    assert.ok(
+      source.includes('LOCAL_ACCOUNTS: ${LOCAL_ACCOUNTS:-}'),
+      `${file}: must forward LOCAL_ACCOUNTS`,
+    );
+    assert.ok(
+      source.includes('LOCAL_ACCOUNT_DOMAIN: ${LOCAL_ACCOUNT_DOMAIN:-}'),
+      `${file}: must forward LOCAL_ACCOUNT_DOMAIN`,
+    );
+  }
+});

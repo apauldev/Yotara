@@ -657,4 +657,31 @@ describe('AuthStateService', () => {
     await expectAsync(service.setPassword('newPass123!')).toBeRejected();
     expect(service.loading()).toBeFalse();
   });
+
+  it('stores local accounts config and maps/formats usernames cleanly', async () => {
+    spyOn(AuthService, 'getConfig').and.resolveTo({
+      requireEmailVerification: false,
+      devMode: false,
+      accountMode: 'local',
+      localAccountDomain: 'home.local',
+      signupsDisabled: true,
+      passwordResetAvailable: false,
+    });
+    spyOn(AuthService, 'getSession').and.resolveTo({ data: { session: null, user: null } } as any);
+
+    const service = TestBed.inject(AuthStateService);
+    await service.initialize();
+
+    expect(service.accountMode()).toBe('local');
+    expect(service.isLocalAccountsMode()).toBeTrue();
+    expect(service.localAccountDomain()).toBe('home.local');
+    expect(service.signupsDisabled()).toBeTrue();
+    expect(service.passwordResetAvailable()).toBeFalse();
+
+    expect(service.resolveLoginIdentifier('  Admin  ')).toBe('admin@home.local');
+    expect(service.resolveLoginIdentifier('alice@example.com')).toBe('alice@example.com');
+    expect(service.formatAccountIdentifier('admin@home.local')).toBe('admin');
+    expect(service.formatAccountIdentifier('alice@example.com')).toBe('alice@example.com');
+    expect(service.formatAccountIdentifier(null)).toBe('');
+  });
 });

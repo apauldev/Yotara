@@ -1,4 +1,4 @@
-import { Component, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, computed, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthStateService } from '../../core/services/auth-state.service';
@@ -24,7 +24,14 @@ import { passwordPolicyMessage } from './password-policy';
           </svg>
         </div>
 
-        @if (resetSuccessful()) {
+        @if (localAccountsUnavailable()) {
+          <h1>Password reset unavailable</h1>
+          <p class="subtitle">
+            Contact the local administrator of this instance and ask them to reset the password for
+            you.
+          </p>
+          <button type="button" class="submit-button" (click)="goToLogin()">Back to sign in</button>
+        } @else if (resetSuccessful()) {
           <h1>Password updated</h1>
           <p class="subtitle">
             Your password has been reset successfully. You can now sign in with your new password.
@@ -136,6 +143,12 @@ export class ResetPasswordComponent implements OnInit {
   invalidToken = signal(false);
   private token = '';
 
+  protected readonly localAccountsUnavailable = computed(
+    () =>
+      (this.authState.isLocalAccountsMode?.() ?? false) ||
+      !(this.authState.passwordResetAvailable?.() ?? true),
+  );
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
@@ -143,6 +156,7 @@ export class ResetPasswordComponent implements OnInit {
   ) {}
 
   ngOnInit() {
+    void this.authState.initialize?.();
     this.token = this.route.snapshot.queryParamMap.get('token') ?? '';
     if (!this.token) {
       const error = this.route.snapshot.queryParamMap.get('error');

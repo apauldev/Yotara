@@ -10,6 +10,7 @@ not sure where something belongs, this table is the answer.
 | Understand what Yotara is | [README.md](../README.md) |
 | Install and run it locally | [docs/INSTALL.md](./INSTALL.md) |
 | Self-host it in production | [DOCKER.md](../DOCKER.md) |
+| Self-host without an email provider | [docs/LOCAL-ACCOUNTS.md](./LOCAL-ACCOUNTS.md) |
 | Contribute a change | [CONTRIBUTING.md](../CONTRIBUTING.md) |
 | Configure environment variables | [docs/CONFIGURATION.md](./CONFIGURATION.md) |
 | Understand how the system is built | [docs/ARCHITECTURE.md](./ARCHITECTURE.md) |
@@ -23,6 +24,7 @@ not sure where something belongs, this table is the answer.
 | Document | Owns | Audience | Status |
 |:---|:---|:---|:---|
 | [INSTALL.md](./INSTALL.md) | Canonical local setup, workspace commands, troubleshooting | Contributors, self-hosters | Current |
+| [LOCAL-ACCOUNTS.md](./LOCAL-ACCOUNTS.md) | Running without Resend/email via local username accounts and admin CLI | Self-hosters, operators | Current |
 | [CONFIGURATION.md](./CONFIGURATION.md) | Every environment variable, its default, and its purpose | Operators | Current |
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Durable architectural decisions, constraints, known risks, engineering principles | Contributors, architects | Current |
 | [code-quality-review-2026-11-23.md](./code-quality-review-2026-11-23.md) | Repository-wide quality review findings, severity, and checklist | Contributors, maintainers | Review record |

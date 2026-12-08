@@ -1,4 +1,11 @@
-import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthStateService } from '../../core/services/auth-state.service';
@@ -25,7 +32,14 @@ import { AuthService, isValidEmail } from '@yotara/shared';
           </svg>
         </div>
 
-        @if (emailSent()) {
+        @if (localAccountsUnavailable()) {
+          <h1>Password reset unavailable</h1>
+          <p class="subtitle">
+            Contact the local administrator of this instance and ask them to reset the password for
+            you.
+          </p>
+          <button type="button" class="submit-button" (click)="goBack()">Back to sign in</button>
+        } @else if (emailSent()) {
           @if (showDevResetLink() && devResetUrl()) {
             <h1>Reset link ready</h1>
             <p class="subtitle">Dev mode — here's your reset link (expires in 15 minutes):</p>
@@ -100,7 +114,7 @@ import { AuthService, isValidEmail } from '@yotara/shared';
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./login.component.scss', './forgot-password.component.scss'],
 })
-export class ForgotPasswordComponent {
+export class ForgotPasswordComponent implements OnInit {
   email = signal('');
   submittedEmail = signal('');
   loading = signal(false);
@@ -110,6 +124,16 @@ export class ForgotPasswordComponent {
 
   private router = inject(Router);
   private authState = inject(AuthStateService);
+
+  ngOnInit() {
+    void this.authState.initialize?.();
+  }
+
+  protected readonly localAccountsUnavailable = computed(
+    () =>
+      (this.authState.isLocalAccountsMode?.() ?? false) ||
+      !(this.authState.passwordResetAvailable?.() ?? true),
+  );
 
   /** Dev reset links show only when the viewer is on localhost — a remote
    *  test deployment running dev mode must not fetch or display them. */

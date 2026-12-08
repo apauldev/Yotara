@@ -173,4 +173,16 @@ describe('ForgotPasswordComponent', () => {
     expect(fixture.nativeElement.querySelector('.dev-reset-link')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Check your email');
   });
+
+  it('shows local-admin unavailable message when in local accounts mode', () => {
+    (authState as Record<string, unknown>)['isLocalAccountsMode'] = () => true;
+    (authState as Record<string, unknown>)['passwordResetAvailable'] = () => false;
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Password reset unavailable');
+    expect(fixture.nativeElement.textContent).toContain(
+      'Contact the local administrator of this instance and ask them to reset the password for you.',
+    );
+    expect(fixture.nativeElement.querySelector('form')).toBeNull();
+  });
 });

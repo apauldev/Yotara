@@ -30,6 +30,10 @@ describe('LoginComponent', () => {
     getPostAuthRedirectUrl: jasmine.Spy;
     requireEmailVerification: () => boolean;
     devMode: () => boolean;
+    isLocalAccountsMode: () => boolean;
+    signupsDisabled: () => boolean;
+    passwordResetAvailable: () => boolean;
+    resolveLoginIdentifier: (input: string) => string;
     sendVerificationEmail: jasmine.Spy;
     initialized: ReturnType<typeof signal<boolean>>;
     isAuthenticated: () => boolean;
@@ -55,6 +59,10 @@ describe('LoginComponent', () => {
       getPostAuthRedirectUrl: jasmine.createSpy('getPostAuthRedirectUrl').and.returnValue('/inbox'),
       requireEmailVerification: () => false,
       devMode: () => false,
+      isLocalAccountsMode: () => false,
+      signupsDisabled: () => false,
+      passwordResetAvailable: () => true,
+      resolveLoginIdentifier: (input: string) => input.trim(),
       sendVerificationEmail: jasmine.createSpy('sendVerificationEmail').and.resolveTo(undefined),
       initialized: signal(true),
       isAuthenticated: () => false,
@@ -730,5 +738,48 @@ describe('LoginComponent', () => {
     expect(isLocalhostHostname('::1')).toBeTrue();
     expect(isLocalhostHostname('test.yotara.website')).toBeFalse();
     expect(isLocalhostHostname('yotara.website')).toBeFalse();
+  });
+
+  it('renders username-only login, hides signup, maps username, and shows admin notice on Forgot password in local mode', async () => {
+    authState.isLocalAccountsMode = () => true;
+    authState.signupsDisabled = () => true;
+    authState.passwordResetAvailable = () => false;
+    authState.resolveLoginIdentifier = (input: string) => {
+      const trimmed = input.trim();
+      return trimmed.includes('@') ? trimmed : `${trimmed.toLowerCase()}@yotara.local`;
+    };
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Private instance');
+    expect(text).toContain('Username');
+    expect(text).not.toContain('No email is sent');
+    expect(text).not.toContain('Create an account');
+    expect(text).not.toContain('@yotara.local');
+
+    const usernameInput = fixture.nativeElement.querySelector('#email') as HTMLInputElement;
+    expect(usernameInput.type).toBe('text');
+    expect(usernameInput.getAttribute('autocomplete')).toBe('username');
+
+    // Clicking Forgot password? stays on the login page and shows the admin notice
+    component.goToForgotPassword();
+    fixture.detectChanges();
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain(
+      'Contact the local administrator of this instance and ask them to reset the password for you.',
+    );
+
+    // Bare username is mapped transparently on submit
+    component.email.set('  Admin  ');
+    component.password.set('Secret123!');
+    await component.onSubmit();
+    expect(authState.signIn).toHaveBeenCalledWith('admin@yotara.local', 'Secret123!');
+
+    // Full email passes through verbatim
+    authState.signIn.calls.reset();
+    component.email.set('alice@example.com');
+    component.password.set('Secret123!');
+    await component.onSubmit();
+    expect(authState.signIn).toHaveBeenCalledWith('alice@example.com', 'Secret123!');
   });
 });

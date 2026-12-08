@@ -124,19 +124,27 @@ The stack runs behind a single nginx front on port 8080. Images total ~950 MB (a
 # Generate a strong secret for signing session tokens
 export BETTER_AUTH_SECRET=$(openssl rand -base64 32)
 
-# Add a free Resend API key (https://resend.com) and a sender verified in your Resend account
-export RESEND_API_KEY=re_your_key_here
-export EMAIL_FROM=noreply@yourdomain.com
+# Option A: No email provider (local accounts managed by CLI)
+export LOCAL_ACCOUNTS=true
+
+# Option B: Email verification & self-service resets via Resend (https://resend.com)
+# export RESEND_API_KEY=re_your_key_here
+# export EMAIL_FROM=noreply@yourdomain.com
 
 # Build and start
 docker compose up --build -d
+
+# In local accounts mode, create your first user:
+docker compose exec api node apps/api/dist/scripts/manage-user.js create --username admin --name "Admin"
 
 # Open http://localhost:8080
 ```
 
 **`BETTER_AUTH_SECRET` is mandatory.** Compose fails fast if it's unset, and the API refuses to boot with placeholders, plain-text passphrases, malformed values, or values representing fewer than 32 decoded bytes. Generate a unique canonical hex or Base64 value with `openssl rand -hex 32` or `openssl rand -base64 32`; never commit a real value.
 
-**`RESEND_API_KEY` and `EMAIL_FROM` are required for real email delivery.** The API refuses to boot in production without `RESEND_API_KEY` — signup verification and password resets depend on email delivery. The free tier is plenty for personal use, and you must set `EMAIL_FROM` to an address on a domain verified in your Resend account (the fallback `noreply@email.yotara.website` belongs to the maintainer's domain and will fail with your key; use `onboarding@resend.dev` when testing to your own Resend email, or `DEV_MODE=true` + `ALLOW_DEV_MODE_IN_PRODUCTION=true` for local-only evaluation).
+**Choose an account mode:**
+- **Local accounts mode (`LOCAL_ACCOUNTS=true`, no email provider required):** Skips `RESEND_API_KEY`, disables public signups and email resets, and lets you create/reset username accounts via `manage-user` while keeping all production security protections active. See [docs/LOCAL-ACCOUNTS.md](./docs/LOCAL-ACCOUNTS.md).
+- **Email mode (default):** Requires `RESEND_API_KEY` and `EMAIL_FROM` — the API refuses to boot in production without `RESEND_API_KEY` unless `LOCAL_ACCOUNTS=true` (or `DEV_MODE=true` + `ALLOW_DEV_MODE_IN_PRODUCTION=true` for local-only evaluation). Set `EMAIL_FROM` to an address on a domain verified in your Resend account (the fallback `noreply@email.yotara.website` belongs to the maintainer's domain and will fail with your key; use `onboarding@resend.dev` when testing to your own Resend email).
 
 For public domains, set `APP_BASE_URL`, `FRONTEND_BASE_URL`, and `TRUSTED_ORIGINS` to your `https://` URL and terminate TLS in front of port `8080` (production `Secure` cookies require HTTPS off `localhost`). See [DOCKER.md](./DOCKER.md) for full deployment details, environment variables, backups, and troubleshooting.
 

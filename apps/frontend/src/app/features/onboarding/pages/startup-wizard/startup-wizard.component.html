@@ -69,7 +69,7 @@
             />
             <div class="account-copy">
               <strong>{{ user()?.name || 'Your account' }}</strong>
-              <span>Signed in as {{ user()?.email }}</span>
+              <span>Signed in as {{ accountIdentifier() }}</span>
               <div class="photo-actions">
                 <button type="button" class="edit-link" (click)="openAvatarEditor()">
                   {{ draft().avatarDataUrl ? 'Change photo' : 'Add a photo' }}

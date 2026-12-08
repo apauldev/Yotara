@@ -145,6 +145,9 @@ export class StartupWizardComponent {
   readonly wizardTips = WIZARD_TIPS;
   readonly quickAddTips = WIZARD_QUICK_ADD_TIPS;
   protected readonly user = this.authState.user;
+  protected readonly accountIdentifier = computed(
+    () => this.authState.formatAccountIdentifier?.(this.user()?.email) ?? this.user()?.email ?? '',
+  );
 
   readonly step = signal<WizardStep>('welcome');
   readonly draft = signal<WizardDraft>(this.buildDefaultDraft());
