@@ -145,11 +145,12 @@ test('all tsconfigs extend the base and share one resolution per entry point', (
   assert.deepEqual([...declarations].sort(), [...expected].sort());
 });
 
-test('Compose files forward local-accounts environment variables', () => {
+test('Compose files and install page forward local-accounts environment variables', () => {
   for (const file of [
     'docker-compose.yml',
     'docker-compose.selfhost.yml',
     'docker-compose.hub.yml',
+    'apps/yotara-website/install.html',
   ]) {
     const source = read(file);
     assert.ok(

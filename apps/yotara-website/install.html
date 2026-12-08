@@ -111,12 +111,12 @@
           {
             "@type": "HowToStep",
             "name": "Create .env secrets and configuration",
-            "text": "Generate BETTER_AUTH_SECRET, set RESEND_API_KEY and EMAIL_FROM, configure HTTPS origin URLs when off localhost, and restrict .env file permissions."
+            "text": "Generate BETTER_AUTH_SECRET, choose either LOCAL_ACCOUNTS=true (Private instance mode, no email needed) or RESEND_API_KEY and EMAIL_FROM, configure HTTPS origin URLs when off localhost, and restrict .env file permissions."
           },
           {
             "@type": "HowToStep",
             "name": "Start the containers",
-            "text": "Run docker compose up -d and visit your configured host to create your account."
+            "text": "Run docker compose up -d, create your first user via manage-user.js in Private instance mode (or sign up via email in Resend mode), and visit your configured host."
           }
         ]
       }
@@ -267,13 +267,19 @@
                 >key</span
               >
               <div>
-                <h3 class="font-semibold text-on-surface mb-1">Set your keys &amp; sender</h3>
+                <h3 class="font-semibold text-on-surface mb-1">
+                  Set your secret &amp; account mode
+                </h3>
                 <p class="text-on-surface-variant text-sm leading-relaxed">
                   Generate a
                   <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
                     >BETTER_AUTH_SECRET</code
                   >
-                  to sign sessions, add a free
+                  to sign sessions, then set
+                  <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
+                    >LOCAL_ACCOUNTS=true</code
+                  >
+                  for a Private instance with no email provider — or add a free
                   <a
                     class="text-primary font-semibold hover:underline"
                     href="https://resend.com"
@@ -281,12 +287,11 @@
                     rel="noopener noreferrer"
                     >Resend</a
                   >
-                  API key, and set
+                  key and verified
                   <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
                     >EMAIL_FROM</code
                   >
-                  to an address verified in your Resend account (the default belongs to
-                  yotara.website).
+                  for public email signups.
                 </p>
               </div>
             </div>
@@ -393,7 +398,7 @@
                 <button
                   type="button"
                   data-copy-btn
-                  data-copy-text="curl -o docker-compose.yml https://raw.githubusercontent.com/apauldev/yotara/main/docker-compose.selfhost.yml &amp;&amp; cat &lt;&lt;EOF &gt; .env&#10;BETTER_AUTH_SECRET=$(openssl rand -base64 32)&#10;RESEND_API_KEY=re_your_key_here&#10;EMAIL_FROM=noreply@yourdomain.com&#10;EOF&#10;chmod 600 .env &amp;&amp; docker compose up -d"
+                  data-copy-text="curl -o docker-compose.yml https://raw.githubusercontent.com/apauldev/yotara/main/docker-compose.selfhost.yml &amp;&amp; cat &lt;&lt;EOF &gt; .env&#10;BETTER_AUTH_SECRET=$(openssl rand -base64 32)&#10;LOCAL_ACCOUNTS=true&#10;EOF&#10;chmod 600 .env &amp;&amp; docker compose up -d &amp;&amp; docker compose exec api node apps/api/dist/scripts/manage-user.js create --username admin --name Admin"
                   class="text-xs text-on-surface-variant hover:text-on-surface transition-colors px-3 py-1 rounded-lg bg-surface-container-highest/50"
                   aria-label="Copy Docker Compose command"
                 >
@@ -408,10 +413,10 @@
   https://raw.githubusercontent.com/apauldev/yotara/main/docker-compose.selfhost.yml
 <span style="color: #acf2cb;">$</span> cat &lt;&lt;EOF &gt; .env
 BETTER_AUTH_SECRET=$(openssl rand -base64 32)
-RESEND_API_KEY=re_your_key_here
-EMAIL_FROM=noreply@yourdomain.com
+LOCAL_ACCOUNTS=true
 EOF
-<span style="color: #acf2cb;">$</span> chmod 600 .env &amp;&amp; docker compose up -d</pre>
+<span style="color: #acf2cb;">$</span> chmod 600 .env &amp;&amp; docker compose up -d
+<span style="color: #acf2cb;">$</span> docker compose exec api node apps/api/dist/scripts/manage-user.js create --username admin --name Admin</pre>
           </div>
           <p class="text-on-surface-variant text-lg">
             → Open
@@ -424,7 +429,16 @@ EOF
             <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
               >.env</code
             >
-            keeps secrets out of shell history and survives restarts. The API requires a
+            keeps secrets out of shell history and survives restarts. With
+            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
+              >LOCAL_ACCOUNTS=true</code
+            >
+            (Private instance mode), no email provider is required and accounts are provisioned by
+            the admin CLI. Want public email signups and self-service password resets instead? Omit
+            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
+              >LOCAL_ACCOUNTS</code
+            >
+            and set a free
             <a
               class="text-primary font-semibold hover:underline"
               href="https://resend.com"
@@ -432,19 +446,14 @@ EOF
               rel="noopener noreferrer"
               >Resend</a
             >
-            API key in production, and
+            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
+              >RESEND_API_KEY</code
+            >
+            plus a verified
             <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
               >EMAIL_FROM</code
             >
-            must match a domain verified in your Resend account (the fallback
-            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
-              >noreply@email.yotara.website</code
-            >
-            will fail with your key; use
-            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
-              >onboarding@resend.dev</code
-            >
-            if only testing to your own Resend account email).
+            sender instead.
           </p>
           <p class="text-on-surface-variant mt-4 text-base leading-relaxed">
             <strong class="text-on-surface">Deploying to a real domain?</strong> Put port
@@ -547,6 +556,8 @@ EOF
       NODE_ENV: ${NODE_ENV:-production}
       DEV_MODE: ${DEV_MODE:-}
       ALLOW_DEV_MODE_IN_PRODUCTION: ${ALLOW_DEV_MODE_IN_PRODUCTION:-}
+      LOCAL_ACCOUNTS: ${LOCAL_ACCOUNTS:-}
+      LOCAL_ACCOUNT_DOMAIN: ${LOCAL_ACCOUNT_DOMAIN:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       EMAIL_FROM: ${EMAIL_FROM:-noreply@email.yotara.website}
       CONTENT_SECURITY_POLICY: ${CONTENT_SECURITY_POLICY:-default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'}
@@ -578,7 +589,7 @@ EOF
             <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
               >.env</code
             >
-            file alongside it and start the stack:
+            file alongside it, start the stack, and create your first user:
           </p>
           <div class="rounded-2xl overflow-hidden ring-1 ring-outline-variant/15 mb-6">
             <div
@@ -591,7 +602,7 @@ EOF
                 <button
                   type="button"
                   data-copy-btn
-                  data-copy-text="cat &lt;&lt;EOF &gt; .env&#10;BETTER_AUTH_SECRET=$(openssl rand -base64 32)&#10;RESEND_API_KEY=re_your_key_here&#10;EMAIL_FROM=noreply@yourdomain.com&#10;EOF&#10;chmod 600 .env &amp;&amp; docker compose up -d"
+                  data-copy-text="cat &lt;&lt;EOF &gt; .env&#10;BETTER_AUTH_SECRET=$(openssl rand -base64 32)&#10;LOCAL_ACCOUNTS=true&#10;EOF&#10;chmod 600 .env &amp;&amp; docker compose up -d &amp;&amp; docker compose exec api node apps/api/dist/scripts/manage-user.js create --username admin --name Admin"
                   class="text-xs text-on-surface-variant hover:text-on-surface transition-colors px-3 py-1 rounded-lg bg-surface-container-highest/50"
                   aria-label="Copy environment setup and start command"
                 >
@@ -604,10 +615,10 @@ EOF
               style="background: #1c1c17; color: #e5e2da"
             ><span style="color: #acf2cb;">$</span> cat &lt;&lt;EOF &gt; .env
 BETTER_AUTH_SECRET=$(openssl rand -base64 32)
-RESEND_API_KEY=re_your_key_here
-EMAIL_FROM=noreply@yourdomain.com
+LOCAL_ACCOUNTS=true
 EOF
-<span style="color: #acf2cb;">$</span> chmod 600 .env &amp;&amp; docker compose up -d</pre>
+<span style="color: #acf2cb;">$</span> chmod 600 .env &amp;&amp; docker compose up -d
+<span style="color: #acf2cb;">$</span> docker compose exec api node apps/api/dist/scripts/manage-user.js create --username admin --name Admin</pre>
           </div>
           <p class="text-on-surface-variant text-lg">
             → Open
@@ -665,23 +676,28 @@ EOF
                 >check_circle</span
               >
               <span class="text-on-surface-variant"
-                >A free Resend API key and verified sender address for verification and reset
-                emails</span
+                >Optional: a free Resend API key if using email signups (not needed with
+                <code>LOCAL_ACCOUNTS=true</code>)</span
               >
             </div>
           </div>
           <p class="text-on-surface-variant mt-6 text-base">
-            That's it — no external database, no Redis, and no mail server to run (email delivery
-            uses Resend's free tier). Put your generated
+            That's it — no external database, no Redis, and no mail server to run. Put your
+            generated
             <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
               >BETTER_AUTH_SECRET</code
             >
             (<code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
               >openssl rand -base64 32</code
-            >),
+            >) and either
+            <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
+              >LOCAL_ACCOUNTS=true</code
+            >
+            (Private instance) or
             <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
               >RESEND_API_KEY</code
-            >, and
+            >
+            +
             <code class="bg-surface-container-highest px-2 py-0.5 rounded text-sm font-mono"
               >EMAIL_FROM</code
             >

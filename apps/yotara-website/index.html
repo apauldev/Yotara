@@ -1020,19 +1020,24 @@
             <span class="text-primary-fixed">cat &lt;&lt;EOF &gt; .env</span><br />
             <span class="text-primary-fixed">BETTER_AUTH_SECRET=$(openssl rand -base64 32)</span
             ><br />
-            <span class="text-primary-fixed">RESEND_API_KEY=re_your_key_here</span><br />
-            <span class="text-primary-fixed">EMAIL_FROM=noreply@yourdomain.com</span><br />
+            <span class="text-primary-fixed">LOCAL_ACCOUNTS=true</span><br />
             <span class="text-primary-fixed">EOF</span><br />
             <span class="text-surface-variant">$</span>
-            <span class="text-primary-fixed">chmod 600 .env &amp;&amp; docker compose up -d</span>
+            <span class="text-primary-fixed">chmod 600 .env &amp;&amp; docker compose up -d</span
+            ><br />
+            <span class="text-surface-variant">$</span>
+            <span class="text-primary-fixed"
+              >docker compose exec api node apps/api/dist/scripts/manage-user.js create --username
+              admin --name Admin</span
+            >
           </div>
           <p class="text-xs text-surface-variant mb-10 max-w-xl mx-auto">
-            Set <code class="text-primary-fixed">EMAIL_FROM</code> to a sender verified in your
-            Resend account. Deploying on a domain? See the
+            Private instance mode (<code class="text-primary-fixed">LOCAL_ACCOUNTS=true</code>)
+            needs no email provider. Want public email signups with Resend or HTTPS on a domain? See
+            the
             <a href="/install" class="text-primary-fixed underline hover:no-underline"
               >install guide</a
-            >
-            for HTTPS and origin settings.
+            >.
           </p>
           <div class="flex flex-col sm:flex-row items-center justify-center gap-6">
             <a
