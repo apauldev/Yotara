@@ -91,7 +91,7 @@ docker compose exec api node apps/api/dist/scripts/manage-user.js create --usern
 
 `BETTER_AUTH_SECRET` is mandatory — Compose fails fast when it is unset, and the
 API refuses to boot with placeholder, plain-text, malformed, or undersized
-values. Choose either **Local Accounts Mode** (`LOCAL_ACCOUNTS=true`, no email
+values. Choose either **Private instance / Local Accounts Mode** (`LOCAL_ACCOUNTS=true`, no email
 provider needed; see [docs/LOCAL-ACCOUNTS.md](./LOCAL-ACCOUNTS.md)) or **Email
 Mode** (`RESEND_API_KEY` + `EMAIL_FROM` verified in your [Resend](https://resend.com)
 account — otherwise the API refuses to boot in production). You can also use

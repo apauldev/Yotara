@@ -212,7 +212,7 @@ For the full setup guide, environment files, workspace commands, and troubleshoo
 <summary><b>Account and data</b></summary>
 <br />
 
-- Email verification, password reset, account preferences, profile settings, and in-app notifications.
+- Email mode (verification, password reset) or **Private instance** mode (`LOCAL_ACCOUNTS=true`, email-free username accounts managed via CLI), plus account preferences, profile settings, and in-app notifications.
 - Export tasks (up to 10,000 at a time), projects, and labels as JSON or CSV from Settings.
 - SQLite-backed storage and self-hosted deployment keep control of your data in your hands.
 

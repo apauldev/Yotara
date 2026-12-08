@@ -49,8 +49,8 @@ It pulls the published images pinned to the released version, so a rollback is a
 one-line change. `docker-compose.hub.yml` is the maintainer's own beta host
 config — it mounts host-specific TLS paths and is not meant for self-hosting.
 
-**No email provider (`LOCAL_ACCOUNTS=true`):** Ideal for personal or closed servers. The API
-skips `RESEND_API_KEY`, disables public signups and password-reset emails, and keeps all
+**No email provider / Private instance (`LOCAL_ACCOUNTS=true`):** Ideal for personal or closed servers. The API
+skips `RESEND_API_KEY`, blocks public signups and email/reset/verification endpoints, and keeps all
 production protections active. See [docs/LOCAL-ACCOUNTS.md](./docs/LOCAL-ACCOUNTS.md) for CLI
 commands (`create`, `reset-password`, `list`).
 

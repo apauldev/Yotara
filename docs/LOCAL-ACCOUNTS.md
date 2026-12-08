@@ -20,7 +20,7 @@ LOCAL_ACCOUNTS=true
 
 | Variable | Default | Purpose |
 |:---|:---|:---|
-| `LOCAL_ACCOUNTS` | unset (`false`) | Master switch. Skips the `RESEND_API_KEY` boot check, disables email verification, disables public signups and password-reset emails, and enables username login. |
+| `LOCAL_ACCOUNTS` | unset (`false`) | Master switch. Skips the `RESEND_API_KEY` boot check, disables email verification, disables public signups and email/reset/verification endpoints (`403`), and switches the UI to **Private instance** username login. |
 | `LOCAL_ACCOUNT_DOMAIN` | `yotara.local` | Internal suffix appended to usernames (`<username>@<LOCAL_ACCOUNT_DOMAIN>`). Must contain at least one dot and a 2+ letter TLD (for example, `yotara.local` or `home.arpa`). |
 
 > **Restart required:** Both variables are read when the API process boots (`auth.ts`, `email.ts`, `local-accounts.ts`). Always recreate or restart the API container after changing them.
@@ -41,6 +41,8 @@ docker compose exec api node apps/api/dist/scripts/manage-user.js reset-password
 docker compose exec api node apps/api/dist/scripts/manage-user.js list
 ```
 
+> **Note for `docker compose exec`:** `docker compose` interpolates `docker-compose.yml` on every command, so either put `BETTER_AUTH_SECRET` and `LOCAL_ACCOUNTS=true` in `.env` (recommended) or use `docker exec -it <api-container> ...` directly.
+
 For local source checkouts outside Docker:
 
 ```bash
@@ -55,12 +57,12 @@ LOCAL_ACCOUNTS=true pnpm user:manage list
 - **Password policy:** 8–128 characters, including at least one uppercase letter, lowercase letter, number, and symbol.
 - **Usernames:** 1–32 characters using `[a-z0-9._-]` (no `@`, no leading/trailing `.`, no `..`), trimmed and lowercased automatically.
 - **All production protections stay active:** Unlike `DEV_MODE`, local accounts mode keeps `BETTER_AUTH_SECRET` validation, CSRF/origin checks, `Secure` session cookies, global rate limiting, and IP+email login lockout fully enabled.
-- **No console link leaks:** Email delivery is disabled completely (`sendEmail()` throws, callbacks are omitted, and `/auth/sign-up/*`, `/auth/request-password-reset`, and `/auth/send-verification-email` return `403`).
+- **No console link leaks:** Email delivery is disabled completely (`sendEmail()` throws unconditionally, callbacks are omitted, and `/auth/sign-up/*`, `/auth/request-password-reset`, `/auth/reset-password/*`, `/auth/send-verification-email`, and `/auth/verify-email*` return `403`).
 
 ## User Experience
 
-- **Login page:** Displays the **Private instance** badge and **Username** + **Password** fields only (no signup link). Users enter their bare username (`admin`) without any domain suffix.
-- **Forgot password:** Clicking **Forgot password?** displays an inline notice instructing the user to contact the local administrator of the instance.
+- **Login page:** Displays the **Private instance** badge, a **Sign in** subtitle, and **Username** + **Password** fields only (no signup link). Users enter their bare username (`admin`) without any domain suffix.
+- **Forgot password:** Clicking **Forgot password?** stays on the login page and displays an inline notice: *"Contact the local administrator of this instance and ask them to reset the password for you."*
 - **Settings:** Displays **Username** (`admin`) with a **Server account** badge. Users can still change their own password in Settings (`Change password`), and account deletion confirms by username.
 
 ## Mode-Switching Caveats

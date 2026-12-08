@@ -23,10 +23,14 @@ pnpm monorepo. The current product is substantially beyond the original MVP:
   account deletion, rate limiting, login lockout, and security headers.
 - Email verification is enforced in production-like environments:
   `emailVerificationRequired()` in `apps/api/src/lib/auth.ts` turns it on unless
-  `NODE_ENV` is explicitly `development` or `test`, or when
-  `REQUIRE_EMAIL_VERIFICATION=true`; `DEV_MODE` overrides it off for frictionless
-  local work. Unverified accounts are removed on a timer by
-  `apps/api/src/lib/email-cleanup.ts`.
+  `NODE_ENV` is explicitly `development` or `test`, `LOCAL_ACCOUNTS=true`
+  (Private instance mode), or `DEV_MODE` overrides it off;
+  `REQUIRE_EMAIL_VERIFICATION=true` turns it on in dev/test. Unverified
+  accounts are removed on a timer by `apps/api/src/lib/email-cleanup.ts`.
+  When `LOCAL_ACCOUNTS=true`, `RESEND_API_KEY` is optional, public signups and
+  all email/reset/verification endpoints are blocked with `403`, and operators
+  provision accounts via `apps/api/src/scripts/manage-user.ts` while rate
+  limits, login lockout, CSRF, and `Secure` cookies stay active.
 - Personal task views, projects, labels, archive, search, subtasks, recurring
   tasks, themes, keyboard shortcuts, and in-app notifications.
 - Docker deployment behind nginx, published container images, OpenAPI docs,
