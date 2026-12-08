@@ -315,6 +315,15 @@ test('auth-bridge blocks signup, reset, and verify in local mode while sign-in w
         });
         assert.equal(badLoginRes.statusCode, 401);
         assert.equal(badLoginRes.json().message, 'Invalid username or password.');
+
+        // Invalid username syntax falls back cleanly to Better Auth validation (400, never 500)
+        const invalidUserLoginRes = await app.inject({
+          method: 'POST',
+          url: '/auth/sign-in/email',
+          headers: { origin: 'http://localhost:4200' },
+          payload: { email: 'bad user!', password: 'WrongPassword1!' },
+        });
+        assert.equal(invalidUserLoginRes.statusCode, 400);
       } finally {
         for (const id of [userId, externalUserId]) {
           sqlite.prepare('DELETE FROM session WHERE userId = ?').run(id);

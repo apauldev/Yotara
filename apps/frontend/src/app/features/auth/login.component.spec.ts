@@ -782,4 +782,35 @@ describe('LoginComponent', () => {
     await component.onSubmit();
     expect(authState.signIn).toHaveBeenCalledWith('alice@example.com', 'Secret123!');
   });
+
+  it('validates usernames and blocks toggleMode in local accounts mode', async () => {
+    authState.isLocalAccountsMode = () => true;
+    authState.signupsDisabled = () => true;
+    authState.passwordResetAvailable = () => false;
+    fixture.detectChanges();
+
+    // toggleMode refuses to enter signup when signupsDisabled is true
+    component.isLogin.set(false);
+    component.toggleMode();
+    expect(component.isLogin()).toBeTrue();
+
+    // Empty username
+    component.email.set('   ');
+    component.password.set('Secret123!');
+    await component.onSubmit();
+    fixture.detectChanges();
+    expect(authState.signIn).not.toHaveBeenCalled();
+    expect(component.getFieldError('email')).toBe('Username is required');
+    expect(fixture.nativeElement.textContent).toContain('Username is required');
+
+    // Invalid bare username
+    component.email.set('bad user!');
+    expect(component.getFieldError('email')).toBe('Enter a valid username');
+
+    // Invalid full email vs valid full email
+    component.email.set('bad@notadomain');
+    expect(component.getFieldError('email')).toBe('Enter a valid email address');
+    component.email.set('alice@example.com');
+    expect(component.getFieldError('email')).toBeNull();
+  });
 });

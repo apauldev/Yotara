@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { Readable } from 'node:stream';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { eq } from 'drizzle-orm';
@@ -17,7 +18,10 @@ import {
   formatUsage,
   listLocalUsers,
   parseManageUserArgs,
+  readPassword,
+  readPasswordFromStream,
   resetLocalUserPassword,
+  runManageUserCli,
   validateCliPassword,
 } from './manage-user.js';
 
@@ -276,5 +280,104 @@ test('CLI subprocess creates, lists, and resets users against a temp DB without 
     rmSync(dbFile, { force: true });
     rmSync(`${dbFile}-wal`, { force: true });
     rmSync(`${dbFile}-shm`, { force: true });
+  }
+});
+
+test('runManageUserCli and readPassword handle help, list, stdin, and interactive prompts in-process', async () => {
+  const username = `inproc_${randomUUID().slice(0, 8)}`;
+  const previousLocal = process.env['LOCAL_ACCOUNTS'];
+  let createdId = '';
+
+  const makeIo = (stdinInput = '', tty = false, promptReplies: string[] = []) => {
+    let out = '';
+    let promptIdx = 0;
+    const stdin = Readable.from(stdinInput ? [stdinInput] : []) as Readable & { isTTY?: boolean };
+    stdin.isTTY = tty;
+    return {
+      stdin,
+      stdout: {
+        write(chunk: string | Uint8Array) {
+          out += typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8');
+          return true;
+        },
+      },
+      prompt: async () => promptReplies[promptIdx++] ?? '',
+      output: () => out,
+    };
+  };
+
+  try {
+    // readPasswordFromStream handles Buffer + string chunks and strips trailing newline
+    assert.equal(
+      await readPasswordFromStream(Readable.from([Buffer.from('Sec'), 'ret1!\r\n'])),
+      'Secret1!',
+    );
+    await assert.rejects(() => readPassword(true, makeIo('\n')), /No password provided on stdin/);
+    await assert.rejects(
+      () => readPassword(false, makeIo('', true, ['One1!Pass', 'Two2!Pass'])),
+      /Passwords do not match/,
+    );
+    assert.equal(await readPassword(false, makeIo('', true, [VALID_PW, VALID_PW])), VALID_PW);
+
+    // help command
+    const helpIo = makeIo();
+    await runManageUserCli(['--help'], helpIo);
+    assert.match(helpIo.output(), /Usage:/);
+
+    // list command when no users exist in DB vs populated
+    const emptyListIo = makeIo();
+    await runManageUserCli(['list'], emptyListIo);
+    const emptyOrPopulated = emptyListIo.output();
+    assert.ok(emptyOrPopulated.length > 0);
+
+    // create requires LOCAL_ACCOUNTS=true
+    process.env['LOCAL_ACCOUNTS'] = 'false';
+    await assert.rejects(
+      () =>
+        runManageUserCli(
+          ['create', '--username', username, '--password-stdin'],
+          makeIo(`${VALID_PW}\n`),
+        ),
+      /LOCAL_ACCOUNTS=true is required/,
+    );
+
+    process.env['LOCAL_ACCOUNTS'] = 'true';
+    const createIo = makeIo(`${VALID_PW}\n`);
+    await runManageUserCli(
+      ['create', '--username', username, '--name', 'InProc User', '--password-stdin'],
+      createIo,
+    );
+    assert.match(createIo.output(), new RegExp(`Created user ${username}@yotara\\.local`));
+
+    const [row] = db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, `${username}@yotara.local`))
+      .all();
+    createdId = row?.id ?? '';
+    assert.ok(createdId);
+
+    const listIo = makeIo();
+    await runManageUserCli(['list'], listIo);
+    assert.match(
+      listIo.output(),
+      new RegExp(`${username}\\tInProc User\\t${username}@yotara\\.local`),
+    );
+
+    const resetIo = makeIo(`${NEXT_PW}\n`);
+    await runManageUserCli(['reset-password', '--username', username, '--password-stdin'], resetIo);
+    assert.match(resetIo.output(), new RegExp(`Updated password for ${username}@yotara\\.local`));
+  } finally {
+    if (previousLocal === undefined) {
+      delete process.env['LOCAL_ACCOUNTS'];
+    } else {
+      process.env['LOCAL_ACCOUNTS'] = previousLocal;
+    }
+    if (createdId) {
+      sqlite.prepare('DELETE FROM session WHERE userId = ?').run(createdId);
+      sqlite.prepare('DELETE FROM account WHERE userId = ?').run(createdId);
+      sqlite.prepare('DELETE FROM user WHERE id = ?').run(createdId);
+    }
+    sqlite.prepare('DELETE FROM login_attempts WHERE email = ?').run(`${username}@yotara.local`);
   }
 });

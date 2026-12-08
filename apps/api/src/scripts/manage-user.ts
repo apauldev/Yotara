@@ -273,8 +273,7 @@ export function listLocalUsers(domain = localAccountDomain()): Array<{
   }));
 }
 
-/* istanbul ignore next — interactive stdin/TTY password reading */
-async function readPasswordFromStream(stream: NodeJS.ReadableStream): Promise<string> {
+export async function readPasswordFromStream(stream: NodeJS.ReadableStream): Promise<string> {
   const chunks: Buffer[] = [];
   for await (const chunk of stream) {
     chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
@@ -284,10 +283,12 @@ async function readPasswordFromStream(stream: NodeJS.ReadableStream): Promise<st
     .replace(/\r?\n$/, '');
 }
 
-/* istanbul ignore next — interactive TTY prompt */
-async function promptHiddenPassword(promptText: string): Promise<string> {
-  const stdin = process.stdin;
-  const stderr = process.stderr;
+/* c8 ignore start — interactive raw-TTY keystroke prompt */
+async function promptHiddenPassword(
+  promptText: string,
+  stdin: NodeJS.ReadStream = process.stdin,
+  stderr: NodeJS.WritableStream = process.stderr,
+): Promise<string> {
   stderr.write(promptText);
 
   if (!stdin.isTTY || typeof stdin.setRawMode !== 'function') {
@@ -334,41 +335,53 @@ async function promptHiddenPassword(promptText: string): Promise<string> {
     stdin.on('data', onData);
   });
 }
+/* c8 ignore stop */
 
-/* istanbul ignore next — CLI entrypoint */
-async function readPassword(passwordStdin: boolean): Promise<string> {
-  if (passwordStdin || !process.stdin.isTTY) {
-    const password = await readPasswordFromStream(process.stdin);
+export interface ManageUserCliIo {
+  stdin: NodeJS.ReadableStream & { isTTY?: boolean };
+  stdout: Pick<NodeJS.WritableStream, 'write'>;
+  prompt?: (promptText: string) => Promise<string>;
+}
+
+export async function readPassword(
+  passwordStdin: boolean,
+  io: Pick<ManageUserCliIo, 'stdin' | 'prompt'> = { stdin: process.stdin },
+): Promise<string> {
+  if (passwordStdin || !io.stdin.isTTY) {
+    const password = await readPasswordFromStream(io.stdin);
     if (!password) {
       throw new Error('No password provided on stdin.');
     }
     return password;
   }
 
-  const first = await promptHiddenPassword('Password: ');
-  const second = await promptHiddenPassword('Confirm password: ');
+  const promptFn = io.prompt ?? ((label: string) => promptHiddenPassword(label));
+  const first = await promptFn('Password: ');
+  const second = await promptFn('Confirm password: ');
   if (first !== second) {
     throw new Error('Passwords do not match.');
   }
   return first;
 }
 
-/* istanbul ignore next — CLI entrypoint */
-async function main() {
-  const parsed = parseManageUserArgs(process.argv.slice(2));
+export async function runManageUserCli(
+  argv: string[],
+  io: ManageUserCliIo = { stdin: process.stdin, stdout: process.stdout },
+): Promise<void> {
+  const parsed = parseManageUserArgs(argv);
   if (parsed.command === 'help') {
-    process.stdout.write(`${formatUsage()}\n`);
+    io.stdout.write(`${formatUsage()}\n`);
     return;
   }
 
   if (parsed.command === 'list') {
     const rows = listLocalUsers();
     if (rows.length === 0) {
-      process.stdout.write('No users found.\n');
+      io.stdout.write('No users found.\n');
       return;
     }
     for (const row of rows) {
-      process.stdout.write(
+      io.stdout.write(
         `${row.identifier}\t${row.name}\t${row.email}\tonboarded=${row.onboardingCompleted}\n`,
       );
     }
@@ -381,7 +394,7 @@ async function main() {
     );
   }
 
-  const password = await readPassword(parsed.passwordStdin);
+  const password = await readPassword(parsed.passwordStdin, io);
 
   if (parsed.command === 'create') {
     const created = await createLocalUser({
@@ -389,7 +402,7 @@ async function main() {
       name: parsed.name,
       password,
     });
-    process.stdout.write(`Created user ${created.email} (${created.name}, id=${created.id}).\n`);
+    io.stdout.write(`Created user ${created.email} (${created.name}, id=${created.id}).\n`);
     return;
   }
 
@@ -397,17 +410,18 @@ async function main() {
     username: parsed.username,
     password,
   });
-  process.stdout.write(
+  io.stdout.write(
     `Updated password for ${reset.email} (revoked ${reset.sessionsRevoked} session(s)).\n`,
   );
 }
 
 const isEntryPoint = process.argv[1] === fileURLToPath(import.meta.url);
-/* istanbul ignore next — CLI entrypoint */
+/* c8 ignore start — process entrypoint */
 if (isEntryPoint) {
-  main().catch((err: unknown) => {
+  runManageUserCli(process.argv.slice(2)).catch((err: unknown) => {
     const message = err instanceof Error ? err.message : String(err);
     process.stderr.write(`Error: ${message}\n`);
     process.exit(1);
   });
 }
+/* c8 ignore stop */
