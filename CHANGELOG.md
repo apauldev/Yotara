@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.97.1](https://github.com/apauldev/Yotara/compare/v0.97.0...v0.97.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **website:** fix uncompiled CSS utilities on FAQ and blog post pages ([49051a1](https://github.com/apauldev/Yotara/commit/49051a171c0884b290d16bb4a52e8bed0f3ca587))
+* **website:** make scroll reveals progressive, fix 404 canonical, and add RSS links ([749f39c](https://github.com/apauldev/Yotara/commit/749f39c5ce0b5f1bd8e188a3d7c8e972747fe6f3))
+
 ## [0.97.0](https://github.com/apauldev/Yotara/compare/v0.96.0...v0.97.0) (2026-12-08)
 
 
