@@ -14,3 +14,7 @@ apps/frontend/dist
 apps/frontend/e2e/.auth
 apps/frontend/e2e/test-results
 apps/frontend/e2e/playwright-report
+apps/yotara-website/blog
+apps/yotara-website/blog.html
+apps/yotara-website/rss.xml
+apps/yotara-website/sitemap.xml

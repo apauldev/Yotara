@@ -12,14 +12,15 @@ manifest. Open a page in a browser, or serve the directory, and it works.
 | `index.html` | `/` — landing page |
 | `features.html` | `/features` |
 | `install.html` | `/install` — install instructions for the public site |
-| `blog.html` | `/blog` — index, rendered from `data/blog.json` |
+| `blog.html` | `/blog` — generated blog index from `data/blog.json` |
+| `blog/<slug>.html` | `/blog/<slug>` — generated static post pages from `data/blog.json` |
 | `privacy/index.html` | `/privacy` |
 | `404.html` | Not-found page |
 
 ## Content
 
-- `data/blog.json` — every blog post, as an array of `{date, title, image, author, excerpt, content}`. Post images live in `assets/blog/`. Adding a post means adding an entry here; `blog.html` needs no changes.
-- `js/blog.js` — renders the blog index and individual posts from that JSON
+- `data/blog.json` — every blog post, as an array of `{date, title, image, author, excerpt, content}`. Post images live in `assets/blog/`. After editing this file, run `pnpm website:blog` from the repo root to regenerate `blog.html`, `blog/<slug>.html`, `sitemap.xml`, and `rss.xml`.
+- `js/blog.js` — redirects legacy `/blog#<slug>` links and handles `Copy link` buttons
 - `js/scripts.js` — shared page behaviour
 - `css/` — styles
 - `assets/` — images, fonts, and the logo
@@ -31,7 +32,7 @@ Hosted on Cloudflare Pages, which reads two conventions from this directory:
 - `_headers` — response headers applied to every route (nosniff, DENY framing, strict-origin-when-cross-origin referrer policy)
 - `functions/api/stars.js` — a Pages Function serving `GET /api/stars`, which proxies the GitHub star count with a one-hour in-memory cache. It uses an optional `GITHUB_TOKEN` environment variable; without it, the unauthenticated GitHub rate limit applies server-side.
 
-`robots.txt` and `sitemap.xml` are served as-is. Update `sitemap.xml` when adding a page.
+`robots.txt`, `sitemap.xml`, and `rss.xml` are served as-is (`sitemap.xml` and `rss.xml` are updated by `pnpm website:blog`; update `STATIC_SITEMAP_URLS` in `scripts/generate-website-blog.mjs` when adding another top-level page).
 
 ## Release version badge
 

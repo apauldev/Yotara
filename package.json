@@ -42,6 +42,8 @@
     "docs:check:env": "node scripts/check-env-docs.mjs",
     "docs:check:index": "node scripts/check-docs-index.mjs",
     "docs:export": "pnpm --filter @yotara/api docs:export",
+    "website:blog": "node scripts/generate-website-blog.mjs",
+    "website:blog:check": "node scripts/generate-website-blog.mjs --check",
     "contributors:add": "all-contributors add",
     "contributors:generate": "all-contributors generate",
     "contributors:check": "all-contributors check",

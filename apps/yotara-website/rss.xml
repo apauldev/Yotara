@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Yotara Blog</title>
+    <link>https://yotara.website/blog</link>
+    <description>Read Yotara dev notes on SQLite storage, self-hosting in Docker, privacy-first design, natural-language task capture, themes, and security hardening.</description>
+    <language>en-us</language>
+    <lastBuildDate>Sun, 06 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <atom:link href="https://yotara.website/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>A Quiet Month Locking All the Side Doors</title>
+      <link>https://yotara.website/blog/a-quiet-month-locking-all-the-side-doors</link>
+      <guid isPermaLink="true">https://yotara.website/blog/a-quiet-month-locking-all-the-side-doors</guid>
+      <pubDate>Sun, 06 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Over the past month I barely added anything shiny you can screenshot. Instead, I spent weeks checking every lock behind the scenes—from password safety and rate limits to making sure two taps on two devices never collide.</description>
+    </item>
+    <item>
+      <title>Six updates that finally made the app catch up</title>
+      <link>https://yotara.website/blog/six-updates-that-finally-made-the-app-catch-up</link>
+      <guid isPermaLink="true">https://yotara.website/blog/six-updates-that-finally-made-the-app-catch-up</guid>
+      <pubDate>Tue, 27 Oct 2026 00:00:00 GMT</pubDate>
+      <description>I shipped six big updates over a few weeks, and the surprising part wasn&#39;t what changed—it was how little underneath needed to move.</description>
+    </item>
+    <item>
+      <title>Type It Like You Say It</title>
+      <link>https://yotara.website/blog/type-it-like-you-say-it</link>
+      <guid isPermaLink="true">https://yotara.website/blog/type-it-like-you-say-it</guid>
+      <pubDate>Fri, 16 Oct 2026 00:00:00 GMT</pubDate>
+      <description>You can type dates the way you naturally talk—like &#39;call Sam friday at 3pm&#39;. Even more important is what Yotara refuses to guess.</description>
+    </item>
+    <item>
+      <title>Reminders Without the Cloud</title>
+      <link>https://yotara.website/blog/reminders-without-the-cloud</link>
+      <guid isPermaLink="true">https://yotara.website/blog/reminders-without-the-cloud</guid>
+      <pubDate>Fri, 16 Oct 2026 00:00:00 GMT</pubDate>
+      <description>Most task apps send your reminders through big tech push servers. Yotara doesn&#39;t—and that comes with an honest trade-off worth knowing.</description>
+    </item>
+    <item>
+      <title>Seven Themes</title>
+      <link>https://yotara.website/blog/seven-themes</link>
+      <guid isPermaLink="true">https://yotara.website/blog/seven-themes</guid>
+      <pubDate>Wed, 08 Jul 2026 00:00:00 GMT</pubDate>
+      <description>Seven themes, each with its own personality. None of them are inverted light modes. None of them are the same thing with a different tint.</description>
+    </item>
+    <item>
+      <title>Why SQLite?</title>
+      <link>https://yotara.website/blog/why-sqlite</link>
+      <guid isPermaLink="true">https://yotara.website/blog/why-sqlite</guid>
+      <pubDate>Wed, 08 Jul 2026 00:00:00 GMT</pubDate>
+      <description>SQLite isn&#39;t the obvious database choice, but for a self-hosted app it makes more sense than you might think.</description>
+    </item>
+    <item>
+      <title>Inside the Docker Command</title>
+      <link>https://yotara.website/blog/inside-the-docker-command</link>
+      <guid isPermaLink="true">https://yotara.website/blog/inside-the-docker-command</guid>
+      <pubDate>Wed, 08 Jul 2026 00:00:00 GMT</pubDate>
+      <description>That one-line Docker command is doing more than you&#39;d expect. Two containers, one volume, zero fuss.</description>
+    </item>
+    <item>
+      <title>Yotara Beta is Here</title>
+      <link>https://yotara.website/blog/yotara-beta-is-here</link>
+      <guid isPermaLink="true">https://yotara.website/blog/yotara-beta-is-here</guid>
+      <pubDate>Tue, 07 Jul 2026 00:00:00 GMT</pubDate>
+      <description>After months of building this alone at night, the beta is open. A task manager that tries to stay out of your way.</description>
+    </item>
+    <item>
+      <title>Why Self-Host?</title>
+      <link>https://yotara.website/blog/why-self-host</link>
+      <guid isPermaLink="true">https://yotara.website/blog/why-self-host</guid>
+      <pubDate>Tue, 07 Jul 2026 00:00:00 GMT</pubDate>
+      <description>Self-hosting Yotara wasn&#39;t really a technical decision. It was about who gets to hold your data.</description>
+    </item>
+    <item>
+      <title>The Art of Task Management</title>
+      <link>https://yotara.website/blog/the-art-of-task-management</link>
+      <guid isPermaLink="true">https://yotara.website/blog/the-art-of-task-management</guid>
+      <pubDate>Tue, 07 Jul 2026 00:00:00 GMT</pubDate>
+      <description>Task management isn&#39;t about getting more done. It&#39;s about seeing clearly what actually matters.</description>
+    </item>
+    <item>
+      <title>Designing for Focus</title>
+      <link>https://yotara.website/blog/designing-for-focus</link>
+      <guid isPermaLink="true">https://yotara.website/blog/designing-for-focus</guid>
+      <pubDate>Tue, 07 Jul 2026 00:00:00 GMT</pubDate>
+      <description>Every visual decision in Yotara gets one question: does this earn the attention it&#39;s asking for? Most of the time the answer is no.</description>
+    </item>
+    <item>
+      <title>Privacy by Design</title>
+      <link>https://yotara.website/blog/privacy-by-design</link>
+      <guid isPermaLink="true">https://yotara.website/blog/privacy-by-design</guid>
+      <pubDate>Tue, 07 Jul 2026 00:00:00 GMT</pubDate>
+      <description>Built around privacy from day one. No central service, no telemetry, no tracking. Not a feature but the foundation.</description>
+    </item>
+    <item>
+      <title>What Comes Next</title>
+      <link>https://yotara.website/blog/what-comes-next</link>
+      <guid isPermaLink="true">https://yotara.website/blog/what-comes-next</guid>
+      <pubDate>Tue, 07 Jul 2026 00:00:00 GMT</pubDate>
+      <description>Team mode is the next milestone, then mobile, then an API. Here&#39;s what I&#39;m thinking, in order of how sure I am.</description>
+    </item>
+    <item>
+      <title>Building in Public</title>
+      <link>https://yotara.website/blog/building-in-public</link>
+      <guid isPermaLink="true">https://yotara.website/blog/building-in-public</guid>
+      <pubDate>Tue, 07 Jul 2026 00:00:00 GMT</pubDate>
+      <description>Built in public from the first commit. Every mistake is in the history. Here&#39;s why that&#39;s worth doing.</description>
+    </item>
+  </channel>
+</rss>
