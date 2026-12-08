@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.98.0](https://github.com/apauldev/Yotara/compare/v0.97.1...v0.98.0) (2026-12-08)
+
+
+### Features
+
+* **auth:** add local accounts mode without email provider ([b6896be](https://github.com/apauldev/Yotara/commit/b6896beda310ff41907486e69d3d6ce637f45295))
+
+
+### Documentation
+
+* document private instance mode and token-redemption blocks ([1c0429e](https://github.com/apauldev/Yotara/commit/1c0429e953cf7a2733d3797608f2723140b3df12))
+
+
+### Performance
+
+* **website:** optimize fonts, LCP, responsive images, and privacy copy ([32531b2](https://github.com/apauldev/Yotara/commit/32531b29a4f3e51646a9f82d1405ba7a50d40a76))
+
+
+### Tests
+
+* **auth:** increase patch coverage for local accounts CLI and login flow ([e0080b7](https://github.com/apauldev/Yotara/commit/e0080b739dda3b4a9f0b50bc0c1a54ba8736d078))
+
 ## [0.97.1](https://github.com/apauldev/Yotara/compare/v0.97.0...v0.97.1) (2026-12-08)
 
 
