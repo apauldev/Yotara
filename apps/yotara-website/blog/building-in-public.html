@@ -1,0 +1,371 @@
+<!doctype html>
+<html class="light" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Building in Public — Yotara</title>
+    <meta name="description" content="Built in public from the first commit. Every mistake is in the history. Here&#39;s why that&#39;s worth doing." />
+    <meta name="theme-color" content="#0d2a1d" />
+    <link rel="canonical" href="https://yotara.website/blog/building-in-public" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="Yotara Blog RSS"
+      href="https://yotara.website/rss.xml"
+    />
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="/assets/favicon.ico" />
+
+    <!-- Open Graph / Social -->
+    <meta property="og:title" content="Building in Public — Yotara" />
+    <meta property="og:description" content="Built in public from the first commit. Every mistake is in the history. Here&#39;s why that&#39;s worth doing." />
+    <meta property="og:url" content="https://yotara.website/blog/building-in-public" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Yotara" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="article:published_time" content="2026-07-07" />
+    <meta property="article:author" content="apauldev" />
+    <meta property="og:image" content="https://yotara.website/assets/blog/building-in-public.webp" />
+    <meta property="og:image:alt" content="Building in Public" />
+    <meta property="og:image:width" content="900" />
+    <meta property="og:image:height" content="506" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@apauldev" />
+    <meta name="twitter:title" content="Building in Public — Yotara" />
+    <meta name="twitter:description" content="Built in public from the first commit. Every mistake is in the history. Here&#39;s why that&#39;s worth doing." />
+    <meta name="twitter:image" content="https://yotara.website/assets/blog/building-in-public.webp" />
+
+    <script id="ld-post" type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Building in Public",
+  "description": "Built in public from the first commit. Every mistake is in the history. Here's why that's worth doing.",
+  "datePublished": "2026-07-07",
+  "dateModified": "2026-07-07",
+  "image": "https://yotara.website/assets/blog/building-in-public.webp",
+  "url": "https://yotara.website/blog/building-in-public",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://yotara.website/blog/building-in-public"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "apauldev"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Yotara",
+    "url": "https://yotara.website",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://yotara.website/assets/logo.svg"
+    }
+  }
+}
+    </script>
+    <script id="ld-breadcrumbs" type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://yotara.website/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Blog",
+      "item": "https://yotara.website/blog"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Building in Public",
+      "item": "https://yotara.website/blog/building-in-public"
+    }
+  ]
+}
+    </script>
+    <link
+      rel="preload"
+      href="/assets/fonts/manrope-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/assets/fonts/material-symbols-outlined.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/fonts.css" />
+    <link rel="stylesheet" href="/css/tailwind.min.css" />
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body
+    class="bg-surface text-on-surface font-body antialiased min-h-screen flex flex-col selection:bg-primary-fixed selection:text-on-primary-fixed"
+  >
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <nav
+      class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-sm transition-all duration-300"
+      aria-label="Main navigation"
+    >
+      <div
+        class="nav-wrapper relative flex justify-between items-center px-8 py-4 max-w-7xl mx-auto"
+      >
+        <a
+          class="text-[1.375rem] font-bold text-primary tracking-wide font-headline flex items-center gap-2"
+          href="/"
+        >
+          <img src="/assets/logo.svg" alt="Yotara" class="h-8 w-8" />
+          Yotara
+        </a>
+        <div
+          id="nav-links"
+          class="nav-links hidden md:flex items-center gap-8 text-[1.125rem] tracking-tight"
+        >
+          <a
+            class="nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
+            href="/"
+            >Home</a
+          >
+          <a
+            class="nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
+            href="/features"
+            >Features</a
+          >
+          <a
+            class="nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
+            href="/install"
+            >Install</a
+          >
+          <a
+            class="nav-link nav-link-active text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
+            href="/blog"
+            aria-current="page"
+            >Blog</a
+          >
+          <a
+            class="nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50 inline-flex items-center gap-1.5"
+            href="https://github.com/apauldev/yotara"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Yotara on GitHub"
+          >
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+              />
+            </svg>
+            <span class="github-star-count text-xs hidden"></span>
+          </a>
+        </div>
+        <a
+          class="btn-primary bg-primary text-on-primary px-6 py-3 rounded-2xl font-medium tracking-wide hidden md:inline-block text-center"
+          href="https://beta.yotara.website/login"
+        >
+          Try the Beta
+        </a>
+        <button
+          class="mobile-menu-btn md:hidden text-on-surface p-2"
+          aria-label="Toggle navigation"
+          aria-expanded="false"
+          aria-controls="nav-links"
+        >
+          <span class="material-symbols-outlined text-3xl">menu</span>
+        </button>
+      </div>
+    </nav>
+
+    <main id="main-content" class="flex-grow pt-24 pb-24 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-4xl mx-auto pt-12 pb-6">
+        <a
+          href="/blog"
+          class="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
+        >
+          <span class="material-symbols-outlined text-base" aria-hidden="true">arrow_back</span>
+          <span>All posts</span>
+        </a>
+      </div>
+
+      <article
+        class="blog-card max-w-4xl mx-auto bg-surface-container-low rounded-2xl overflow-hidden"
+      >
+        <div class="aspect-[16/9] overflow-hidden bg-surface-container-lowest">
+          <img
+            class="w-full h-full object-cover"
+            src="/assets/blog/building-in-public.webp"
+            width="900"
+            height="506"
+            alt="Building in Public"
+          />
+        </div>
+        <div class="p-6 md:p-8">
+          <div class="flex items-center gap-2 text-sm text-outline tracking-wide mb-4 flex-wrap">
+            <time datetime="2026-07-07">July 7, 2026</time>
+            <span aria-hidden="true">·</span>
+            <span class="flex items-center gap-2">
+              <img
+                class="blog-author-avatar"
+                src="/assets/author-thumb.jpg"
+                alt="apauldev"
+                width="36"
+                height="36"
+              />
+              <span>apauldev</span>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>2 min read</span>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              class="blog-share-link text-sm text-on-surface-variant hover:text-primary transition-colors inline-flex items-center gap-1"
+              data-url="https://yotara.website/blog/building-in-public"
+            >
+              <span class="material-symbols-outlined text-base" aria-hidden="true">link</span>
+              <span>Copy link</span>
+            </button>
+          </div>
+          <h1
+            class="text-3xl font-display font-bold text-on-surface mb-6 tracking-tight leading-tight"
+          >
+            Building in Public
+          </h1>
+          <div class="blog-full text-on-surface-variant leading-relaxed">
+            <div class="pt-4 border-t border-outline-variant/20">
+            <p>There's something uncomfortable about building software in the open. Every commit is visible. Every mistake is in the history. There's no quiet place to fix a bad decision before anyone notices. I've mostly built Yotara that way anyway, because I'd rather be honest than pretend the process was cleaner than it was.</p>
+            <p>The repository has been open since the first commit. Design decisions, including the ones I later reversed, are sitting in the issue history for anyone curious enough to look. I haven't promoted this project anywhere yet. This is genuinely the first time I'm saying any of this publicly. So there isn't really a community around Yotara yet. That's fine. It means whoever finds it from here is finding it early.</p>
+            <p>The hardest part of building this way is admitting when something didn't work. Features I was sure were essential turned out to be things I never used myself. Some design choices needed a rework after I lived with them for a week. None of this is unusual for solo software, but it's easier to hide when nobody else can see the repo.</p>
+            <p>What I'm hoping happens next is small and specific. A handful of people who care about the same things. Privacy. A calm interface. Software that doesn't try to hold your attention. Try Yotara, tell me honestly what's wrong with it, and maybe stick around. That's more useful to me than a big launch with a lot of noise and little follow-through.</p>
+            <p>If you're building something similar and wondering whether to work in the open before it's polished, my answer is yes. Earlier than feels comfortable. The worst outcome is that nobody notices yet. The better outcome is finding the few people who wanted this before you spent a year guessing what they wanted.</p>
+            <p>Thanks for reading this far into a beta announcement for a tool almost nobody has heard of yet. There's a lot more to build, and I'm glad to have someone else's eyes on it now.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+      <nav
+        aria-label="More blog posts"
+        class="max-w-4xl mx-auto pt-8 flex flex-wrap justify-between items-center gap-4"
+      >
+          <a
+            href="/blog/what-comes-next"
+            class="text-sm text-primary font-semibold hover:underline inline-flex items-center gap-1"
+          >
+            <span class="material-symbols-outlined text-base" aria-hidden="true">arrow_back</span>
+            <span>Newer: What Comes Next</span>
+          </a>
+      </nav>
+    </main>
+
+    <footer class="w-full mt-auto bg-inverse-surface">
+      <div class="max-w-7xl mx-auto py-16 px-8 grid grid-cols-1 md:grid-cols-4 gap-12">
+        <div class="md:col-span-1">
+          <p class="text-[1.25rem] font-bold text-surface-bright mb-4 font-headline">Yotara</p>
+          <p class="leading-relaxed text-surface-variant mb-4">
+            &copy; <span class="copyright-year">2026</span> Yotara. Built by
+            <a href="https://github.com/apauldev" class="hover:underline">apauldev</a>.
+          </p>
+          <p class="text-xs text-surface-variant leading-relaxed">
+            No cookies. No tracking. No analytics.
+            <a href="/privacy/" class="underline hover:text-surface-bright">Privacy</a>
+          </p>
+        </div>
+        <div>
+          <h2 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Pages</h2>
+          <ul class="space-y-3">
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="/"
+                >Home</a
+              >
+            </li>
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="/features"
+                >Features</a
+              >
+            </li>
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="/install"
+                >Install</a
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Resources</h2>
+          <ul class="space-y-3">
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="https://github.com/apauldev/yotara"
+                >Documentation</a
+              >
+            </li>
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="/blog"
+                >Blog</a
+              >
+            </li>
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="/rss.xml"
+                >RSS Feed</a
+              >
+            </li>
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="/privacy/"
+                >Privacy</a
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">GitHub</h2>
+          <ul class="space-y-3">
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="https://github.com/apauldev/yotara"
+                >Source Code</a
+              >
+            </li>
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="https://github.com/apauldev/yotara/issues"
+                >Issue Tracker</a
+              >
+            </li>
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="https://github.com/apauldev/yotara/releases"
+                >Releases</a
+              >
+            </li>
+          </ul>
+        </div>
+      </div>
+    </footer>
+
+    <script src="/js/scripts.js"></script>
+    <script src="/js/blog.js"></script>
+  </body>
+</html>

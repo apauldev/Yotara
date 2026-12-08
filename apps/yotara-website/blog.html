@@ -3,96 +3,401 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Yotara Blog — Dev Notes, Releases & Self-Hosting</title>
-    <meta
-      name="description"
-      content="Read Yotara dev notes on SQLite storage, self-hosting in Docker, privacy-first design, natural-language task capture, themes, and security hardening."
-    />
+    <title>Yotara Blog — Dev Notes, Releases &amp; Self-Hosting</title>
+    <meta name="description" content="Read Yotara dev notes on SQLite storage, self-hosting in Docker, privacy-first design, natural-language task capture, themes, and security hardening." />
     <meta name="theme-color" content="#0d2a1d" />
     <link rel="canonical" href="https://yotara.website/blog" />
-    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
-    <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="Yotara Blog RSS"
+      href="https://yotara.website/rss.xml"
+    />
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="/assets/favicon.ico" />
 
     <!-- Open Graph / Social -->
-    <meta property="og:title" content="Yotara Blog — Dev Notes, Releases & Self-Hosting" />
-    <meta
-      property="og:description"
-      content="Read Yotara dev notes on SQLite storage, self-hosting in Docker, privacy-first design, natural-language task capture, themes, and security hardening."
-    />
+    <meta property="og:title" content="Yotara Blog — Dev Notes, Releases &amp; Self-Hosting" />
+    <meta property="og:description" content="Read Yotara dev notes on SQLite storage, self-hosting in Docker, privacy-first design, natural-language task capture, themes, and security hardening." />
     <meta property="og:url" content="https://yotara.website/blog" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Yotara" />
     <meta property="og:locale" content="en_US" />
-    <meta
-      property="og:image"
-      content="https://yotara.website/assets/blog/security-hardening.webp"
-    />
+    <meta property="og:image" content="https://yotara.website/assets/blog/security-hardening.webp" />
     <meta property="og:image:alt" content="Yotara blog editorial cover artwork" />
     <meta property="og:image:width" content="900" />
     <meta property="og:image:height" content="506" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@apauldev" />
-    <meta name="twitter:title" content="Yotara Blog — Dev Notes, Releases & Self-Hosting" />
-    <meta
-      name="twitter:description"
-      content="Read Yotara dev notes on SQLite storage, self-hosting in Docker, privacy-first design, natural-language task capture, themes, and security hardening."
-    />
-    <meta
-      name="twitter:image"
-      content="https://yotara.website/assets/blog/security-hardening.webp"
-    />
+    <meta name="twitter:title" content="Yotara Blog — Dev Notes, Releases &amp; Self-Hosting" />
+    <meta name="twitter:description" content="Read Yotara dev notes on SQLite storage, self-hosting in Docker, privacy-first design, natural-language task capture, themes, and security hardening." />
+    <meta name="twitter:image" content="https://yotara.website/assets/blog/security-hardening.webp" />
 
-    <!-- JSON-LD (enriched dynamically by blog.js) -->
     <script id="ld-blog" type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "Blog",
-        "name": "Yotara Blog",
-        "description": "Read Yotara dev notes on SQLite storage, self-hosting in Docker, privacy-first design, natural-language task capture, themes, and security hardening.",
-        "url": "https://yotara.website/blog",
-        "publisher": {
-          "@type": "Organization",
-          "name": "Yotara",
-          "url": "https://yotara.website",
-          "logo": {
-            "@type": "ImageObject",
-            "url": "https://yotara.website/assets/logo.svg"
-          }
+{
+  "@context": "https://schema.org",
+  "@type": "Blog",
+  "name": "Yotara Blog",
+  "description": "Read Yotara dev notes on SQLite storage, self-hosting in Docker, privacy-first design, natural-language task capture, themes, and security hardening.",
+  "url": "https://yotara.website/blog",
+  "publisher": {
+    "@type": "Organization",
+    "name": "Yotara",
+    "url": "https://yotara.website",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://yotara.website/assets/logo.svg"
+    }
+  },
+  "blogPost": [
+    {
+      "@type": "BlogPosting",
+      "headline": "A Quiet Month Locking All the Side Doors",
+      "description": "Over the past month I barely added anything shiny you can screenshot. Instead, I spent weeks checking every lock behind the scenes—from password safety and rate limits to making sure two taps on two devices never collide.",
+      "datePublished": "2026-12-06",
+      "dateModified": "2026-12-06",
+      "image": "https://yotara.website/assets/blog/security-hardening.webp",
+      "url": "https://yotara.website/blog/a-quiet-month-locking-all-the-side-doors",
+      "author": {
+        "@type": "Person",
+        "name": "apauldev"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Yotara",
+        "url": "https://yotara.website",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://yotara.website/assets/logo.svg"
         }
       }
+    },
+    {
+      "@type": "BlogPosting",
+      "headline": "Six updates that finally made the app catch up",
+      "description": "I shipped six big updates over a few weeks, and the surprising part wasn't what changed—it was how little underneath needed to move.",
+      "datePublished": "2026-10-27",
+      "dateModified": "2026-10-27",
+      "image": "https://yotara.website/assets/blog/building-on-top.webp",
+      "url": "https://yotara.website/blog/six-updates-that-finally-made-the-app-catch-up",
+      "author": {
+        "@type": "Person",
+        "name": "apauldev"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Yotara",
+        "url": "https://yotara.website",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://yotara.website/assets/logo.svg"
+        }
+      }
+    },
+    {
+      "@type": "BlogPosting",
+      "headline": "Type It Like You Say It",
+      "description": "You can type dates the way you naturally talk—like 'call Sam friday at 3pm'. Even more important is what Yotara refuses to guess.",
+      "datePublished": "2026-10-16",
+      "dateModified": "2026-10-16",
+      "image": "https://yotara.website/assets/blog/type-it-like-you-say-it.webp",
+      "url": "https://yotara.website/blog/type-it-like-you-say-it",
+      "author": {
+        "@type": "Person",
+        "name": "apauldev"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Yotara",
+        "url": "https://yotara.website",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://yotara.website/assets/logo.svg"
+        }
+      }
+    },
+    {
+      "@type": "BlogPosting",
+      "headline": "Reminders Without the Cloud",
+      "description": "Most task apps send your reminders through big tech push servers. Yotara doesn't—and that comes with an honest trade-off worth knowing.",
+      "datePublished": "2026-10-16",
+      "dateModified": "2026-10-16",
+      "image": "https://yotara.website/assets/blog/reminders-without-the-cloud.webp",
+      "url": "https://yotara.website/blog/reminders-without-the-cloud",
+      "author": {
+        "@type": "Person",
+        "name": "apauldev"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Yotara",
+        "url": "https://yotara.website",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://yotara.website/assets/logo.svg"
+        }
+      }
+    },
+    {
+      "@type": "BlogPosting",
+      "headline": "Seven Themes",
+      "description": "Seven themes, each with its own personality. None of them are inverted light modes. None of them are the same thing with a different tint.",
+      "datePublished": "2026-07-08",
+      "dateModified": "2026-07-08",
+      "image": "https://yotara.website/assets/blog/seven-themes.webp",
+      "url": "https://yotara.website/blog/seven-themes",
+      "author": {
+        "@type": "Person",
+        "name": "apauldev"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Yotara",
+        "url": "https://yotara.website",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://yotara.website/assets/logo.svg"
+        }
+      }
+    },
+    {
+      "@type": "BlogPosting",
+      "headline": "Why SQLite?",
+      "description": "SQLite isn't the obvious database choice, but for a self-hosted app it makes more sense than you might think.",
+      "datePublished": "2026-07-08",
+      "dateModified": "2026-07-08",
+      "image": "https://yotara.website/assets/blog/why-sqlite.webp",
+      "url": "https://yotara.website/blog/why-sqlite",
+      "author": {
+        "@type": "Person",
+        "name": "apauldev"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Yotara",
+        "url": "https://yotara.website",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://yotara.website/assets/logo.svg"
+        }
+      }
+    },
+    {
+      "@type": "BlogPosting",
+      "headline": "Inside the Docker Command",
+      "description": "That one-line Docker command is doing more than you'd expect. Two containers, one volume, zero fuss.",
+      "datePublished": "2026-07-08",
+      "dateModified": "2026-07-08",
+      "image": "https://yotara.website/assets/blog/docker-command.webp",
+      "url": "https://yotara.website/blog/inside-the-docker-command",
+      "author": {
+        "@type": "Person",
+        "name": "apauldev"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Yotara",
+        "url": "https://yotara.website",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://yotara.website/assets/logo.svg"
+        }
+      }
+    },
+    {
+      "@type": "BlogPosting",
+      "headline": "Yotara Beta is Here",
+      "description": "After months of building this alone at night, the beta is open. A task manager that tries to stay out of your way.",
+      "datePublished": "2026-07-07",
+      "dateModified": "2026-07-07",
+      "image": "https://yotara.website/assets/blog/beta-is-here.webp",
+      "url": "https://yotara.website/blog/yotara-beta-is-here",
+      "author": {
+        "@type": "Person",
+        "name": "apauldev"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Yotara",
+        "url": "https://yotara.website",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://yotara.website/assets/logo.svg"
+        }
+      }
+    },
+    {
+      "@type": "BlogPosting",
+      "headline": "Why Self-Host?",
+      "description": "Self-hosting Yotara wasn't really a technical decision. It was about who gets to hold your data.",
+      "datePublished": "2026-07-07",
+      "dateModified": "2026-07-07",
+      "image": "https://yotara.website/assets/blog/why-self-host.webp",
+      "url": "https://yotara.website/blog/why-self-host",
+      "author": {
+        "@type": "Person",
+        "name": "apauldev"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Yotara",
+        "url": "https://yotara.website",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://yotara.website/assets/logo.svg"
+        }
+      }
+    },
+    {
+      "@type": "BlogPosting",
+      "headline": "The Art of Task Management",
+      "description": "Task management isn't about getting more done. It's about seeing clearly what actually matters.",
+      "datePublished": "2026-07-07",
+      "dateModified": "2026-07-07",
+      "image": "https://yotara.website/assets/blog/art-of-task-management.webp",
+      "url": "https://yotara.website/blog/the-art-of-task-management",
+      "author": {
+        "@type": "Person",
+        "name": "apauldev"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Yotara",
+        "url": "https://yotara.website",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://yotara.website/assets/logo.svg"
+        }
+      }
+    },
+    {
+      "@type": "BlogPosting",
+      "headline": "Designing for Focus",
+      "description": "Every visual decision in Yotara gets one question: does this earn the attention it's asking for? Most of the time the answer is no.",
+      "datePublished": "2026-07-07",
+      "dateModified": "2026-07-07",
+      "image": "https://yotara.website/assets/blog/designing-for-focus.webp",
+      "url": "https://yotara.website/blog/designing-for-focus",
+      "author": {
+        "@type": "Person",
+        "name": "apauldev"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Yotara",
+        "url": "https://yotara.website",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://yotara.website/assets/logo.svg"
+        }
+      }
+    },
+    {
+      "@type": "BlogPosting",
+      "headline": "Privacy by Design",
+      "description": "Built around privacy from day one. No central service, no telemetry, no tracking. Not a feature but the foundation.",
+      "datePublished": "2026-07-07",
+      "dateModified": "2026-07-07",
+      "image": "https://yotara.website/assets/blog/privacy-by-design.webp",
+      "url": "https://yotara.website/blog/privacy-by-design",
+      "author": {
+        "@type": "Person",
+        "name": "apauldev"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Yotara",
+        "url": "https://yotara.website",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://yotara.website/assets/logo.svg"
+        }
+      }
+    },
+    {
+      "@type": "BlogPosting",
+      "headline": "What Comes Next",
+      "description": "Team mode is the next milestone, then mobile, then an API. Here's what I'm thinking, in order of how sure I am.",
+      "datePublished": "2026-07-07",
+      "dateModified": "2026-07-07",
+      "image": "https://yotara.website/assets/blog/what-comes-next.webp",
+      "url": "https://yotara.website/blog/what-comes-next",
+      "author": {
+        "@type": "Person",
+        "name": "apauldev"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Yotara",
+        "url": "https://yotara.website",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://yotara.website/assets/logo.svg"
+        }
+      }
+    },
+    {
+      "@type": "BlogPosting",
+      "headline": "Building in Public",
+      "description": "Built in public from the first commit. Every mistake is in the history. Here's why that's worth doing.",
+      "datePublished": "2026-07-07",
+      "dateModified": "2026-07-07",
+      "image": "https://yotara.website/assets/blog/building-in-public.webp",
+      "url": "https://yotara.website/blog/building-in-public",
+      "author": {
+        "@type": "Person",
+        "name": "apauldev"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Yotara",
+        "url": "https://yotara.website",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://yotara.website/assets/logo.svg"
+        }
+      }
+    }
+  ]
+}
     </script>
     <script id="ld-breadcrumbs" type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://yotara.website/" },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Blog",
-            "item": "https://yotara.website/blog"
-          }
-        ]
-      }
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://yotara.website/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Blog",
+      "item": "https://yotara.website/blog"
+    }
+  ]
+}
     </script>
     <link
       rel="preload"
-      href="assets/fonts/manrope-latin.woff2"
+      href="/assets/fonts/manrope-latin.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
     <link
       rel="preload"
-      href="assets/fonts/material-symbols-outlined.woff2"
+      href="/assets/fonts/material-symbols-outlined.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="css/fonts.css" />
-    <link rel="stylesheet" href="css/tailwind.min.css" />
-    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="/css/fonts.css" />
+    <link rel="stylesheet" href="/css/tailwind.min.css" />
+    <link rel="stylesheet" href="/css/styles.css" />
   </head>
   <body
     class="bg-surface text-on-surface font-body antialiased min-h-screen flex flex-col selection:bg-primary-fixed selection:text-on-primary-fixed"
@@ -110,7 +415,7 @@
           class="text-[1.375rem] font-bold text-primary tracking-wide font-headline flex items-center gap-2"
           href="/"
         >
-          <img src="assets/logo.svg" alt="Yotara" class="h-8 w-8" />
+          <img src="/assets/logo.svg" alt="Yotara" class="h-8 w-8" />
           Yotara
         </a>
         <div
@@ -179,8 +484,946 @@
         </h1>
       </header>
 
-      <div id="blog-container" class="max-w-4xl mx-auto space-y-8"></div>
-      <div id="blog-stagger" class="max-w-4xl mx-auto"></div>
+      <div id="blog-container" class="max-w-4xl mx-auto space-y-8">
+        <article
+          class="blog-card group bg-surface-container-low rounded-2xl overflow-hidden transition-shadow duration-300"
+          data-slug="a-quiet-month-locking-all-the-side-doors"
+          data-url="https://yotara.website/blog/a-quiet-month-locking-all-the-side-doors"
+        >
+          <a
+            href="/blog/a-quiet-month-locking-all-the-side-doors"
+            class="block aspect-[16/9] overflow-hidden bg-surface-container-lowest"
+          >
+            <img
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              src="/assets/blog/security-hardening.webp"
+              width="900"
+              height="506"
+              alt="A Quiet Month Locking All the Side Doors"
+              loading="eager"
+            />
+          </a>
+          <div class="p-6 md:p-8">
+            <div class="flex items-center gap-2 text-sm text-outline tracking-wide mb-3 flex-wrap">
+              <time datetime="2026-12-06">December 6, 2026</time>
+              <span aria-hidden="true">·</span>
+              <span class="flex items-center gap-2">
+                <img
+                  class="blog-author-avatar"
+                  src="/assets/author-thumb.jpg"
+                  alt="apauldev"
+                  width="36"
+                  height="36"
+                  loading="lazy"
+                />
+                <span>apauldev</span>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>3 min read</span>
+            </div>
+            <h2
+              class="text-xl md:text-2xl font-display font-bold text-on-surface mb-3 group-hover:text-primary transition-colors"
+            >
+              <a href="/blog/a-quiet-month-locking-all-the-side-doors" class="hover:underline"
+                >A Quiet Month Locking All the Side Doors</a
+              >
+            </h2>
+            <div class="text-on-surface-variant leading-relaxed">
+              <div class="blog-excerpt">Over the past month I barely added anything shiny you can screenshot. Instead, I spent weeks checking every lock behind the scenes—from password safety and rate limits to making sure two taps on two devices never collide.</div>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-4">
+              <a
+                href="/blog/a-quiet-month-locking-all-the-side-doors"
+                class="inline-flex items-center gap-2 text-primary font-semibold hover:text-primary-container transition-colors"
+              >
+                <span>Read article</span>
+                <span class="material-symbols-outlined text-sm" aria-hidden="true"
+                  >arrow_forward</span
+                >
+              </a>
+              <button
+                type="button"
+                class="blog-share-link text-sm text-on-surface-variant hover:text-primary transition-colors inline-flex items-center gap-1"
+                data-url="https://yotara.website/blog/a-quiet-month-locking-all-the-side-doors"
+              >
+                <span class="material-symbols-outlined text-base" aria-hidden="true">link</span>
+                <span>Copy link</span>
+              </button>
+            </div>
+          </div>
+        </article>
+        <article
+          class="blog-card group bg-surface-container-low rounded-2xl overflow-hidden transition-shadow duration-300"
+          data-slug="six-updates-that-finally-made-the-app-catch-up"
+          data-url="https://yotara.website/blog/six-updates-that-finally-made-the-app-catch-up"
+        >
+          <a
+            href="/blog/six-updates-that-finally-made-the-app-catch-up"
+            class="block aspect-[16/9] overflow-hidden bg-surface-container-lowest"
+          >
+            <img
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              src="/assets/blog/building-on-top.webp"
+              width="900"
+              height="506"
+              alt="Six updates that finally made the app catch up"
+              loading="eager"
+            />
+          </a>
+          <div class="p-6 md:p-8">
+            <div class="flex items-center gap-2 text-sm text-outline tracking-wide mb-3 flex-wrap">
+              <time datetime="2026-10-27">October 27, 2026</time>
+              <span aria-hidden="true">·</span>
+              <span class="flex items-center gap-2">
+                <img
+                  class="blog-author-avatar"
+                  src="/assets/author-thumb.jpg"
+                  alt="apauldev"
+                  width="36"
+                  height="36"
+                  loading="lazy"
+                />
+                <span>apauldev</span>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>3 min read</span>
+            </div>
+            <h2
+              class="text-xl md:text-2xl font-display font-bold text-on-surface mb-3 group-hover:text-primary transition-colors"
+            >
+              <a href="/blog/six-updates-that-finally-made-the-app-catch-up" class="hover:underline"
+                >Six updates that finally made the app catch up</a
+              >
+            </h2>
+            <div class="text-on-surface-variant leading-relaxed">
+              <div class="blog-excerpt">I shipped six big updates over a few weeks, and the surprising part wasn't what changed—it was how little underneath needed to move.</div>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-4">
+              <a
+                href="/blog/six-updates-that-finally-made-the-app-catch-up"
+                class="inline-flex items-center gap-2 text-primary font-semibold hover:text-primary-container transition-colors"
+              >
+                <span>Read article</span>
+                <span class="material-symbols-outlined text-sm" aria-hidden="true"
+                  >arrow_forward</span
+                >
+              </a>
+              <button
+                type="button"
+                class="blog-share-link text-sm text-on-surface-variant hover:text-primary transition-colors inline-flex items-center gap-1"
+                data-url="https://yotara.website/blog/six-updates-that-finally-made-the-app-catch-up"
+              >
+                <span class="material-symbols-outlined text-base" aria-hidden="true">link</span>
+                <span>Copy link</span>
+              </button>
+            </div>
+          </div>
+        </article>
+        <article
+          class="blog-card group bg-surface-container-low rounded-2xl overflow-hidden transition-shadow duration-300"
+          data-slug="type-it-like-you-say-it"
+          data-url="https://yotara.website/blog/type-it-like-you-say-it"
+        >
+          <a
+            href="/blog/type-it-like-you-say-it"
+            class="block aspect-[16/9] overflow-hidden bg-surface-container-lowest"
+          >
+            <img
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              src="/assets/blog/type-it-like-you-say-it.webp"
+              width="900"
+              height="506"
+              alt="Type It Like You Say It"
+              loading="lazy"
+            />
+          </a>
+          <div class="p-6 md:p-8">
+            <div class="flex items-center gap-2 text-sm text-outline tracking-wide mb-3 flex-wrap">
+              <time datetime="2026-10-16">October 16, 2026</time>
+              <span aria-hidden="true">·</span>
+              <span class="flex items-center gap-2">
+                <img
+                  class="blog-author-avatar"
+                  src="/assets/author-thumb.jpg"
+                  alt="apauldev"
+                  width="36"
+                  height="36"
+                  loading="lazy"
+                />
+                <span>apauldev</span>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>2 min read</span>
+            </div>
+            <h2
+              class="text-xl md:text-2xl font-display font-bold text-on-surface mb-3 group-hover:text-primary transition-colors"
+            >
+              <a href="/blog/type-it-like-you-say-it" class="hover:underline"
+                >Type It Like You Say It</a
+              >
+            </h2>
+            <div class="text-on-surface-variant leading-relaxed">
+              <div class="blog-excerpt">You can type dates the way you naturally talk—like 'call Sam friday at 3pm'. Even more important is what Yotara refuses to guess.</div>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-4">
+              <a
+                href="/blog/type-it-like-you-say-it"
+                class="inline-flex items-center gap-2 text-primary font-semibold hover:text-primary-container transition-colors"
+              >
+                <span>Read article</span>
+                <span class="material-symbols-outlined text-sm" aria-hidden="true"
+                  >arrow_forward</span
+                >
+              </a>
+              <button
+                type="button"
+                class="blog-share-link text-sm text-on-surface-variant hover:text-primary transition-colors inline-flex items-center gap-1"
+                data-url="https://yotara.website/blog/type-it-like-you-say-it"
+              >
+                <span class="material-symbols-outlined text-base" aria-hidden="true">link</span>
+                <span>Copy link</span>
+              </button>
+            </div>
+          </div>
+        </article>
+        <article
+          class="blog-card group bg-surface-container-low rounded-2xl overflow-hidden transition-shadow duration-300"
+          data-slug="reminders-without-the-cloud"
+          data-url="https://yotara.website/blog/reminders-without-the-cloud"
+        >
+          <a
+            href="/blog/reminders-without-the-cloud"
+            class="block aspect-[16/9] overflow-hidden bg-surface-container-lowest"
+          >
+            <img
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              src="/assets/blog/reminders-without-the-cloud.webp"
+              width="900"
+              height="506"
+              alt="Reminders Without the Cloud"
+              loading="lazy"
+            />
+          </a>
+          <div class="p-6 md:p-8">
+            <div class="flex items-center gap-2 text-sm text-outline tracking-wide mb-3 flex-wrap">
+              <time datetime="2026-10-16">October 16, 2026</time>
+              <span aria-hidden="true">·</span>
+              <span class="flex items-center gap-2">
+                <img
+                  class="blog-author-avatar"
+                  src="/assets/author-thumb.jpg"
+                  alt="apauldev"
+                  width="36"
+                  height="36"
+                  loading="lazy"
+                />
+                <span>apauldev</span>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>2 min read</span>
+            </div>
+            <h2
+              class="text-xl md:text-2xl font-display font-bold text-on-surface mb-3 group-hover:text-primary transition-colors"
+            >
+              <a href="/blog/reminders-without-the-cloud" class="hover:underline"
+                >Reminders Without the Cloud</a
+              >
+            </h2>
+            <div class="text-on-surface-variant leading-relaxed">
+              <div class="blog-excerpt">Most task apps send your reminders through big tech push servers. Yotara doesn't—and that comes with an honest trade-off worth knowing.</div>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-4">
+              <a
+                href="/blog/reminders-without-the-cloud"
+                class="inline-flex items-center gap-2 text-primary font-semibold hover:text-primary-container transition-colors"
+              >
+                <span>Read article</span>
+                <span class="material-symbols-outlined text-sm" aria-hidden="true"
+                  >arrow_forward</span
+                >
+              </a>
+              <button
+                type="button"
+                class="blog-share-link text-sm text-on-surface-variant hover:text-primary transition-colors inline-flex items-center gap-1"
+                data-url="https://yotara.website/blog/reminders-without-the-cloud"
+              >
+                <span class="material-symbols-outlined text-base" aria-hidden="true">link</span>
+                <span>Copy link</span>
+              </button>
+            </div>
+          </div>
+        </article>
+        <article
+          class="blog-card group bg-surface-container-low rounded-2xl overflow-hidden transition-shadow duration-300"
+          data-slug="seven-themes"
+          data-url="https://yotara.website/blog/seven-themes"
+        >
+          <a
+            href="/blog/seven-themes"
+            class="block aspect-[16/9] overflow-hidden bg-surface-container-lowest"
+          >
+            <img
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              src="/assets/blog/seven-themes.webp"
+              width="900"
+              height="506"
+              alt="Seven Themes"
+              loading="lazy"
+            />
+          </a>
+          <div class="p-6 md:p-8">
+            <div class="flex items-center gap-2 text-sm text-outline tracking-wide mb-3 flex-wrap">
+              <time datetime="2026-07-08">July 8, 2026</time>
+              <span aria-hidden="true">·</span>
+              <span class="flex items-center gap-2">
+                <img
+                  class="blog-author-avatar"
+                  src="/assets/author-thumb.jpg"
+                  alt="apauldev"
+                  width="36"
+                  height="36"
+                  loading="lazy"
+                />
+                <span>apauldev</span>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>3 min read</span>
+            </div>
+            <h2
+              class="text-xl md:text-2xl font-display font-bold text-on-surface mb-3 group-hover:text-primary transition-colors"
+            >
+              <a href="/blog/seven-themes" class="hover:underline"
+                >Seven Themes</a
+              >
+            </h2>
+            <div class="text-on-surface-variant leading-relaxed">
+              <div class="blog-excerpt">Seven themes, each with its own personality. None of them are inverted light modes. None of them are the same thing with a different tint.</div>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-4">
+              <a
+                href="/blog/seven-themes"
+                class="inline-flex items-center gap-2 text-primary font-semibold hover:text-primary-container transition-colors"
+              >
+                <span>Read article</span>
+                <span class="material-symbols-outlined text-sm" aria-hidden="true"
+                  >arrow_forward</span
+                >
+              </a>
+              <button
+                type="button"
+                class="blog-share-link text-sm text-on-surface-variant hover:text-primary transition-colors inline-flex items-center gap-1"
+                data-url="https://yotara.website/blog/seven-themes"
+              >
+                <span class="material-symbols-outlined text-base" aria-hidden="true">link</span>
+                <span>Copy link</span>
+              </button>
+            </div>
+          </div>
+        </article>
+        <article
+          class="blog-card group bg-surface-container-low rounded-2xl overflow-hidden transition-shadow duration-300"
+          data-slug="why-sqlite"
+          data-url="https://yotara.website/blog/why-sqlite"
+        >
+          <a
+            href="/blog/why-sqlite"
+            class="block aspect-[16/9] overflow-hidden bg-surface-container-lowest"
+          >
+            <img
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              src="/assets/blog/why-sqlite.webp"
+              width="900"
+              height="506"
+              alt="Why SQLite?"
+              loading="lazy"
+            />
+          </a>
+          <div class="p-6 md:p-8">
+            <div class="flex items-center gap-2 text-sm text-outline tracking-wide mb-3 flex-wrap">
+              <time datetime="2026-07-08">July 8, 2026</time>
+              <span aria-hidden="true">·</span>
+              <span class="flex items-center gap-2">
+                <img
+                  class="blog-author-avatar"
+                  src="/assets/author-thumb.jpg"
+                  alt="apauldev"
+                  width="36"
+                  height="36"
+                  loading="lazy"
+                />
+                <span>apauldev</span>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>2 min read</span>
+            </div>
+            <h2
+              class="text-xl md:text-2xl font-display font-bold text-on-surface mb-3 group-hover:text-primary transition-colors"
+            >
+              <a href="/blog/why-sqlite" class="hover:underline"
+                >Why SQLite?</a
+              >
+            </h2>
+            <div class="text-on-surface-variant leading-relaxed">
+              <div class="blog-excerpt">SQLite isn't the obvious database choice, but for a self-hosted app it makes more sense than you might think.</div>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-4">
+              <a
+                href="/blog/why-sqlite"
+                class="inline-flex items-center gap-2 text-primary font-semibold hover:text-primary-container transition-colors"
+              >
+                <span>Read article</span>
+                <span class="material-symbols-outlined text-sm" aria-hidden="true"
+                  >arrow_forward</span
+                >
+              </a>
+              <button
+                type="button"
+                class="blog-share-link text-sm text-on-surface-variant hover:text-primary transition-colors inline-flex items-center gap-1"
+                data-url="https://yotara.website/blog/why-sqlite"
+              >
+                <span class="material-symbols-outlined text-base" aria-hidden="true">link</span>
+                <span>Copy link</span>
+              </button>
+            </div>
+          </div>
+        </article>
+        <article
+          class="blog-card group bg-surface-container-low rounded-2xl overflow-hidden transition-shadow duration-300"
+          data-slug="inside-the-docker-command"
+          data-url="https://yotara.website/blog/inside-the-docker-command"
+        >
+          <a
+            href="/blog/inside-the-docker-command"
+            class="block aspect-[16/9] overflow-hidden bg-surface-container-lowest"
+          >
+            <img
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              src="/assets/blog/docker-command.webp"
+              width="900"
+              height="506"
+              alt="Inside the Docker Command"
+              loading="lazy"
+            />
+          </a>
+          <div class="p-6 md:p-8">
+            <div class="flex items-center gap-2 text-sm text-outline tracking-wide mb-3 flex-wrap">
+              <time datetime="2026-07-08">July 8, 2026</time>
+              <span aria-hidden="true">·</span>
+              <span class="flex items-center gap-2">
+                <img
+                  class="blog-author-avatar"
+                  src="/assets/author-thumb.jpg"
+                  alt="apauldev"
+                  width="36"
+                  height="36"
+                  loading="lazy"
+                />
+                <span>apauldev</span>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>2 min read</span>
+            </div>
+            <h2
+              class="text-xl md:text-2xl font-display font-bold text-on-surface mb-3 group-hover:text-primary transition-colors"
+            >
+              <a href="/blog/inside-the-docker-command" class="hover:underline"
+                >Inside the Docker Command</a
+              >
+            </h2>
+            <div class="text-on-surface-variant leading-relaxed">
+              <div class="blog-excerpt">That one-line Docker command is doing more than you'd expect. Two containers, one volume, zero fuss.</div>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-4">
+              <a
+                href="/blog/inside-the-docker-command"
+                class="inline-flex items-center gap-2 text-primary font-semibold hover:text-primary-container transition-colors"
+              >
+                <span>Read article</span>
+                <span class="material-symbols-outlined text-sm" aria-hidden="true"
+                  >arrow_forward</span
+                >
+              </a>
+              <button
+                type="button"
+                class="blog-share-link text-sm text-on-surface-variant hover:text-primary transition-colors inline-flex items-center gap-1"
+                data-url="https://yotara.website/blog/inside-the-docker-command"
+              >
+                <span class="material-symbols-outlined text-base" aria-hidden="true">link</span>
+                <span>Copy link</span>
+              </button>
+            </div>
+          </div>
+        </article>
+        <article
+          class="blog-card group bg-surface-container-low rounded-2xl overflow-hidden transition-shadow duration-300"
+          data-slug="yotara-beta-is-here"
+          data-url="https://yotara.website/blog/yotara-beta-is-here"
+        >
+          <a
+            href="/blog/yotara-beta-is-here"
+            class="block aspect-[16/9] overflow-hidden bg-surface-container-lowest"
+          >
+            <img
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              src="/assets/blog/beta-is-here.webp"
+              width="900"
+              height="506"
+              alt="Yotara Beta is Here"
+              loading="lazy"
+            />
+          </a>
+          <div class="p-6 md:p-8">
+            <div class="flex items-center gap-2 text-sm text-outline tracking-wide mb-3 flex-wrap">
+              <time datetime="2026-07-07">July 7, 2026</time>
+              <span aria-hidden="true">·</span>
+              <span class="flex items-center gap-2">
+                <img
+                  class="blog-author-avatar"
+                  src="/assets/author-thumb.jpg"
+                  alt="apauldev"
+                  width="36"
+                  height="36"
+                  loading="lazy"
+                />
+                <span>apauldev</span>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>2 min read</span>
+            </div>
+            <h2
+              class="text-xl md:text-2xl font-display font-bold text-on-surface mb-3 group-hover:text-primary transition-colors"
+            >
+              <a href="/blog/yotara-beta-is-here" class="hover:underline"
+                >Yotara Beta is Here</a
+              >
+            </h2>
+            <div class="text-on-surface-variant leading-relaxed">
+              <div class="blog-excerpt">After months of building this alone at night, the beta is open. A task manager that tries to stay out of your way.</div>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-4">
+              <a
+                href="/blog/yotara-beta-is-here"
+                class="inline-flex items-center gap-2 text-primary font-semibold hover:text-primary-container transition-colors"
+              >
+                <span>Read article</span>
+                <span class="material-symbols-outlined text-sm" aria-hidden="true"
+                  >arrow_forward</span
+                >
+              </a>
+              <button
+                type="button"
+                class="blog-share-link text-sm text-on-surface-variant hover:text-primary transition-colors inline-flex items-center gap-1"
+                data-url="https://yotara.website/blog/yotara-beta-is-here"
+              >
+                <span class="material-symbols-outlined text-base" aria-hidden="true">link</span>
+                <span>Copy link</span>
+              </button>
+            </div>
+          </div>
+        </article>
+        <article
+          class="blog-card group bg-surface-container-low rounded-2xl overflow-hidden transition-shadow duration-300"
+          data-slug="why-self-host"
+          data-url="https://yotara.website/blog/why-self-host"
+        >
+          <a
+            href="/blog/why-self-host"
+            class="block aspect-[16/9] overflow-hidden bg-surface-container-lowest"
+          >
+            <img
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              src="/assets/blog/why-self-host.webp"
+              width="900"
+              height="506"
+              alt="Why Self-Host?"
+              loading="lazy"
+            />
+          </a>
+          <div class="p-6 md:p-8">
+            <div class="flex items-center gap-2 text-sm text-outline tracking-wide mb-3 flex-wrap">
+              <time datetime="2026-07-07">July 7, 2026</time>
+              <span aria-hidden="true">·</span>
+              <span class="flex items-center gap-2">
+                <img
+                  class="blog-author-avatar"
+                  src="/assets/author-thumb.jpg"
+                  alt="apauldev"
+                  width="36"
+                  height="36"
+                  loading="lazy"
+                />
+                <span>apauldev</span>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>2 min read</span>
+            </div>
+            <h2
+              class="text-xl md:text-2xl font-display font-bold text-on-surface mb-3 group-hover:text-primary transition-colors"
+            >
+              <a href="/blog/why-self-host" class="hover:underline"
+                >Why Self-Host?</a
+              >
+            </h2>
+            <div class="text-on-surface-variant leading-relaxed">
+              <div class="blog-excerpt">Self-hosting Yotara wasn't really a technical decision. It was about who gets to hold your data.</div>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-4">
+              <a
+                href="/blog/why-self-host"
+                class="inline-flex items-center gap-2 text-primary font-semibold hover:text-primary-container transition-colors"
+              >
+                <span>Read article</span>
+                <span class="material-symbols-outlined text-sm" aria-hidden="true"
+                  >arrow_forward</span
+                >
+              </a>
+              <button
+                type="button"
+                class="blog-share-link text-sm text-on-surface-variant hover:text-primary transition-colors inline-flex items-center gap-1"
+                data-url="https://yotara.website/blog/why-self-host"
+              >
+                <span class="material-symbols-outlined text-base" aria-hidden="true">link</span>
+                <span>Copy link</span>
+              </button>
+            </div>
+          </div>
+        </article>
+        <article
+          class="blog-card group bg-surface-container-low rounded-2xl overflow-hidden transition-shadow duration-300"
+          data-slug="the-art-of-task-management"
+          data-url="https://yotara.website/blog/the-art-of-task-management"
+        >
+          <a
+            href="/blog/the-art-of-task-management"
+            class="block aspect-[16/9] overflow-hidden bg-surface-container-lowest"
+          >
+            <img
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              src="/assets/blog/art-of-task-management.webp"
+              width="900"
+              height="506"
+              alt="The Art of Task Management"
+              loading="lazy"
+            />
+          </a>
+          <div class="p-6 md:p-8">
+            <div class="flex items-center gap-2 text-sm text-outline tracking-wide mb-3 flex-wrap">
+              <time datetime="2026-07-07">July 7, 2026</time>
+              <span aria-hidden="true">·</span>
+              <span class="flex items-center gap-2">
+                <img
+                  class="blog-author-avatar"
+                  src="/assets/author-thumb.jpg"
+                  alt="apauldev"
+                  width="36"
+                  height="36"
+                  loading="lazy"
+                />
+                <span>apauldev</span>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>2 min read</span>
+            </div>
+            <h2
+              class="text-xl md:text-2xl font-display font-bold text-on-surface mb-3 group-hover:text-primary transition-colors"
+            >
+              <a href="/blog/the-art-of-task-management" class="hover:underline"
+                >The Art of Task Management</a
+              >
+            </h2>
+            <div class="text-on-surface-variant leading-relaxed">
+              <div class="blog-excerpt">Task management isn't about getting more done. It's about seeing clearly what actually matters.</div>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-4">
+              <a
+                href="/blog/the-art-of-task-management"
+                class="inline-flex items-center gap-2 text-primary font-semibold hover:text-primary-container transition-colors"
+              >
+                <span>Read article</span>
+                <span class="material-symbols-outlined text-sm" aria-hidden="true"
+                  >arrow_forward</span
+                >
+              </a>
+              <button
+                type="button"
+                class="blog-share-link text-sm text-on-surface-variant hover:text-primary transition-colors inline-flex items-center gap-1"
+                data-url="https://yotara.website/blog/the-art-of-task-management"
+              >
+                <span class="material-symbols-outlined text-base" aria-hidden="true">link</span>
+                <span>Copy link</span>
+              </button>
+            </div>
+          </div>
+        </article>
+        <article
+          class="blog-card group bg-surface-container-low rounded-2xl overflow-hidden transition-shadow duration-300"
+          data-slug="designing-for-focus"
+          data-url="https://yotara.website/blog/designing-for-focus"
+        >
+          <a
+            href="/blog/designing-for-focus"
+            class="block aspect-[16/9] overflow-hidden bg-surface-container-lowest"
+          >
+            <img
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              src="/assets/blog/designing-for-focus.webp"
+              width="900"
+              height="506"
+              alt="Designing for Focus"
+              loading="lazy"
+            />
+          </a>
+          <div class="p-6 md:p-8">
+            <div class="flex items-center gap-2 text-sm text-outline tracking-wide mb-3 flex-wrap">
+              <time datetime="2026-07-07">July 7, 2026</time>
+              <span aria-hidden="true">·</span>
+              <span class="flex items-center gap-2">
+                <img
+                  class="blog-author-avatar"
+                  src="/assets/author-thumb.jpg"
+                  alt="apauldev"
+                  width="36"
+                  height="36"
+                  loading="lazy"
+                />
+                <span>apauldev</span>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>2 min read</span>
+            </div>
+            <h2
+              class="text-xl md:text-2xl font-display font-bold text-on-surface mb-3 group-hover:text-primary transition-colors"
+            >
+              <a href="/blog/designing-for-focus" class="hover:underline"
+                >Designing for Focus</a
+              >
+            </h2>
+            <div class="text-on-surface-variant leading-relaxed">
+              <div class="blog-excerpt">Every visual decision in Yotara gets one question: does this earn the attention it's asking for? Most of the time the answer is no.</div>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-4">
+              <a
+                href="/blog/designing-for-focus"
+                class="inline-flex items-center gap-2 text-primary font-semibold hover:text-primary-container transition-colors"
+              >
+                <span>Read article</span>
+                <span class="material-symbols-outlined text-sm" aria-hidden="true"
+                  >arrow_forward</span
+                >
+              </a>
+              <button
+                type="button"
+                class="blog-share-link text-sm text-on-surface-variant hover:text-primary transition-colors inline-flex items-center gap-1"
+                data-url="https://yotara.website/blog/designing-for-focus"
+              >
+                <span class="material-symbols-outlined text-base" aria-hidden="true">link</span>
+                <span>Copy link</span>
+              </button>
+            </div>
+          </div>
+        </article>
+        <article
+          class="blog-card group bg-surface-container-low rounded-2xl overflow-hidden transition-shadow duration-300"
+          data-slug="privacy-by-design"
+          data-url="https://yotara.website/blog/privacy-by-design"
+        >
+          <a
+            href="/blog/privacy-by-design"
+            class="block aspect-[16/9] overflow-hidden bg-surface-container-lowest"
+          >
+            <img
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              src="/assets/blog/privacy-by-design.webp"
+              width="900"
+              height="506"
+              alt="Privacy by Design"
+              loading="lazy"
+            />
+          </a>
+          <div class="p-6 md:p-8">
+            <div class="flex items-center gap-2 text-sm text-outline tracking-wide mb-3 flex-wrap">
+              <time datetime="2026-07-07">July 7, 2026</time>
+              <span aria-hidden="true">·</span>
+              <span class="flex items-center gap-2">
+                <img
+                  class="blog-author-avatar"
+                  src="/assets/author-thumb.jpg"
+                  alt="apauldev"
+                  width="36"
+                  height="36"
+                  loading="lazy"
+                />
+                <span>apauldev</span>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>2 min read</span>
+            </div>
+            <h2
+              class="text-xl md:text-2xl font-display font-bold text-on-surface mb-3 group-hover:text-primary transition-colors"
+            >
+              <a href="/blog/privacy-by-design" class="hover:underline"
+                >Privacy by Design</a
+              >
+            </h2>
+            <div class="text-on-surface-variant leading-relaxed">
+              <div class="blog-excerpt">Built around privacy from day one. No central service, no telemetry, no tracking. Not a feature but the foundation.</div>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-4">
+              <a
+                href="/blog/privacy-by-design"
+                class="inline-flex items-center gap-2 text-primary font-semibold hover:text-primary-container transition-colors"
+              >
+                <span>Read article</span>
+                <span class="material-symbols-outlined text-sm" aria-hidden="true"
+                  >arrow_forward</span
+                >
+              </a>
+              <button
+                type="button"
+                class="blog-share-link text-sm text-on-surface-variant hover:text-primary transition-colors inline-flex items-center gap-1"
+                data-url="https://yotara.website/blog/privacy-by-design"
+              >
+                <span class="material-symbols-outlined text-base" aria-hidden="true">link</span>
+                <span>Copy link</span>
+              </button>
+            </div>
+          </div>
+        </article>
+        <article
+          class="blog-card group bg-surface-container-low rounded-2xl overflow-hidden transition-shadow duration-300"
+          data-slug="what-comes-next"
+          data-url="https://yotara.website/blog/what-comes-next"
+        >
+          <a
+            href="/blog/what-comes-next"
+            class="block aspect-[16/9] overflow-hidden bg-surface-container-lowest"
+          >
+            <img
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              src="/assets/blog/what-comes-next.webp"
+              width="900"
+              height="506"
+              alt="What Comes Next"
+              loading="lazy"
+            />
+          </a>
+          <div class="p-6 md:p-8">
+            <div class="flex items-center gap-2 text-sm text-outline tracking-wide mb-3 flex-wrap">
+              <time datetime="2026-07-07">July 7, 2026</time>
+              <span aria-hidden="true">·</span>
+              <span class="flex items-center gap-2">
+                <img
+                  class="blog-author-avatar"
+                  src="/assets/author-thumb.jpg"
+                  alt="apauldev"
+                  width="36"
+                  height="36"
+                  loading="lazy"
+                />
+                <span>apauldev</span>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>2 min read</span>
+            </div>
+            <h2
+              class="text-xl md:text-2xl font-display font-bold text-on-surface mb-3 group-hover:text-primary transition-colors"
+            >
+              <a href="/blog/what-comes-next" class="hover:underline"
+                >What Comes Next</a
+              >
+            </h2>
+            <div class="text-on-surface-variant leading-relaxed">
+              <div class="blog-excerpt">Team mode is the next milestone, then mobile, then an API. Here's what I'm thinking, in order of how sure I am.</div>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-4">
+              <a
+                href="/blog/what-comes-next"
+                class="inline-flex items-center gap-2 text-primary font-semibold hover:text-primary-container transition-colors"
+              >
+                <span>Read article</span>
+                <span class="material-symbols-outlined text-sm" aria-hidden="true"
+                  >arrow_forward</span
+                >
+              </a>
+              <button
+                type="button"
+                class="blog-share-link text-sm text-on-surface-variant hover:text-primary transition-colors inline-flex items-center gap-1"
+                data-url="https://yotara.website/blog/what-comes-next"
+              >
+                <span class="material-symbols-outlined text-base" aria-hidden="true">link</span>
+                <span>Copy link</span>
+              </button>
+            </div>
+          </div>
+        </article>
+        <article
+          class="blog-card group bg-surface-container-low rounded-2xl overflow-hidden transition-shadow duration-300"
+          data-slug="building-in-public"
+          data-url="https://yotara.website/blog/building-in-public"
+        >
+          <a
+            href="/blog/building-in-public"
+            class="block aspect-[16/9] overflow-hidden bg-surface-container-lowest"
+          >
+            <img
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              src="/assets/blog/building-in-public.webp"
+              width="900"
+              height="506"
+              alt="Building in Public"
+              loading="lazy"
+            />
+          </a>
+          <div class="p-6 md:p-8">
+            <div class="flex items-center gap-2 text-sm text-outline tracking-wide mb-3 flex-wrap">
+              <time datetime="2026-07-07">July 7, 2026</time>
+              <span aria-hidden="true">·</span>
+              <span class="flex items-center gap-2">
+                <img
+                  class="blog-author-avatar"
+                  src="/assets/author-thumb.jpg"
+                  alt="apauldev"
+                  width="36"
+                  height="36"
+                  loading="lazy"
+                />
+                <span>apauldev</span>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>2 min read</span>
+            </div>
+            <h2
+              class="text-xl md:text-2xl font-display font-bold text-on-surface mb-3 group-hover:text-primary transition-colors"
+            >
+              <a href="/blog/building-in-public" class="hover:underline"
+                >Building in Public</a
+              >
+            </h2>
+            <div class="text-on-surface-variant leading-relaxed">
+              <div class="blog-excerpt">Built in public from the first commit. Every mistake is in the history. Here's why that's worth doing.</div>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-4">
+              <a
+                href="/blog/building-in-public"
+                class="inline-flex items-center gap-2 text-primary font-semibold hover:text-primary-container transition-colors"
+              >
+                <span>Read article</span>
+                <span class="material-symbols-outlined text-sm" aria-hidden="true"
+                  >arrow_forward</span
+                >
+              </a>
+              <button
+                type="button"
+                class="blog-share-link text-sm text-on-surface-variant hover:text-primary transition-colors inline-flex items-center gap-1"
+                data-url="https://yotara.website/blog/building-in-public"
+              >
+                <span class="material-symbols-outlined text-base" aria-hidden="true">link</span>
+                <span>Copy link</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
     </main>
 
     <footer class="w-full mt-auto bg-inverse-surface">
@@ -242,6 +1485,13 @@
             <li>
               <a
                 class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="/rss.xml"
+                >RSS Feed</a
+              >
+            </li>
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
                 href="/privacy/"
                 >Privacy</a
               >
@@ -277,7 +1527,7 @@
       </div>
     </footer>
 
-    <script src="js/scripts.js"></script>
-    <script src="js/blog.js"></script>
+    <script src="/js/scripts.js"></script>
+    <script src="/js/blog.js"></script>
   </body>
 </html>
