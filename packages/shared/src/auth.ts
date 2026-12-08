@@ -106,9 +106,15 @@ export interface DataCounts {
   labels: number;
 }
 
+export type AccountMode = 'email' | 'local';
+
 export interface ClientConfig {
   requireEmailVerification: boolean;
   devMode: boolean;
+  accountMode?: AccountMode;
+  localAccountDomain?: string | null;
+  signupsDisabled?: boolean;
+  passwordResetAvailable?: boolean;
 }
 
 export const AuthService = {

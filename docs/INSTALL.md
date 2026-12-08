@@ -77,32 +77,35 @@ Recommended for self-hosting. The stack runs behind a single nginx front on port
 ```bash
 cat <<EOF > .env
 BETTER_AUTH_SECRET=$(openssl rand -base64 32)
-RESEND_API_KEY=re_your_key_here
-EMAIL_FROM=noreply@yourdomain.com
+LOCAL_ACCOUNTS=true
+# Or omit LOCAL_ACCOUNTS and use Resend instead:
+# RESEND_API_KEY=re_your_key_here
+# EMAIL_FROM=noreply@yourdomain.com
 EOF
 chmod 600 .env
 docker compose up --build -d
+# In local accounts mode, create your first user:
+docker compose exec api node apps/api/dist/scripts/manage-user.js create --username admin --name "Admin"
 # Then open http://localhost:8080
 ```
 
 `BETTER_AUTH_SECRET` is mandatory — Compose fails fast when it is unset, and the
 API refuses to boot with placeholder, plain-text, malformed, or undersized
-values. `RESEND_API_KEY` is required in production as well: the API refuses to
-boot without it because signup verification and password resets depend on email
-delivery (a free [Resend](https://resend.com) key is enough), and `EMAIL_FROM`
-must be set to a sender verified in your own Resend account (otherwise the
-fallback `noreply@email.yotara.website` fails with your key). You can also use
+values. Choose either **Private instance / Local Accounts Mode** (`LOCAL_ACCOUNTS=true`, no email
+provider needed; see [docs/LOCAL-ACCOUNTS.md](./LOCAL-ACCOUNTS.md)) or **Email
+Mode** (`RESEND_API_KEY` + `EMAIL_FROM` verified in your [Resend](https://resend.com)
+account — otherwise the API refuses to boot in production). You can also use
 the pre-built images for a zero-build start:
 
 ```bash
 curl -o docker-compose.yml https://raw.githubusercontent.com/apauldev/yotara/main/docker-compose.selfhost.yml
 cat <<EOF > .env
 BETTER_AUTH_SECRET=$(openssl rand -base64 32)
-RESEND_API_KEY=re_your_key_here
-EMAIL_FROM=noreply@yourdomain.com
+LOCAL_ACCOUNTS=true
 EOF
 chmod 600 .env
 docker compose up -d
+docker compose exec api node apps/api/dist/scripts/manage-user.js create --username admin --name "Admin"
 ```
 
 For domain deployments off `localhost`, also put port `8080` behind HTTPS (required
@@ -187,9 +190,10 @@ Stop the process holding the port, or set `PORT` for the API.
 `cp apps/api/.env.example apps/api/.env`.
 
 **API exits at boot in production mode.** `BETTER_AUTH_SECRET` is missing or too
-weak, or `RESEND_API_KEY` is missing. The error names the failing check.
-Generate a secret with `openssl rand -base64 32`; get a free key at
-[resend.com](https://resend.com).
+weak, `RESEND_API_KEY` is missing in email mode (set `LOCAL_ACCOUNTS=true` to run
+without email), or `LOCAL_ACCOUNT_DOMAIN` is invalid. The error names the
+failing check. Generate a secret with `openssl rand -base64 32`; for email mode,
+get a free key at [resend.com](https://resend.com).
 
 **Frontend cannot reach the API.** The dev default expects the API on
 `http://localhost:3000`. If you changed `PORT`, update

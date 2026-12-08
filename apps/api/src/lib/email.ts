@@ -1,6 +1,7 @@
 import { Resend } from 'resend';
 import { checkEmailRateLimit, type EmailType } from './email-rate-limit.js';
 import { emailToConsole } from './dev-mode.js';
+import { localAccountsEnabled } from './local-accounts.js';
 import { isDevelopmentOrTest } from './runtime-env.js';
 
 const RESEND_API_KEY = process.env['RESEND_API_KEY'] ?? '';
@@ -19,6 +20,9 @@ function isConsoleFallbackAllowed(): boolean {
 }
 
 function assertEmailConfigured(): void {
+  if (localAccountsEnabled()) {
+    return;
+  }
   if (!RESEND_API_KEY && !isConsoleFallbackAllowed()) {
     throw new Error(
       'RESEND_API_KEY must be set outside development/test: email verification and password ' +
@@ -51,6 +55,9 @@ export function escapeAttribute(value: string): string {
 }
 
 export function getResend(): Resend | null {
+  if (localAccountsEnabled()) {
+    return null;
+  }
   // Dev mode with emailToConsole never sends real email — a configured
   // RESEND_API_KEY is deliberately ignored so local/test runs can't spam
   // real inboxes (the links are logged to the console instead).
@@ -70,6 +77,10 @@ async function sendEmail(payload: {
   text: string;
   html?: string;
 }): Promise<void> {
+  if (localAccountsEnabled()) {
+    throw new Error('Email delivery is disabled in local accounts mode.');
+  }
+
   const resend = getResend();
 
   if (!resend) {

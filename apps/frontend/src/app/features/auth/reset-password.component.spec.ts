@@ -194,4 +194,17 @@ describe('ResetPasswordComponent', () => {
     component.goToForgotPassword();
     expect(router.navigate).toHaveBeenCalledWith(['/forgot-password']);
   });
+
+  it('shows local-admin unavailable message in local accounts mode', async () => {
+    (authState as Record<string, unknown>)['isLocalAccountsMode'] = () => true;
+    (authState as Record<string, unknown>)['passwordResetAvailable'] = () => false;
+    await buildComponent();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Password reset unavailable');
+    expect(fixture.nativeElement.textContent).toContain(
+      'Contact the local administrator of this instance and ask them to reset the password for you.',
+    );
+    expect(fixture.nativeElement.querySelector('form')).toBeNull();
+  });
 });

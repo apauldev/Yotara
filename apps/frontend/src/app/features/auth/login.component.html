@@ -15,9 +15,18 @@
     @if (showDevBadge()) {
       <div class="dev-badge">DEV MODE</div>
     }
-    <h1>{{ isLogin() ? 'Welcome to Yotara' : 'Create your Yotara account' }}</h1>
+    @if (isLocalAccountsMode()) {
+      <div class="local-accounts-badge">Private instance</div>
+    }
+    <h1>{{ loginActive() ? 'Welcome to Yotara' : 'Create your Yotara account' }}</h1>
     <p class="subtitle">
-      {{ isLogin() ? 'A calm space for your tasks' : 'Set up your workspace in under a minute' }}
+      @if (isLocalAccountsMode()) {
+        Sign in
+      } @else {
+        {{
+          loginActive() ? 'A calm space for your tasks' : 'Set up your workspace in under a minute'
+        }}
+      }
     </p>
 
     @if (alreadySignedIn()) {
@@ -52,7 +61,7 @@
       </div>
     } @else {
       <form (ngSubmit)="onSubmit()">
-        @if (!isLogin()) {
+        @if (!loginActive()) {
           <div class="field-group">
             <label for="name">Name</label>
             <div class="input-wrap" [class.input-wrap-invalid]="shouldShowFieldError('name')">
@@ -75,7 +84,7 @@
         }
 
         <div class="field-group">
-          <label for="email">Email</label>
+          <label for="email">{{ isLocalAccountsMode() ? 'Username' : 'Email' }}</label>
           <div class="input-wrap" [class.input-wrap-invalid]="shouldShowFieldError('email')">
             <svg class="input-icon" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
               <path
@@ -85,13 +94,13 @@
             </svg>
             <input
               id="email"
-              type="email"
+              [type]="isLocalAccountsMode() ? 'text' : 'email'"
               [ngModel]="email()"
               (ngModelChange)="email.set($event)"
               (blur)="markTouched('email')"
               name="email"
-              placeholder="your@email.com"
-              autocomplete="email"
+              [placeholder]="isLocalAccountsMode() ? 'username' : 'your@email.com'"
+              [attr.autocomplete]="isLocalAccountsMode() ? 'username' : 'email'"
               required
             />
           </div>
@@ -103,7 +112,7 @@
         <div class="field-group">
           <div class="password-label">
             <label for="password">Password</label>
-            @if (isLogin()) {
+            @if (loginActive()) {
               <button type="button" class="link-button" (click)="goToForgotPassword()">
                 Forgot password?
               </button>
@@ -125,8 +134,8 @@
                 (blur)="markTouched('password')"
                 name="password"
                 placeholder="••••••••"
-                [attr.minlength]="!isLogin() ? 8 : null"
-                [attr.autocomplete]="isLogin() ? 'current-password' : 'new-password'"
+                [attr.minlength]="!loginActive() ? 8 : null"
+                [attr.autocomplete]="loginActive() ? 'current-password' : 'new-password'"
                 required
               />
             </div>
@@ -134,7 +143,7 @@
               <div class="field-error">{{ getFieldError('password') }}</div>
             }
 
-            @if (!isLogin()) {
+            @if (!loginActive()) {
               <app-strength-meter [password]="password()" />
             }
           } @else {
@@ -144,7 +153,7 @@
           }
         </div>
 
-        @if (!isLogin()) {
+        @if (!loginActive()) {
           <!-- Honeypot: hidden from humans, bots will fill it. -->
           <input
             class="honeypot"
@@ -158,6 +167,13 @@
           />
         }
 
+        @if (localResetNotice()) {
+          <div class="info-notice" role="status" aria-live="polite">
+            Contact the local administrator of this instance and ask them to reset the password for
+            you.
+          </div>
+        }
+
         @if (error()) {
           <div class="error-msg">{{ error() }}</div>
         }
@@ -168,10 +184,10 @@
         />
 
         <button type="submit" [disabled]="loading() || locked()" class="submit-button">
-          {{ loading() ? 'Loading...' : isLogin() ? 'Sign In' : 'Create account' }}
+          {{ loading() ? 'Loading...' : loginActive() ? 'Sign In' : 'Create account' }}
         </button>
 
-        @if (!isLogin() && legalContent.configured()) {
+        @if (!loginActive() && legalContent.configured()) {
           <app-beta-terms-notice [(accepted)]="termsAccepted" />
           @if (shouldShowFieldError('terms')) {
             <div class="field-error terms-error">{{ getFieldError('terms') }}</div>
@@ -179,13 +195,15 @@
         }
       </form>
 
-      <div class="divider"></div>
-      <p class="toggle-mode">
-        {{ isLogin() ? 'New to Yotara?' : 'Already have an account?' }}
-        <button type="button" (click)="toggleMode()" class="link-button accent-link">
-          {{ isLogin() ? 'Create an account' : 'Sign in' }}
-        </button>
-      </p>
+      @if (!signupsDisabled()) {
+        <div class="divider"></div>
+        <p class="toggle-mode">
+          {{ loginActive() ? 'New to Yotara?' : 'Already have an account?' }}
+          <button type="button" (click)="toggleMode()" class="link-button accent-link">
+            {{ loginActive() ? 'Create an account' : 'Sign in' }}
+          </button>
+        </p>
+      }
     }
   </div>
   <p class="footer-note">© 2026 Yotara. Designed for focused productivity.</p>

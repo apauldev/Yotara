@@ -42,6 +42,8 @@ export class LoginComponent implements OnInit, OnDestroy {
   /** Email-first signup state: email submitted → check-your-inbox screen. */
   emailSubmitted = signal(false);
   alreadySignedIn = signal(false);
+  /** Same-page notice shown when clicking "Forgot password?" in local accounts mode. */
+  localResetNotice = signal(false);
   /** Beta ToS agreement — required on signup only when legal content is configured. */
   termsAccepted = signal(false);
   termsTouched = signal(false);
@@ -83,8 +85,23 @@ export class LoginComponent implements OnInit, OnDestroy {
   /** Whether the signup form should collect a password (false when email
    *  verification is required — email-first flow). */
   protected get emailFirstSignup(): boolean {
-    return !this.isLogin() && this.authState.requireEmailVerification();
+    return !this.loginActive() && this.authState.requireEmailVerification();
   }
+
+  protected readonly isLocalAccountsMode = computed(
+    () => this.authState.isLocalAccountsMode?.() ?? false,
+  );
+
+  protected readonly signupsDisabled = computed(
+    () => this.authState.signupsDisabled?.() ?? this.isLocalAccountsMode(),
+  );
+
+  protected readonly passwordResetAvailable = computed(
+    () => this.authState.passwordResetAvailable?.() ?? !this.isLocalAccountsMode(),
+  );
+
+  /** Always true when server disables signups (e.g. local accounts mode). */
+  protected readonly loginActive = computed(() => this.isLogin() || this.signupsDisabled());
 
   /**
    * Dev-mode badge: only when the server reports dev mode AND the app is
@@ -96,6 +113,10 @@ export class LoginComponent implements OnInit, OnDestroy {
   });
 
   goToForgotPassword() {
+    if (!this.passwordResetAvailable() || this.isLocalAccountsMode()) {
+      this.localResetNotice.set(true);
+      return;
+    }
     this.router.navigate(['/forgot-password']);
   }
 
@@ -121,8 +142,13 @@ export class LoginComponent implements OnInit, OnDestroy {
   }
 
   toggleMode() {
+    if (this.signupsDisabled()) {
+      this.isLogin.set(true);
+      return;
+    }
     this.isLogin.set(!this.isLogin());
     this.error.set('');
+    this.localResetNotice.set(false);
     this.termsAccepted.set(false);
     this.termsTouched.set(false);
     this.resetTrialState();
@@ -186,7 +212,7 @@ export class LoginComponent implements OnInit, OnDestroy {
 
   /** Whether the signup form must collect Beta ToS agreement. */
   protected get termsRequired(): boolean {
-    return !this.isLogin() && this.legalContent.configured();
+    return !this.loginActive() && this.legalContent.configured();
   }
 
   getFieldError(field: 'name' | 'email' | 'password' | 'terms'): string | null {
@@ -202,7 +228,7 @@ export class LoginComponent implements OnInit, OnDestroy {
     }
 
     if (field === 'name') {
-      if (!this.isLogin() && !name) {
+      if (!this.loginActive() && !name) {
         return 'Name is required';
       }
       return null;
@@ -210,7 +236,13 @@ export class LoginComponent implements OnInit, OnDestroy {
 
     if (field === 'email') {
       if (!email) {
-        return 'Email is required';
+        return this.isLocalAccountsMode() ? 'Username is required' : 'Email is required';
+      }
+      if (this.isLocalAccountsMode()) {
+        if (email.includes('@')) {
+          return isValidEmail(email) ? null : 'Enter a valid email address';
+        }
+        return /^[a-zA-Z0-9._-]{1,32}$/.test(email) ? null : 'Enter a valid username';
       }
       if (!isValidEmail(email)) {
         return 'Enter a valid email address';
@@ -226,7 +258,7 @@ export class LoginComponent implements OnInit, OnDestroy {
     if (!password) {
       return 'Password is required';
     }
-    if (!this.isLogin()) {
+    if (!this.loginActive()) {
       return passwordPolicyMessage(password);
     }
     return null;
@@ -272,7 +304,7 @@ export class LoginComponent implements OnInit, OnDestroy {
       await this.authState.initialize({ retryConfig: true });
     }
 
-    if (!this.isLogin() && !this.authState.configLoaded()) {
+    if (!this.loginActive() && !this.authState.configLoaded()) {
       this.error.set('Could not load server settings. Please try again.');
       return;
     }
@@ -287,6 +319,7 @@ export class LoginComponent implements OnInit, OnDestroy {
 
     this.markAllTouched();
     this.error.set('');
+    this.localResetNotice.set(false);
 
     const validationError = this.validateForm();
     if (validationError) {
@@ -297,8 +330,10 @@ export class LoginComponent implements OnInit, OnDestroy {
 
     try {
       let res;
-      if (this.isLogin()) {
-        res = await this.authState.signIn(this.email().trim(), this.password());
+      if (this.loginActive()) {
+        const identifier =
+          this.authState.resolveLoginIdentifier?.(this.email()) ?? this.email().trim();
+        res = await this.authState.signIn(identifier, this.password());
       } else if (this.emailFirstSignup) {
         const placeholder = this.generatePlaceholderPassword();
         this.placeholderPassword.set(placeholder);
@@ -343,7 +378,7 @@ export class LoginComponent implements OnInit, OnDestroy {
         this.resetTrialState();
         const redirectUrl = this.authState.getPostAuthRedirectUrl();
 
-        if (!this.isLogin() && redirectUrl === '/onboarding') {
+        if (!this.loginActive() && redirectUrl === '/onboarding') {
           this.router.navigate(['/onboarding'], { queryParams: { created: '1' } });
           return;
         }

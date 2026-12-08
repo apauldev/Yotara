@@ -71,20 +71,28 @@ import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog/confir
             }
 
             <label class="field" for="delete-account-email">
-              <span class="field-label">Type your email to confirm</span>
+              <span class="field-label">
+                {{ isLocalMode ? 'Type your username to confirm' : 'Type your email to confirm' }}
+              </span>
               <input
                 #emailInput
                 id="delete-account-email"
-                type="email"
+                [type]="isLocalMode ? 'text' : 'email'"
                 [ngModel]="emailInputValue()"
                 (ngModelChange)="emailInputValue.set($event)"
                 name="delete-email"
                 autocomplete="new-password"
                 required
-                [placeholder]="userEmail"
+                [placeholder]="expectedIdentifier"
               />
-              @if (emailInputValue() && emailInputValue() !== userEmail) {
-                <span class="field-error">Email does not match your account</span>
+              @if (emailInputValue() && !emailMatches) {
+                <span class="field-error">
+                  {{
+                    isLocalMode
+                      ? 'Username does not match your account'
+                      : 'Email does not match your account'
+                  }}
+                </span>
               }
             </label>
 
@@ -229,6 +237,8 @@ export class DeleteAccountModalComponent {
   @Input() projectCount = 0;
   @Input() labelCount = 0;
   @Input() userEmail = '';
+  @Input() displayIdentifier = '';
+  @Input() localAccountsMode = false;
   @Output() readonly close = new EventEmitter<void>();
   @Output() readonly deleted = new EventEmitter<void>();
 
@@ -238,6 +248,17 @@ export class DeleteAccountModalComponent {
   protected readonly error = signal<string | null>(null);
   protected readonly loading = this.authState.loading;
 
+  protected get isLocalMode(): boolean {
+    return this.localAccountsMode || (this.authState.isLocalAccountsMode?.() ?? false);
+  }
+
+  protected get expectedIdentifier(): string {
+    if (this.displayIdentifier) {
+      return this.displayIdentifier;
+    }
+    return this.authState.formatAccountIdentifier?.(this.userEmail) ?? this.userEmail;
+  }
+
   protected readonly title = computed(() =>
     this.step() === 'confirm' ? 'Delete your account?' : 'Confirm deletion',
   );
@@ -245,7 +266,9 @@ export class DeleteAccountModalComponent {
   protected readonly description = computed(() =>
     this.step() === 'confirm'
       ? 'This action is permanent and unrecoverable. There is no undo.'
-      : 'Type your email and password to permanently delete your account and all data.',
+      : this.isLocalMode
+        ? 'Type your username and password to permanently delete your account and all data.'
+        : 'Type your email and password to permanently delete your account and all data.',
   );
 
   protected readonly confirmLabel = computed(() =>
@@ -255,7 +278,13 @@ export class DeleteAccountModalComponent {
   protected readonly cancelLabel = computed(() => (this.step() === 'confirm' ? 'Cancel' : 'Back'));
 
   protected get emailMatches(): boolean {
-    return this.emailInputValue().toLowerCase() === this.userEmail.toLowerCase();
+    const typed = this.emailInputValue().trim().toLowerCase();
+    if (!typed) {
+      return false;
+    }
+    return (
+      typed === this.expectedIdentifier.toLowerCase() || typed === this.userEmail.toLowerCase()
+    );
   }
 
   protected get canDelete(): boolean {

@@ -657,4 +657,69 @@ describe('AuthStateService', () => {
     await expectAsync(service.setPassword('newPass123!')).toBeRejected();
     expect(service.loading()).toBeFalse();
   });
+
+  it('stores local accounts config and maps/formats usernames cleanly', async () => {
+    spyOn(AuthService, 'getConfig').and.resolveTo({
+      requireEmailVerification: false,
+      devMode: false,
+      accountMode: 'local',
+      localAccountDomain: 'home.local',
+      signupsDisabled: true,
+      passwordResetAvailable: false,
+    });
+    spyOn(AuthService, 'getSession').and.resolveTo({ data: { session: null, user: null } } as any);
+
+    const service = TestBed.inject(AuthStateService);
+    await service.initialize();
+
+    expect(service.accountMode()).toBe('local');
+    expect(service.isLocalAccountsMode()).toBeTrue();
+    expect(service.localAccountDomain()).toBe('home.local');
+    expect(service.signupsDisabled()).toBeTrue();
+    expect(service.passwordResetAvailable()).toBeFalse();
+
+    expect(service.resolveLoginIdentifier('  Admin  ')).toBe('admin@home.local');
+    expect(service.resolveLoginIdentifier('   ')).toBe('');
+    expect(service.resolveLoginIdentifier('alice@example.com')).toBe('alice@example.com');
+    expect(service.formatAccountIdentifier('admin@home.local')).toBe('admin');
+    expect(service.formatAccountIdentifier('alice@example.com')).toBe('alice@example.com');
+    expect(service.formatAccountIdentifier(null)).toBe('');
+  });
+
+  it('defaults localAccountDomain to yotara.local when omitted and resets local flags on config error', async () => {
+    const getConfigSpy = spyOn(AuthService, 'getConfig').and.resolveTo({
+      requireEmailVerification: false,
+      devMode: false,
+      accountMode: 'local',
+    });
+    spyOn(AuthService, 'getSession').and.resolveTo({ data: { session: null, user: null } } as any);
+
+    const service = TestBed.inject(AuthStateService);
+    await service.initialize();
+
+    expect(service.localAccountDomain()).toBe('yotara.local');
+    expect(service.signupsDisabled()).toBeTrue();
+    expect(service.passwordResetAvailable()).toBeFalse();
+
+    // Email mode preserves full email in formatAccountIdentifier and resolves input verbatim
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+    spyOn(TestBed.inject(LogService), 'error');
+    getConfigSpy.and.rejectWith(new Error('offline'));
+    (AuthService.getSession as jasmine.Spy).and.resolveTo({
+      data: { session: null, user: null },
+    } as any);
+
+    const fallbackService = TestBed.inject(AuthStateService);
+    await fallbackService.initialize();
+
+    expect(fallbackService.accountMode()).toBe('email');
+    expect(fallbackService.isLocalAccountsMode()).toBeFalse();
+    expect(fallbackService.localAccountDomain()).toBeNull();
+    expect(fallbackService.signupsDisabled()).toBeFalse();
+    expect(fallbackService.passwordResetAvailable()).toBeTrue();
+    expect(fallbackService.resolveLoginIdentifier('  admin  ')).toBe('admin');
+    expect(fallbackService.formatAccountIdentifier('alice@example.com')).toBe('alice@example.com');
+    expect(getConfigSpy).toHaveBeenCalledTimes(2);
+  });
 });

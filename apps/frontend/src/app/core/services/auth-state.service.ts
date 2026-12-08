@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import {
   AuthService,
+  type AccountMode,
   type DataCounts,
   type OnboardingPreferences,
   type StarterContent,
@@ -19,6 +20,10 @@ export class AuthStateService {
   private loadingState = signal(false);
   private requireEmailVerificationState = signal(false);
   private devModeState = signal(false);
+  private accountModeState = signal<AccountMode>('email');
+  private localAccountDomainState = signal<string | null>(null);
+  private signupsDisabledState = signal(false);
+  private passwordResetAvailableState = signal(true);
   private configLoadedState = signal(false);
   private configLoadFailed = false;
   private logService = inject(LogService);
@@ -30,6 +35,11 @@ export class AuthStateService {
   readonly loading = this.loadingState.asReadonly();
   readonly requireEmailVerification = this.requireEmailVerificationState.asReadonly();
   readonly devMode = this.devModeState.asReadonly();
+  readonly accountMode = this.accountModeState.asReadonly();
+  readonly localAccountDomain = this.localAccountDomainState.asReadonly();
+  readonly signupsDisabled = this.signupsDisabledState.asReadonly();
+  readonly passwordResetAvailable = this.passwordResetAvailableState.asReadonly();
+  readonly isLocalAccountsMode = computed(() => this.accountModeState() === 'local');
   /** Whether the runtime config has been successfully loaded from the server. */
   readonly configLoaded = this.configLoadedState.asReadonly();
   readonly isAuthenticated = computed(() => !!this.sessionState());
@@ -94,19 +104,64 @@ export class AuthStateService {
     }
   }
 
-  /** Load the runtime client config (email-first signup, dev mode). */
+  /** Load the runtime client config (email-first signup, dev mode, local accounts). */
   private async loadConfig(): Promise<void> {
     try {
       const config = await AuthService.getConfig();
+      const accountMode: AccountMode = config.accountMode === 'local' ? 'local' : 'email';
       this.requireEmailVerificationState.set(config.requireEmailVerification);
       this.devModeState.set(config.devMode);
+      this.accountModeState.set(accountMode);
+      this.localAccountDomainState.set(
+        accountMode === 'local' ? (config.localAccountDomain ?? 'yotara.local') : null,
+      );
+      this.signupsDisabledState.set(config.signupsDisabled ?? accountMode === 'local');
+      this.passwordResetAvailableState.set(
+        config.passwordResetAvailable ?? accountMode !== 'local',
+      );
       this.configLoadFailed = false;
       this.configLoadedState.set(true);
     } catch (error) {
       this.logService.error('Failed to load client config', error, 'AuthStateService');
       this.requireEmailVerificationState.set(true);
+      this.accountModeState.set('email');
+      this.localAccountDomainState.set(null);
+      this.signupsDisabledState.set(false);
+      this.passwordResetAvailableState.set(true);
       this.configLoadFailed = true;
     }
+  }
+
+  /**
+   * Append `@<localAccountDomain>` to bare usernames in local accounts mode
+   * while passing full email addresses (containing `@`) through unchanged.
+   */
+  resolveLoginIdentifier(input: string): string {
+    const trimmed = input.trim();
+    if (!trimmed || !this.isLocalAccountsMode() || trimmed.includes('@')) {
+      return trimmed;
+    }
+    const domain = this.localAccountDomainState() ?? 'yotara.local';
+    return `${trimmed.toLowerCase()}@${domain}`;
+  }
+
+  /**
+   * Strip the internal `@<localAccountDomain>` suffix for UI display in local
+   * accounts mode, keeping external email addresses intact.
+   */
+  formatAccountIdentifier(email: string | null | undefined): string {
+    if (!email) {
+      return '';
+    }
+    if (!this.isLocalAccountsMode()) {
+      return email;
+    }
+    const domain = this.localAccountDomainState() ?? 'yotara.local';
+    const suffix = `@${domain.toLowerCase()}`;
+    if (email.toLowerCase().endsWith(suffix)) {
+      return email.slice(0, email.length - suffix.length);
+    }
+    return email;
   }
 
   async signIn(email: string, password: string) {

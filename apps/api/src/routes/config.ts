@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { emailVerificationRequired } from '../lib/auth.js';
 import { devMode } from '../lib/dev-mode.js';
+import { localAccountDomain, localAccountsEnabled } from '../lib/local-accounts.js';
 
 export default async function configRoutes(fastify: FastifyInstance) {
   fastify.get(
@@ -16,15 +17,24 @@ export default async function configRoutes(fastify: FastifyInstance) {
             properties: {
               requireEmailVerification: { type: 'boolean' },
               devMode: { type: 'boolean' },
+              accountMode: { type: 'string', enum: ['email', 'local'] },
+              localAccountDomain: { type: ['string', 'null'] },
+              signupsDisabled: { type: 'boolean' },
+              passwordResetAvailable: { type: 'boolean' },
             },
           },
         },
       },
     },
     async () => {
+      const localAccounts = localAccountsEnabled();
       return {
         requireEmailVerification: emailVerificationRequired(),
         devMode: devMode(),
+        accountMode: localAccounts ? 'local' : 'email',
+        localAccountDomain: localAccounts ? localAccountDomain() : null,
+        signupsDisabled: localAccounts,
+        passwordResetAvailable: !localAccounts,
       };
     },
   );

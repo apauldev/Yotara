@@ -20,7 +20,7 @@ Values you set in the shell take precedence over `.env` for the Docker path.
 | `DATABASE_URL` | `./data/yotara.db` | SQLite file path. The Docker Compose stack sets `./apps/api/data/yotara.db` (and `/app/apps/api/data/yotara.db` for the Hub image). The directory is created if missing. |
 | `PORT` | `3000` | API listen port. |
 | `HOST` | `0.0.0.0` | API bind address. |
-| `NODE_ENV` | unset | Fails closed: every value other than explicit `development` or `test` (including unset or `staging`) enables `Secure` session cookies (requiring HTTPS outside `localhost`), strict CORS/CSRF defaults, `BETTER_AUTH_SECRET` validation, `RESEND_API_KEY` enforcement, and email verification. Compose sets `NODE_ENV=production`. |
+| `NODE_ENV` | unset | Fails closed: every value other than explicit `development` or `test` (including unset or `staging`) enables `Secure` session cookies (requiring HTTPS outside `localhost`), strict CORS/CSRF defaults, `BETTER_AUTH_SECRET` validation, `RESEND_API_KEY` enforcement (unless `LOCAL_ACCOUNTS=true`), and email verification (unless `LOCAL_ACCOUNTS=true`). Compose sets `NODE_ENV=production`. |
 | `APP_BASE_URL` | `http://localhost:3000` | Public API URL used for Better Auth callbacks. Docker Compose sets `http://localhost:8080`. Do **not** append `/api` — nginx strips that prefix before proxying. |
 | `FRONTEND_BASE_URL` | `http://localhost:4200` in `development`/`test`; derived from `APP_BASE_URL` with a trailing `/api` removed otherwise | Public frontend URL used in verification and password-reset email links. Set this for split-origin deployments. |
 | `TRUST_PROXY` | unset (no proxy trust) | Comma-separated reverse-proxy addresses or CIDRs whose `X-Forwarded-For` is trusted. The Compose stack sets `172.16.0.0/12`. |
@@ -99,8 +99,10 @@ openssl rand -base64 32  # canonical Base64
 
 | Variable | Default | Purpose |
 |:---|:---|:---|
-| `RESEND_API_KEY` | unset | [Resend](https://resend.com) API key. When unset, emails are logged to the console instead of sent. Required to boot in production, since the verification flow depends on delivery. |
+| `RESEND_API_KEY` | unset | [Resend](https://resend.com) API key. Required to boot in production unless `LOCAL_ACCOUNTS=true` (or `DEV_MODE=true` in non-public dev/test). In `development`/`test`, unset keys fall back to console logging. |
 | `EMAIL_FROM` | `noreply@email.yotara.website` | From address for outgoing email. The default belongs to the maintainer's domain and will fail with a self-hoster's `RESEND_API_KEY` — set this to an address verified in your Resend account (or `onboarding@resend.dev` when testing to your own Resend email). |
+| `LOCAL_ACCOUNTS` | unset (`false`) | Set to `true` to run without any email provider (**Private instance** mode). Skips the `RESEND_API_KEY` boot requirement, turns off email verification, blocks public signups and all reset/verification endpoints (including token redemption) with `403`, and enables username login with operator CLI provisioning (`manage-user`). Read at module load — restart required after changes. See [docs/LOCAL-ACCOUNTS.md](./LOCAL-ACCOUNTS.md). |
+| `LOCAL_ACCOUNT_DOMAIN` | `yotara.local` | Internal domain suffix appended to bare usernames (`<username>@<LOCAL_ACCOUNT_DOMAIN>`) when `LOCAL_ACCOUNTS=true`. Must contain at least one dot and a 2+ letter TLD; read and validated at boot (restart required after changes). |
 | `SKIP_EMAIL_DOMAIN_VALIDATION` | unset (`false`) | Emergency bypass for signup validation of disposable/dummy domains and DNS mail-server checks. Set to `true` only if DNS validation misbehaves on a public instance; restart the API process for the change to take effect. Skipped automatically in test mode, dev mode, and on non-production loopback deployments — production Docker uses a loopback `APP_BASE_URL` behind nginx and is still validated. |
 
 ## Calendar feeds
@@ -152,7 +154,8 @@ The E2E suite does read a few variables — see
 ## Docker deployment
 
 For the Compose path, `BETTER_AUTH_SECRET` is mandatory and `docker compose
-config` fails fast when it is unset. The API also refuses to boot in production
-without `RESEND_API_KEY` (see [Email](#email)). See
-[DOCKER.md](../DOCKER.md) for the full deployment guide, including volumes,
-ports, and TLS termination.
+config` fails fast when it is unset. In normal email mode, the API also refuses
+to boot in production without `RESEND_API_KEY`; set `LOCAL_ACCOUNTS=true` if
+you want to self-host without an email provider (see [Email](#email) and
+[docs/LOCAL-ACCOUNTS.md](./LOCAL-ACCOUNTS.md)). See [DOCKER.md](../DOCKER.md)
+for the full deployment guide, including volumes, ports, and TLS termination.

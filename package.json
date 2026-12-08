@@ -38,6 +38,7 @@
     "dev:api": "pnpm --filter @yotara/api dev",
     "dev:studio": "pnpm --filter @yotara/api db:studio",
     "db:studio": "pnpm --filter @yotara/api db:studio",
+    "user:manage": "pnpm --filter @yotara/api user:manage",
     "docs:check": "pnpm --filter @yotara/api docs:check",
     "docs:check:env": "node scripts/check-env-docs.mjs",
     "docs:check:index": "node scripts/check-docs-index.mjs",

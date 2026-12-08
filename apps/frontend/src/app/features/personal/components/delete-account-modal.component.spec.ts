@@ -260,4 +260,24 @@ describe('DeleteAccountModalComponent', () => {
     const banner = fixture.debugElement.query(By.css('.error-banner'));
     expect(banner).toBeNull();
   });
+
+  it('confirms by username in local accounts mode', async () => {
+    component.userEmail = 'admin@yotara.local';
+    component.displayIdentifier = 'admin';
+    component.localAccountsMode = true;
+    component['onConfirm']();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Type your username to confirm');
+
+    component['emailInputValue'].set('admin');
+    component['passwordInputValue'].set('Password123!');
+    fixture.detectChanges();
+    expect(component['canDelete']).toBeTrue();
+
+    const event = new Event('submit');
+    spyOn(event, 'preventDefault');
+    await component['onDelete'](event);
+    expect(deleteAccountSpy).toHaveBeenCalledWith('Password123!');
+  });
 });

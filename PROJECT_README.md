@@ -22,13 +22,14 @@ Yotara is a TypeScript pnpm monorepo with four workspaces:
 | Why is it built this way? | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) |
 | How do I test it? | [testing.md](./testing.md) |
 | How do I deploy it? | [DOCKER.md](./DOCKER.md) |
+| How do I run without an email provider? | [docs/LOCAL-ACCOUNTS.md](./docs/LOCAL-ACCOUNTS.md) |
 | How do releases work? | [docs/RELEASING.md](./docs/RELEASING.md) |
 
 ## Frontend
 
 The Angular application contains:
 
-- Login, sign-up, email verification, and password reset flows
+- Login, sign-up, email verification, and password reset flows — plus Private instance mode (`LOCAL_ACCOUNTS=true`) with username-only sign-in and an inline admin-reset notice
 - Auth and onboarding guards, with workspace-mode routing
 - Personal shell with task list, projects, labels, archive, search, notifications, and settings
 - Team shell with a dashboard
@@ -48,7 +49,7 @@ The Angular application contains:
 
 | Area | Routes | Notes |
 |:---|:---|:---|
-| Auth | `/login`, `/verify-email`, `/forgot-password`, `/reset-password` | `/verify-email` has no auth guard, because the emailed link is opened before a session exists |
+| Auth | `/login`, `/verify-email`, `/forgot-password`, `/reset-password` | `/verify-email` has no auth guard, because the emailed link is opened before a session exists. In Private instance mode (`LOCAL_ACCOUNTS=true`), signup is hidden and `/forgot-password` / `/reset-password` show an admin-contact message. |
 | Onboarding | `/onboarding` | Six-step startup wizard guarded by `authGuard` and `onboardingGuard` |
 | Personal shell | `/tasks`, `/projects`, `/projects/:id`, `/labels`, `/archive`, `/settings`, `/notifications`, `/search` | Selected by `personalModeMatchGuard` |
 | Team shell | `/dashboard` | Selected by `teamModeMatchGuard`; team mode is not yet a complete feature |
@@ -72,7 +73,7 @@ pnpm docs:check    # Validate the spec against the routes
 pnpm docs:export   # Export the spec to a file
 ```
 
-Authentication is session-cookie based via Better Auth. Every application route except `/`, `/health`, and `/config` requires a session.
+Authentication is session-cookie based via Better Auth. Every application route except `/`, `/health`, and `/config` requires a session. When `LOCAL_ACCOUNTS=true`, `GET /config` advertises `accountMode: 'local'`, `RESEND_API_KEY` is optional, public signup/verify/reset endpoints return `403`, and accounts are provisioned via `pnpm user:manage` (`apps/api/dist/scripts/manage-user.js` in Docker).
 
 ### Development conventions
 

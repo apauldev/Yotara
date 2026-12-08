@@ -701,7 +701,8 @@ export class AuthShellComponent {
 
   protected readonly displayName = computed(() => {
     const user = this.user();
-    return user?.name?.trim() || user?.email || 'Yotara Member';
+    const identifier = this.authState.formatAccountIdentifier?.(user?.email) ?? user?.email;
+    return user?.name?.trim() || identifier || 'Yotara Member';
   });
 
   protected readonly profileMeta = computed(() => {
@@ -711,7 +712,8 @@ export class AuthShellComponent {
       return 'Signed in';
     }
 
-    return user.email || this.workspaceLabel().replace(' WORKSPACE', '');
+    const identifier = this.authState.formatAccountIdentifier?.(user.email) ?? user.email;
+    return identifier || this.workspaceLabel().replace(' WORKSPACE', '');
   });
 
   constructor() {

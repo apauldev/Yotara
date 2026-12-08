@@ -9,6 +9,7 @@ import {
   getTrustedOrigins,
 } from './auth-origins.js';
 import { devMode, isLocalDevMode } from './dev-mode.js';
+import { localAccountsEnabled } from './local-accounts.js';
 import { assertAuthSecretConfigured } from './auth-secret.js';
 import { storeResetLink } from './dev-reset-store.js';
 import { isProductionLikeEnv } from './runtime-env.js';
@@ -33,11 +34,16 @@ export function emailVerificationRequired(): boolean {
   if (devMode()) {
     return false;
   }
+  if (localAccountsEnabled()) {
+    return false;
+  }
   return isProductionLikeEnv() || process.env['REQUIRE_EMAIL_VERIFICATION'] === 'true';
 }
 
 // Evaluated at module load so the guard runs before the server serves traffic.
 assertAuthSecretConfigured();
+
+const isLocalAccounts = localAccountsEnabled();
 
 export const auth = betterAuth({
   baseURL: appBaseUrl,
@@ -71,6 +77,9 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user, context) => {
+          if (localAccountsEnabled()) {
+            throw new Error('Account registration is disabled in local accounts mode.');
+          }
           if (
             emailVerificationRequired() &&
             context?.request?.url.includes('/auth/sign-up/email')
@@ -87,19 +96,29 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     maxPasswordLength: 128,
     resetPasswordTokenExpiresIn: 3600, // 1 hour (matches email copy)
-    sendResetPassword: async ({ user, url }) => {
-      const frontendUrl = getFrontendResetUrl(url);
-      const { sendPasswordResetEmail } = await import('./email.js');
-      // The email must link straight to the frontend, not the API's
-      // redirect-based callback route (whose empty-callbackURL failure mode
-      // dead-ends on /auth/error?error=INVALID_TOKEN).
-      await sendPasswordResetEmail(user, frontendUrl);
-      // In dev mode, stash the URL so the frontend can show it directly
-      // instead of forcing the developer to dig through server logs.
-      if (isLocalDevMode()) {
-        storeResetLink(user.email, frontendUrl);
-      }
-    },
+    ...(isLocalAccounts
+      ? {}
+      : {
+          sendResetPassword: async ({
+            user,
+            url,
+          }: {
+            user: { email: string; name: string };
+            url: string;
+          }) => {
+            const frontendUrl = getFrontendResetUrl(url);
+            const { sendPasswordResetEmail } = await import('./email.js');
+            // The email must link straight to the frontend, not the API's
+            // redirect-based callback route (whose empty-callbackURL failure mode
+            // dead-ends on /auth/error?error=INVALID_TOKEN).
+            await sendPasswordResetEmail(user, frontendUrl);
+            // In dev mode, stash the URL so the frontend can show it directly
+            // instead of forcing the developer to dig through server logs.
+            if (isLocalDevMode()) {
+              storeResetLink(user.email, frontendUrl);
+            }
+          },
+        }),
   },
   emailVerification: {
     // 15-minute verification link (matches the email copy).
@@ -108,10 +127,20 @@ export const auth = betterAuth({
     // set a real password immediately (the account starts with a throwaway
     // placeholder password).
     autoSignInAfterVerification: true,
-    sendVerificationEmail: async ({ user, url }) => {
-      const { sendVerificationEmail } = await import('./email.js');
-      await sendVerificationEmail(user, getFrontendVerificationUrl(url));
-    },
+    ...(isLocalAccounts
+      ? {}
+      : {
+          sendVerificationEmail: async ({
+            user,
+            url,
+          }: {
+            user: { email: string; name: string };
+            url: string;
+          }) => {
+            const { sendVerificationEmail } = await import('./email.js');
+            await sendVerificationEmail(user, getFrontendVerificationUrl(url));
+          },
+        }),
   },
   advanced: {
     defaultCookieAttributes: {
