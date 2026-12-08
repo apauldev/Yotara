@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.98.1](https://github.com/apauldev/Yotara/compare/v0.98.0...v0.98.1) (2026-12-08)
+
+
+### Documentation
+
+* **website:** document private instance mode on install and landing pages ([12c2116](https://github.com/apauldev/Yotara/commit/12c21166fd67bb69c69e0ba58d66fff242f1670f))
+
 ## [0.98.0](https://github.com/apauldev/Yotara/compare/v0.97.1...v0.98.0) (2026-12-08)
 
 
