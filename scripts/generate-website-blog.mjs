@@ -672,7 +672,7 @@ ${head}
 ${renderNav()}
 
     <main id="main-content" class="flex-grow pt-24 pb-24 px-4 sm:px-6 lg:px-8">
-      <div class="max-w-4xl mx-auto pt-12 pb-6">
+      <div class="max-w-4xl mx-auto pt-12 mb-6">
         <a
           href="/blog"
           class="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"

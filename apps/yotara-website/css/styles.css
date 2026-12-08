@@ -79,11 +79,14 @@ nav {
 }
 
 .animate-in {
-  opacity: 0;
-  transform: translateY(30px);
   transition:
     opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1),
     transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html.js-reveal .animate-in:not(.visible) {
+  opacity: 0;
+  transform: translateY(30px);
 }
 
 .animate-in.visible {
@@ -92,11 +95,14 @@ nav {
 }
 
 .animate-in-left {
-  opacity: 0;
-  transform: translateX(-30px);
   transition:
     opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1),
     transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html.js-reveal .animate-in-left:not(.visible) {
+  opacity: 0;
+  transform: translateX(-30px);
 }
 
 .animate-in-left.visible {
@@ -105,11 +111,14 @@ nav {
 }
 
 .animate-in-right {
-  opacity: 0;
-  transform: translateX(30px);
   transition:
     opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1),
     transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html.js-reveal .animate-in-right:not(.visible) {
+  opacity: 0;
+  transform: translateX(30px);
 }
 
 .animate-in-right.visible {
@@ -118,11 +127,14 @@ nav {
 }
 
 .stagger-item {
-  opacity: 0;
-  transform: translateY(20px);
   transition:
     opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1),
     transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html.js-reveal .stagger-item:not(.visible) {
+  opacity: 0;
+  transform: translateY(20px);
 }
 
 .stagger-item.visible {
@@ -767,4 +779,18 @@ code {
 .about-card {
   border: 1px dashed rgba(35, 104, 73, 0.28);
   background: rgba(252, 249, 240, 0.7);
+}
+
+/* FAQ <details> accordion (utilities missing from prebuilt tailwind.min.css) */
+details > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+details > summary::-webkit-details-marker {
+  display: none;
+}
+
+details[open] > summary .material-symbols-outlined {
+  transform: rotate(180deg);
 }
