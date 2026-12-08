@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.97.0](https://github.com/apauldev/Yotara/compare/v0.96.0...v0.97.0) (2026-12-08)
+
+
+### Features
+
+* **website:** pre-render static blog pages and sitemap for SEO ([b604db9](https://github.com/apauldev/Yotara/commit/b604db9a260cab4467fb6561ed9eb19b1a2a8ebb))
+
 ## [0.96.0](https://github.com/apauldev/Yotara/compare/v0.95.1...v0.96.0) (2026-12-06)
 
 
