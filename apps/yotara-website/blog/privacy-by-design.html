@@ -104,7 +104,22 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="/css/fonts.css" />
+    <style>
+      @font-face {
+        font-family: 'Manrope';
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url('/assets/fonts/manrope-latin.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Material Symbols Outlined';
+        font-style: normal;
+        font-weight: 100 700;
+        font-display: swap;
+        src: url('/assets/fonts/material-symbols-outlined.woff2') format('woff2');
+      }
+    </style>
     <link rel="stylesheet" href="/css/tailwind.min.css" />
     <link rel="stylesheet" href="/css/styles.css" />
   </head>
@@ -124,7 +139,7 @@
           class="text-[1.375rem] font-bold text-primary tracking-wide font-headline flex items-center gap-2"
           href="/"
         >
-          <img src="/assets/logo.svg" alt="Yotara" class="h-8 w-8" />
+          <img src="/assets/logo.svg" alt="" class="h-8 w-8" />
           Yotara
         </a>
         <div
@@ -243,7 +258,7 @@
             <p>Privacy isn't something I added to Yotara afterwards. It's a constraint I tried to build every decision around from the start. Data collection is never the default. Tracking isn't on the table. Control stays with whoever runs the instance.</p>
             <p>That starts with the basic architecture. There's no central Yotara service. Every instance is independent, running on someone's own server. I don't collect telemetry. I don't run analytics. I have no way of knowing how many people use Yotara or how they use it. That's a deliberate tradeoff. I'd rather build without that knowledge than build a pipeline to get it.</p>
             <p>Authentication follows the same logic. Passwords are hashed. Session tokens use proper cryptographic randomness. I ask for the minimum information needed to run an account and nothing more. No phone number. No mandatory recovery questions. No email requirement if you're using username mode.</p>
-            <p>The website follows the same standard. No cookies. No analytics scripts. No third-party trackers embedded anywhere. The only external services are the CDN that serves the static files and the font, and even those are kept minimal.</p>
+            <p>The website follows the same principle. No cookies, no cross-site trackers, and self-hosted fonts and assets—just Cloudflare's CDN with cookieless Web Analytics for aggregate traffic counts.</p>
             <p>Privacy shouldn't be a premium feature, which is part of why Yotara is free and open source and will stay that way. There's no paid tier that unlocks a version that respects you more.</p>
             <p>What this all means is you don't have to take my word for it. The code is on GitHub. You can read exactly what happens to a password, a session, or a task. And you're free to fork the project if you ever disagree with a direction it takes.</p>
             </div>
@@ -282,7 +297,7 @@
             <a href="https://github.com/apauldev" class="hover:underline">apauldev</a>.
           </p>
           <p class="text-xs text-surface-variant leading-relaxed">
-            No cookies. No tracking. No analytics.
+            No cookies. No cross-site tracking. Cookieless Cloudflare analytics.
             <a href="/privacy/" class="underline hover:text-surface-bright">Privacy</a>
           </p>
         </div>
