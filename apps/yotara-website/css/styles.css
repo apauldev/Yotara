@@ -780,3 +780,17 @@ code {
   border: 1px dashed rgba(35, 104, 73, 0.28);
   background: rgba(252, 249, 240, 0.7);
 }
+
+/* FAQ <details> accordion (utilities missing from prebuilt tailwind.min.css) */
+details > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+details > summary::-webkit-details-marker {
+  display: none;
+}
+
+details[open] > summary .material-symbols-outlined {
+  transform: rotate(180deg);
+}
