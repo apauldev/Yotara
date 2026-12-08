@@ -136,45 +136,71 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  const observerOptions = {
-    threshold: 0.1,
-    rootMargin: '0px 0px -50px 0px',
-  };
+  const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const revealTargets = document.querySelectorAll(
+    '.animate-in, .animate-in-left, .animate-in-right',
+  );
+  const staggerContainers = document.querySelectorAll('.stagger-container');
 
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('visible');
-        observer.unobserve(entry.target);
+  if ('IntersectionObserver' in window && !prefersReducedMotion) {
+    const isInViewport = (el) => el.getBoundingClientRect().top < window.innerHeight;
+
+    revealTargets.forEach((el) => {
+      if (isInViewport(el)) el.classList.add('visible');
+    });
+    staggerContainers.forEach((el) => {
+      if (isInViewport(el)) {
+        el.querySelectorAll('.stagger-item').forEach((item) => item.classList.add('visible'));
       }
     });
-  }, observerOptions);
 
-  document.querySelectorAll('.animate-in, .animate-in-left, .animate-in-right').forEach((el) => {
-    observer.observe(el);
-  });
+    document.documentElement.classList.add('js-reveal');
 
-  const staggerObserver = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        const items = entry.target.querySelectorAll('.stagger-item');
-        items.forEach((item, i) => {
-          setTimeout(() => {
-            item.classList.add('visible');
-          }, i * 100);
-        });
-        staggerObserver.unobserve(entry.target);
+    const observerOptions = {
+      threshold: 0.1,
+      rootMargin: '0px 0px -50px 0px',
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, observerOptions);
+
+    revealTargets.forEach((el) => {
+      if (!el.classList.contains('visible')) observer.observe(el);
+    });
+
+    const staggerObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const items = entry.target.querySelectorAll('.stagger-item:not(.visible)');
+          items.forEach((item, i) => {
+            setTimeout(() => {
+              item.classList.add('visible');
+            }, i * 100);
+          });
+          staggerObserver.unobserve(entry.target);
+        }
+      });
+    }, observerOptions);
+
+    staggerContainers.forEach((el) => {
+      if (el.querySelector('.stagger-item:not(.visible)')) {
+        staggerObserver.observe(el);
       }
     });
-  }, observerOptions);
 
-  document.querySelectorAll('.stagger-container').forEach((el) => {
-    staggerObserver.observe(el);
-  });
-
-  document.querySelectorAll('.hero-fade-in').forEach((el) => {
-    observer.observe(el);
-  });
+    document.querySelectorAll('.hero-fade-in').forEach((el) => {
+      observer.observe(el);
+    });
+  } else {
+    revealTargets.forEach((el) => el.classList.add('visible'));
+    document.querySelectorAll('.stagger-item').forEach((el) => el.classList.add('visible'));
+  }
 
   // GitHub star count (tab-scoped cache only, no cookies or localStorage)
   const starEl = document.querySelector('.github-star-count');
