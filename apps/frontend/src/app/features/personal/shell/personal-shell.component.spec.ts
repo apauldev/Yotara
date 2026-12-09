@@ -663,5 +663,41 @@ describe('PersonalShellComponent', () => {
       expect(fixture.debugElement.query(By.css('.chord-hud'))).toBeNull();
       expect(navSpy).toHaveBeenCalledWith(['/tasks'], { queryParams: { view: 'today' } });
     }));
+
+    it('traverses task title buttons inside .page-surface with J and K', () => {
+      preferences.setLoginTipDismissed(true);
+      const fixture = TestBed.createComponent(PersonalShellComponent);
+      fixture.detectChanges();
+
+      const surface = fixture.debugElement.query(By.css('.page-surface')).nativeElement;
+      if (!(surface instanceof HTMLElement)) {
+        fail('Expected .page-surface HTMLElement');
+        return;
+      }
+      const btn1 = document.createElement('button');
+      btn1.className = 'task-title-button';
+      btn1.textContent = 'First';
+      const btn2 = document.createElement('button');
+      btn2.className = 'task-title-button';
+      btn2.textContent = 'Second';
+      surface.append(btn1, btn2);
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'j' }));
+      expect(document.activeElement).toBe(btn1);
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'j' }));
+      expect(document.activeElement).toBe(btn2);
+
+      // Clamps at last item
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'j' }));
+      expect(document.activeElement).toBe(btn2);
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k' }));
+      expect(document.activeElement).toBe(btn1);
+
+      // Clamps at first item
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k' }));
+      expect(document.activeElement).toBe(btn1);
+    });
   });
 });

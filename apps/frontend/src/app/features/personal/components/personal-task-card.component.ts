@@ -1,6 +1,7 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, DOCUMENT } from '@angular/common';
 import {
   Component,
+  ElementRef,
   EventEmitter,
   Input,
   Output,
@@ -10,9 +11,10 @@ import {
   input,
   signal,
   untracked,
+  viewChild,
   ChangeDetectionStrategy,
 } from '@angular/core';
-import { Task } from '@yotara/shared';
+import { Priority, Task, UpdateTaskDto } from '@yotara/shared';
 import type { Label } from '@yotara/shared';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import {
@@ -25,6 +27,11 @@ import {
 import { MarkdownComponent } from 'ngx-markdown';
 import { MARKDOWN_UI_PROVIDERS } from '../../../shared/ui/markdown/markdown.providers';
 import { LabelService } from '../../../core/services/label.service';
+import {
+  KeyboardShortcutService,
+  hasBlockingOverlay,
+  isAltGraphEvent,
+} from '../../../core/services/keyboard-shortcut.service';
 import { PreferencesStore } from '../../../core/services/preferences-store.service';
 import { ProjectService } from '../../../core/services/project.service';
 import { StatusService } from '../../../core/services/status.service';
@@ -57,6 +64,7 @@ import {
     // button stops its events so this never closes what it just opened.
     '(document:click)': 'closeLabelOverflow()',
     '(document:keydown.escape)': 'closeLabelOverflow()',
+    '(keydown)': 'onCardKeydown($event)',
   },
   template: `
     <article
@@ -95,6 +103,7 @@ import {
           <h3 [class.h3-compact]="mode === 'compact'">
             @if (interactive) {
               <button
+                #titleButton
                 type="button"
                 class="task-title-button"
                 [attr.aria-label]="'Open task details for ' + effectiveTask().title"
@@ -378,6 +387,20 @@ import {
         outline-offset: 2px;
       }
 
+      .task-card-interactive:has(.task-title-button:focus-visible) {
+        background: color-mix(in srgb, var(--primary-solid) 5%, var(--surface-card));
+        box-shadow:
+          0 4px 12px var(--surface-dim-strong),
+          inset 0 0 0 1.5px var(--primary-solid);
+      }
+
+      .task-card-overdue:has(.task-title-button:focus-visible) {
+        box-shadow:
+          0 4px 12px var(--surface-dim-strong),
+          inset 0 0 0 1.5px var(--primary-solid),
+          inset 4px 0 0 0 var(--status-overdue);
+      }
+
       .task-card-complete {
         background: color-mix(in srgb, var(--surface-card) 84%, var(--surface-container-low));
         box-shadow: none;
@@ -646,6 +669,12 @@ import {
         border-radius: 0.3rem;
       }
 
+      @supports selector(:has(*)) {
+        .task-title-button:focus-visible {
+          outline: none;
+        }
+      }
+
       .h3-compact {
         font-size: 0.9rem;
         font-weight: 600;
@@ -861,12 +890,17 @@ import {
   ],
 })
 export class PersonalTaskCardComponent {
+  private readonly document = inject(DOCUMENT);
   private readonly taskService = inject(TaskService);
   private readonly statusService = inject(StatusService);
   private readonly labelService = inject(LabelService);
   private readonly projectService = inject(ProjectService);
   private readonly movementNotice = inject(TaskMovementNoticeService);
   private readonly preferences = inject(PreferencesStore);
+  private readonly keyboardShortcuts = inject(KeyboardShortcutService);
+
+  private readonly titleButton = viewChild<ElementRef<HTMLButtonElement>>('titleButton');
+  private readonly quickActionsMenu = viewChild(TaskQuickActionsMenuComponent);
 
   protected readonly completeConfirmOpen = signal(false);
   protected readonly completing = signal(false);
@@ -1069,8 +1103,8 @@ export class PersonalTaskCardComponent {
     return interval > 1 ? `Every ${interval} ${frequency}` : label;
   }
 
-  requestComplete(event: MouseEvent) {
-    event.stopPropagation();
+  requestComplete(event?: Event) {
+    event?.stopPropagation();
 
     if (this.preferences.skipCompleteConfirm()) {
       this.completeTask();
@@ -1078,6 +1112,69 @@ export class PersonalTaskCardComponent {
     }
 
     this.completeConfirmOpen.set(true);
+  }
+
+  protected onCardKeydown(event: KeyboardEvent) {
+    if (!this.interactive || this.preferences.keyboardShortcutsEnabled?.() === false) {
+      return;
+    }
+
+    if (
+      event.defaultPrevented ||
+      event.repeat ||
+      event.isComposing ||
+      event.key === 'Dead' ||
+      event.key === 'Process'
+    ) {
+      return;
+    }
+
+    if (event.metaKey || event.ctrlKey || event.altKey || isAltGraphEvent(event)) {
+      return;
+    }
+
+    if (this.keyboardShortcuts.pendingPrefix() !== null || hasBlockingOverlay(this.document)) {
+      return;
+    }
+
+    const titleEl = this.titleButton()?.nativeElement;
+    if (!titleEl || event.target !== titleEl) {
+      return;
+    }
+
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+
+    if (key === 'e' && !event.shiftKey) {
+      if (this.completing()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.requestComplete();
+      return;
+    }
+
+    if (key === 'a' && !event.shiftKey) {
+      if (this.quickActionSaving()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.quickActionsMenu()?.open();
+      return;
+    }
+
+    if ((key === '1' || key === '2' || key === '3') && !event.shiftKey) {
+      if (this.effectiveTask().completed || this.quickActionSaving()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const priority: Priority = key === '1' ? 'high' : key === '2' ? 'medium' : 'low';
+      void this.setPriorityFromShortcut(priority);
+      return;
+    }
+
+    if (key === 'Delete' || (key === 'Backspace' && event.shiftKey)) {
+      if (this.deleting()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.onQuickActionDelete();
+    }
   }
 
   selectFromTitle(event: MouseEvent) {
@@ -1162,18 +1259,38 @@ export class PersonalTaskCardComponent {
     }
   }
 
+  private async setPriorityFromShortcut(priority: Priority) {
+    const task = this.effectiveTask();
+    if (task.priority === priority) {
+      return;
+    }
+    await this.applyOptimisticPatch({ priority }, { priority });
+  }
+
   async onQuickActionSave(event: TaskQuickActionsSaveEvent) {
+    await this.applyOptimisticPatch(
+      {
+        dueDate: event.draft.dueDate ?? undefined,
+        simpleMode: event.draft.dueDate ? false : this.effectiveTask().simpleMode,
+        priority: event.draft.priority,
+        labels: event.draft.labels,
+        projectId: event.draft.projectId ?? undefined,
+      },
+      event.diff,
+      event.taskId,
+    );
+  }
+
+  private async applyOptimisticPatch(
+    patch: Partial<Task>,
+    diff: UpdateTaskDto,
+    taskId = this.task().id,
+  ) {
     this.quickActionSaving.set(true);
-    this.optimisticOverrides.set({
-      dueDate: event.draft.dueDate ?? undefined,
-      simpleMode: event.draft.dueDate ? false : this.effectiveTask().simpleMode,
-      priority: event.draft.priority,
-      labels: event.draft.labels,
-      projectId: event.draft.projectId ?? undefined,
-    });
+    this.optimisticOverrides.set(patch);
 
     try {
-      await this.taskService.updateTask(event.taskId, event.diff, { skipErrorToast: true });
+      await this.taskService.updateTask(taskId, diff, { skipErrorToast: true });
       this.statusService.show('Task updated', 'success');
     } catch {
       this.optimisticOverrides.set(null);

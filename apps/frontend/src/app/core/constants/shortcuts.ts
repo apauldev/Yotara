@@ -40,6 +40,7 @@ export function detectMacPlatform(): boolean {
  */
 export function buildShortcutSections(isMac: boolean): readonly ShortcutDisplaySection[] {
   const modKey = isMac ? '⌘ Cmd' : '⌃ Ctrl';
+  const deleteKeys = isMac ? ['⇧ Delete', 'Fn + Delete'] : ['Delete', '⇧ Backspace'];
 
   return [
     {
@@ -64,6 +65,27 @@ export function buildShortcutSections(isMac: boolean): readonly ShortcutDisplayS
         { keys: ['G', 'L'], separator: 'then', description: 'Go to Labels' },
         { keys: ['G', 'A'], separator: 'then', description: 'Go to Completed' },
         { keys: ['G', 'S'], separator: 'then', description: 'Go to Settings' },
+      ],
+    },
+    {
+      id: 'task-list',
+      title: 'Task list (focused task)',
+      items: [
+        { keys: ['J', 'K'], description: 'Focus next or previous task' },
+        { keys: ['Enter'], description: 'Open task details' },
+        { keys: ['E'], description: 'Complete or restore task' },
+        { keys: ['A'], description: 'Open quick actions menu' },
+        { keys: ['1', '2', '3'], description: 'Set priority (high, medium, low)' },
+        { keys: deleteKeys, description: 'Delete task' },
+      ],
+    },
+    {
+      id: 'calendar',
+      title: 'Calendar',
+      items: [
+        { keys: ['P', 'N'], description: 'Previous or next month' },
+        { keys: ['T'], description: 'Jump to today' },
+        { keys: ['←', '→', '↑', '↓'], description: 'Move across calendar days' },
       ],
     },
     {

@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, DOCUMENT } from '@angular/common';
 import {
   Component,
   DestroyRef,
@@ -120,6 +120,7 @@ export class PersonalShellComponent implements OnDestroy {
   protected readonly timedRemindersUnavailable = TIMED_REMINDERS_UNAVAILABLE;
   private readonly dueTimeScheduler = inject(DueTimeSchedulerService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
   protected readonly keyboardShortcuts = inject(KeyboardShortcutService);
   private readonly quickCapture = inject(QuickCaptureCoordinatorService);
   protected readonly searchQuery = signal(this.route.snapshot.queryParamMap.get('q') ?? '');
@@ -412,6 +413,54 @@ export class PersonalShellComponent implements OnDestroy {
       },
       this.destroyRef,
     );
+
+    this.keyboardShortcuts.register(
+      {
+        id: 'list:next-task',
+        key: 'j',
+        handler: () => this.moveTaskFocus(1),
+      },
+      this.destroyRef,
+    );
+
+    this.keyboardShortcuts.register(
+      {
+        id: 'list:prev-task',
+        key: 'k',
+        handler: () => this.moveTaskFocus(-1),
+      },
+      this.destroyRef,
+    );
+  }
+
+  private moveTaskFocus(delta: 1 | -1) {
+    const buttons = Array.from(
+      this.document.querySelectorAll<HTMLButtonElement>('.page-surface .task-title-button'),
+    ).filter(
+      (el) =>
+        !el.disabled &&
+        (typeof el.checkVisibility === 'function'
+          ? el.checkVisibility()
+          : el.getClientRects().length > 0),
+    );
+
+    if (buttons.length === 0) {
+      return;
+    }
+
+    const active = this.document.activeElement;
+    const currentIndex = active instanceof HTMLButtonElement ? buttons.indexOf(active) : -1;
+
+    let nextIndex: number;
+    if (currentIndex === -1) {
+      nextIndex = delta > 0 ? 0 : buttons.length - 1;
+    } else {
+      nextIndex = Math.max(0, Math.min(buttons.length - 1, currentIndex + delta));
+    }
+
+    const target = buttons[nextIndex];
+    target.focus();
+    target.scrollIntoView({ block: 'nearest' });
   }
 
   protected async confirmLogout() {

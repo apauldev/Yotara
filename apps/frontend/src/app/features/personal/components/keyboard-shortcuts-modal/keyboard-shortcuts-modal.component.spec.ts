@@ -19,6 +19,8 @@ describe('KeyboardShortcutsModalComponent', () => {
     expect(text).toContain('Keyboard shortcuts');
     expect(text).toContain('General & capture');
     expect(text).toContain('Navigation');
+    expect(text).toContain('Task list (focused task)');
+    expect(text).toContain('Calendar');
     expect(text).toContain('Task modal & dialogs');
     expect(text).toContain('Inline capture syntax');
     expect(text).toContain('Go to Today');

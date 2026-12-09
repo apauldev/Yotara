@@ -16,8 +16,12 @@ export interface ShortcutBinding {
 const CHORD_TIMEOUT_MS = 800;
 const TEXT_INPUT_SELECTOR =
   'input, textarea, select, [contenteditable="true"], [contenteditable=""], [contenteditable="plaintext-only"], [role="textbox"]';
-const BLOCKING_OVERLAY_SELECTOR =
+export const BLOCKING_OVERLAY_SELECTOR =
   '[role="dialog"], [aria-modal="true"], [role="menu"], .quick-actions-panel, .tip-backdrop';
+
+export function hasBlockingOverlay(doc: Document): boolean {
+  return doc.querySelector(BLOCKING_OVERLAY_SELECTOR) !== null;
+}
 
 export function isModKeyEvent(event: KeyboardEvent, isMac: boolean): boolean {
   if (event.shiftKey || event.altKey || isAltGraphEvent(event)) {
@@ -26,7 +30,7 @@ export function isModKeyEvent(event: KeyboardEvent, isMac: boolean): boolean {
   return isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
 }
 
-function isAltGraphEvent(event: KeyboardEvent): boolean {
+export function isAltGraphEvent(event: KeyboardEvent): boolean {
   return typeof event.getModifierState === 'function' && event.getModifierState('AltGraph');
 }
 
@@ -100,7 +104,7 @@ export class KeyboardShortcutService implements OnDestroy {
   }
 
   handleKeydown(event: KeyboardEvent): void {
-    if (!this.preferences.keyboardShortcutsEnabled()) {
+    if (this.preferences.keyboardShortcutsEnabled?.() === false) {
       this.clearPendingPrefix();
       return;
     }
@@ -196,6 +200,6 @@ export class KeyboardShortcutService implements OnDestroy {
   }
 
   private hasBlockingOverlay(): boolean {
-    return this.document.querySelector(BLOCKING_OVERLAY_SELECTOR) !== null;
+    return hasBlockingOverlay(this.document);
   }
 }

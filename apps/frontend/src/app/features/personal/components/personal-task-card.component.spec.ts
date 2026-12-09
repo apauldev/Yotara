@@ -10,6 +10,7 @@ import { Project, Task } from '@yotara/shared';
 import { TaskService } from '../../../core/services/task.service';
 import { ProjectService } from '../../../core/services/project.service';
 import { PreferencesStore } from '../../../core/services/preferences-store.service';
+import { KeyboardShortcutService } from '../../../core/services/keyboard-shortcut.service';
 import { StatusService } from '../../../core/services/status.service';
 import { LabelService } from '../../../core/services/label.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -1356,6 +1357,95 @@ describe('PersonalTaskCardComponent', () => {
       expect(task.dueDate).toBeUndefined();
       expect(task.simpleMode).toBeTrue();
       expect(task.projectId).toBeUndefined();
+    });
+  });
+
+  describe('keyboard shortcuts on focused task card', () => {
+    function setupInteractiveCard(overrides: Partial<Task> = {}, archive = false) {
+      setTask({ ...mockTask, ...overrides });
+      fixture.componentRef.setInput('interactive', true);
+      fixture.componentRef.setInput('showArchiveActions', archive);
+      fixture.detectChanges();
+      const titleButton = fixture.debugElement.query(By.css('.task-title-button')).nativeElement;
+      if (!(titleButton instanceof HTMLButtonElement)) {
+        throw new Error('Expected .task-title-button');
+      }
+      titleButton.focus();
+      return titleButton;
+    }
+
+    it('completes on E and respects keyboardShortcutsEnabled=false and pending G chord', () => {
+      preferences.setSkipCompleteConfirm(true);
+      taskServiceSpy.updateTask.and.resolveTo({ ...mockTask, completed: true });
+      const titleButton = setupInteractiveCard();
+
+      // Ignored while G chord is pending
+      const shortcuts = TestBed.inject(KeyboardShortcutService);
+      shortcuts.pendingPrefix.set('g');
+      titleButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true }));
+      expect(taskServiceSpy.updateTask).not.toHaveBeenCalled();
+      shortcuts.clearPendingPrefix();
+
+      // Ignored when shortcuts are disabled
+      preferences.setKeyboardShortcutsEnabled(false);
+      titleButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true }));
+      expect(taskServiceSpy.updateTask).not.toHaveBeenCalled();
+
+      // Works when enabled
+      preferences.setKeyboardShortcutsEnabled(true);
+      titleButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true }));
+      expect(taskServiceSpy.updateTask).toHaveBeenCalledWith(mockTask.id, { completed: true });
+    });
+
+    it('opens quick actions menu on A', () => {
+      const titleButton = setupInteractiveCard();
+      const menu = fixture.debugElement.query(
+        By.directive(TaskQuickActionsMenuComponent),
+      ).componentInstance;
+      if (!(menu instanceof TaskQuickActionsMenuComponent)) {
+        fail('Expected TaskQuickActionsMenuComponent');
+        return;
+      }
+      const openSpy = spyOn(menu, 'open');
+
+      titleButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+      expect(openSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('sets priority with 1, 2, 3 and skips completed tasks', () => {
+      taskServiceSpy.updateTask.and.resolveTo({ ...mockTask, priority: 'high' });
+      const titleButton = setupInteractiveCard({ priority: 'medium' });
+
+      titleButton.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
+      expect(taskServiceSpy.updateTask).toHaveBeenCalledWith(
+        mockTask.id,
+        { priority: 'high' },
+        { skipErrorToast: true },
+      );
+
+      taskServiceSpy.updateTask.calls.reset();
+      const completedTitle = setupInteractiveCard({ completed: true, priority: 'medium' });
+      completedTitle.dispatchEvent(new KeyboardEvent('keydown', { key: '3', bubbles: true }));
+      expect(taskServiceSpy.updateTask).not.toHaveBeenCalled();
+    });
+
+    it('opens delete confirmation on Delete or Shift+Backspace, and emits requestDelete in archive mode', () => {
+      const titleButton = setupInteractiveCard();
+
+      titleButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+      expect(component['deleteConfirmOpen']()).toBeTrue();
+
+      component.closeDeleteConfirm();
+      titleButton.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Backspace', shiftKey: true, bubbles: true }),
+      );
+      expect(component['deleteConfirmOpen']()).toBeTrue();
+
+      component.closeDeleteConfirm();
+      const archiveSpy = spyOn(component.requestDelete, 'emit');
+      const archiveTitle = setupInteractiveCard({ completed: true }, true);
+      archiveTitle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+      expect(archiveSpy).toHaveBeenCalledTimes(1);
     });
   });
 });
