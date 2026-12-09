@@ -653,6 +653,13 @@ export class CaptureBarComponent implements OnChanges, OnDestroy, OnInit {
   private readonly currentReferenceDate = signal<DateTime>(DateTime.now().startOf('day'));
   private referenceDateTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly captureInput = viewChild<ElementRef<HTMLInputElement>>('captureInput');
+
+  focus(): void {
+    const el = this.captureInput()?.nativeElement;
+    if (!el) return;
+    el.focus();
+    el.scrollIntoView({ block: 'nearest' });
+  }
   private readonly highlighter = viewChild<ElementRef<HTMLElement>>('highlighter');
   private readonly captureDatePicker = viewChild(DatePickerComponent);
 

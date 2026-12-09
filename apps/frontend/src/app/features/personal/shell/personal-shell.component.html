@@ -191,12 +191,15 @@
             </svg>
           </span>
           <input
+            #searchInput
             type="search"
             name="searchQuery"
             [ngModel]="searchQuery()"
             (ngModelChange)="searchQuery.set($event)"
+            (keydown.escape)="onSearchEscape($event)"
             placeholder="Search tasks and projects..."
             aria-label="Search your sanctuary"
+            aria-keyshortcuts="/"
           />
           <button type="submit" class="search-submit">Search</button>
         </form>
@@ -299,6 +302,19 @@
               </span>
             </a>
 
+            <button
+              type="button"
+              class="preferences-item"
+              role="menuitem"
+              (click)="openShortcutsModal()"
+            >
+              <span class="preferences-item-copy">
+                <strong>Keyboard shortcuts</strong>
+                <span>View navigation and capture keys.</span>
+              </span>
+              <kbd class="preferences-kbd">?</kbd>
+            </button>
+
             <!-- <button
               type="button"
               class="preferences-item"
@@ -387,6 +403,26 @@
   (stay)="handleStayFocused()"
   (confirm)="confirmLogout()"
 />
+
+<app-personal-task-workspace #shellWorkspace />
+
+<app-keyboard-shortcuts-modal [open]="shortcutsModalOpen()" (close)="closeShortcutsModal()" />
+
+@if (keyboardShortcuts.pendingPrefix() === 'g') {
+  <div class="chord-hud" role="status" aria-live="polite">
+    <span class="chord-hud-label">Go to</span>
+    <span class="chord-hud-items">
+      <span><kbd>I</kbd> Inbox</span>
+      <span><kbd>T</kbd> Today</span>
+      <span><kbd>U</kbd> Upcoming</span>
+      <span><kbd>C</kbd> Calendar</span>
+      <span><kbd>P</kbd> Projects</span>
+      <span><kbd>L</kbd> Labels</span>
+      <span><kbd>A</kbd> Completed</span>
+      <span><kbd>S</kbd> Settings</span>
+    </span>
+  </div>
+}
 
 @if (showTip(); as tip) {
   <div class="tip-backdrop" (click)="dismissTip()">

@@ -52,4 +52,20 @@ describe('ConfirmDialogComponent', () => {
 
     expect(closeSpy).toHaveBeenCalledTimes(1);
   });
+
+  it('autofocuses Confirm for non-danger dialogs and Cancel for danger dialogs', () => {
+    component.open = true;
+    component.danger = false;
+    fixture.detectChanges();
+
+    const cancelBtn = fixture.debugElement.query(By.css('.secondary-button')).nativeElement;
+    const confirmBtn = fixture.debugElement.query(By.css('.primary-button')).nativeElement;
+    expect(confirmBtn.hasAttribute('data-autofocus')).toBeTrue();
+    expect(cancelBtn.hasAttribute('data-autofocus')).toBeFalse();
+
+    component.danger = true;
+    fixture.detectChanges();
+    expect(cancelBtn.hasAttribute('data-autofocus')).toBeTrue();
+    expect(confirmBtn.hasAttribute('data-autofocus')).toBeFalse();
+  });
 });

@@ -224,4 +224,20 @@ describe('PreferencesStore', () => {
     expect(store.isSectionCollapsed('section-1')).toBeTrue();
     expect(store.isSectionCollapsed('invalid')).toBeFalse();
   });
+
+  it('defaults keyboardShortcutsEnabled to true and persists changes', () => {
+    expect(store.keyboardShortcutsEnabled()).toBeTrue();
+
+    store.setKeyboardShortcutsEnabled(false);
+    expect(store.keyboardShortcutsEnabled()).toBeFalse();
+    expect(localStorage.getItem('yotara_keyboardShortcuts')).toBe('false');
+
+    TestBed.resetTestingModule();
+    store = TestBed.inject(PreferencesStore);
+    expect(store.keyboardShortcutsEnabled()).toBeFalse();
+
+    store.setKeyboardShortcutsEnabled(true);
+    expect(store.keyboardShortcutsEnabled()).toBeTrue();
+    expect(localStorage.getItem('yotara_keyboardShortcuts')).toBe('true');
+  });
 });

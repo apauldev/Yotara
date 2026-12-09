@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   computed,
   inject,
   signal,
@@ -20,6 +21,7 @@ import {
 import { LabelService } from '../../../../core/services/label.service';
 import { AuthStateService } from '../../../../core/services/auth-state.service';
 import { CalendarService } from '../../../../core/services/calendar.service';
+import { QuickCaptureCoordinatorService } from '../../../../core/services/quick-capture-coordinator.service';
 import { PersonalTaskWorkspaceComponent } from '../../components/personal-task-workspace.component';
 import { PersonalTaskCardComponent } from '../../components/personal-task-card.component';
 import { StatusService } from '../../../../core/services/status.service';
@@ -89,6 +91,8 @@ export class TaskListPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly preferences = inject(PreferencesStore);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly quickCapture = inject(QuickCaptureCoordinatorService);
 
   protected readonly faPlus = faPlus;
   protected readonly faSun = faSun;
@@ -618,6 +622,15 @@ export class TaskListPageComponent implements OnInit {
   }
 
   ngOnInit() {
-    // Initial data load if needed
+    this.quickCapture.register(() => {
+      if (this.viewMode() === 'inbox') {
+        const bar = this.captureBar();
+        if (bar) {
+          bar.focus();
+          return;
+        }
+      }
+      this.openCreateTaskModal();
+    }, this.destroyRef);
   }
 }

@@ -11,10 +11,22 @@
     </div>
 
     <div class="confirm-actions">
-      <button type="button" class="secondary-button" [disabled]="loading" (click)="cancel.emit()">
+      <button
+        type="button"
+        class="secondary-button"
+        [attr.data-autofocus]="danger ? '' : null"
+        [disabled]="loading"
+        (click)="cancel.emit()"
+      >
         {{ cancelLabel }}
       </button>
-      <button type="button" class="primary-button" [disabled]="loading" (click)="confirm.emit()">
+      <button
+        type="button"
+        class="primary-button"
+        [attr.data-autofocus]="!danger ? '' : null"
+        [disabled]="loading"
+        (click)="confirm.emit()"
+      >
         {{ loading ? loadingLabel : confirmLabel }}
       </button>
     </div>

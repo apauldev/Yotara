@@ -30,6 +30,10 @@ import {
   UpdateTaskDto,
 } from '@yotara/shared';
 import { LabelService } from '../../../core/services/label.service';
+import {
+  KeyboardShortcutService,
+  isModKeyEvent,
+} from '../../../core/services/keyboard-shortcut.service';
 import { PreferencesStore } from '../../../core/services/preferences-store.service';
 import { TaskService } from '../../../core/services/task.service';
 import { DatePickerComponent } from '../../../shared/ui/date-picker/date-picker.component';
@@ -74,6 +78,7 @@ type SavePayload =
 })
 export class PersonalTaskModalComponent implements OnInit, OnDestroy {
   private readonly labelService = inject(LabelService);
+  private readonly keyboardShortcuts = inject(KeyboardShortcutService);
   protected readonly preferences = inject(PreferencesStore);
   private readonly taskService = inject(TaskService);
   private readonly host = inject(ElementRef<HTMLElement>);
@@ -85,6 +90,7 @@ export class PersonalTaskModalComponent implements OnInit, OnDestroy {
   private readonly addSubtaskButton = viewChild<ElementRef<HTMLButtonElement>>('addSubtaskButton');
   private readonly scheduleDatePicker = viewChild<DatePickerComponent>('scheduleDatePicker');
   private referenceDateTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly captureKeydownListener = (event: KeyboardEvent) => this.onCaptureKeydown(event);
   @Input() open = false;
   @Input() task: Task | null = null;
   @Input() initialTitle = '';
@@ -231,9 +237,15 @@ export class PersonalTaskModalComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.scheduleReferenceDateRefresh();
+    this.host.nativeElement.addEventListener('keydown', this.captureKeydownListener, {
+      capture: true,
+    });
   }
 
   ngOnDestroy() {
+    this.host.nativeElement.removeEventListener('keydown', this.captureKeydownListener, {
+      capture: true,
+    });
     if (this.referenceDateTimer !== null) {
       clearTimeout(this.referenceDateTimer);
       this.referenceDateTimer = null;
@@ -839,6 +851,9 @@ export class PersonalTaskModalComponent implements OnInit, OnDestroy {
         );
         break;
       case 'Enter':
+        if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) {
+          break;
+        }
         event.preventDefault();
         void this.selectActiveLabelOption();
         break;
@@ -909,8 +924,38 @@ export class PersonalTaskModalComponent implements OnInit, OnDestroy {
     this.titleInput()?.nativeElement.focus();
   }
 
-  /** `L` jumps to the label picker, unless focus is in a text field. */
+  /**
+   * Intercepts `Mod + Enter` (`⌘ Cmd + Enter` on macOS, `⌃ Ctrl + Enter` on
+   * Windows/Linux) in the capture phase so child inputs with plain `Enter`
+   * bindings (subtasks, label combobox, time picker) do not also fire.
+   */
+  private onCaptureKeydown(event: KeyboardEvent) {
+    if (
+      this.preferences.keyboardShortcutsEnabled?.() === false ||
+      event.defaultPrevented ||
+      event.isComposing ||
+      event.repeat
+    ) {
+      return;
+    }
+
+    if (event.key === 'Enter' && isModKeyEvent(event, this.keyboardShortcuts.isMac)) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.submit();
+    }
+  }
+
+  /** `L` jumps to the label picker when focus is outside text inputs. */
   protected onModalKeydown(event: KeyboardEvent) {
+    if (
+      this.preferences.keyboardShortcutsEnabled?.() === false ||
+      event.isComposing ||
+      event.repeat
+    ) {
+      return;
+    }
+
     if (event.key.toLowerCase() !== 'l' || event.metaKey || event.ctrlKey || event.altKey) {
       return;
     }
