@@ -6,8 +6,8 @@ export interface Tip {
 /**
  * Login-tip catalogue shown by the personal shell; the startup wizard curates
  * three of these via `WIZARD_TIPS` below. Every entry must describe a shipped
- * feature — do not add tips for unshipped surfaces (`?` shortcut sheet,
- * batch actions, drag-to-reorder in lists).
+ * feature — do not add tips for unshipped surfaces (batch actions,
+ * drag-to-reorder in lists).
  */
 export const TIPS: readonly Tip[] = [
   {
@@ -85,6 +85,10 @@ export const TIPS: readonly Tip[] = [
   {
     id: 'quick-add',
     text: 'Press Enter to quickly add a task from the capture bar without touching your mouse.',
+  },
+  {
+    id: 'keyboard-shortcuts',
+    text: 'Press ? anywhere outside text fields to view keyboard shortcuts, or use Q to capture and / to search.',
   },
   {
     id: 'overdue',

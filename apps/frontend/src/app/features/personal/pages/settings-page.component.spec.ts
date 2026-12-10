@@ -1009,5 +1009,22 @@ describe('SettingsPageComponent', () => {
       expect(text).toContain('Server account');
       expect(text).not.toContain('admin@yotara.local');
     });
+
+    it('toggles keyboard shortcuts preference from Behavior settings', () => {
+      const prefs = TestBed.inject(PreferencesStore);
+      const toggle = fixture.debugElement.query(
+        By.css('input[aria-label="Toggle keyboard shortcuts"]'),
+      ).nativeElement;
+
+      expect(toggle instanceof HTMLInputElement).toBeTrue();
+      if (!(toggle instanceof HTMLInputElement)) return;
+
+      expect(toggle.checked).toBeTrue();
+      toggle.checked = false;
+      toggle.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+
+      expect(prefs.keyboardShortcutsEnabled()).toBeFalse();
+    });
   });
 });

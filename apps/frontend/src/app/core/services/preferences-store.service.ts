@@ -16,6 +16,7 @@ export class PreferencesStore {
   private static readonly SHOW_LABEL_NAMES_KEY = 'yotara_showLabelNames';
   private static readonly COLOR_FIRST_LABELS_KEY = 'yotara_colorFirstLabels';
   private static readonly COLLAPSED_SECTIONS_KEY = 'yotara_collapsedProjectSections';
+  private static readonly KEYBOARD_SHORTCUTS_KEY = 'yotara_keyboardShortcuts';
 
   readonly skipCompleteConfirm = signal(
     localStorage.getItem(PreferencesStore.SKIP_COMPLETE_KEY) === 'true',
@@ -48,6 +49,9 @@ export class PreferencesStore {
   );
   readonly colorFirstLabels = signal(
     localStorage.getItem(PreferencesStore.COLOR_FIRST_LABELS_KEY) === 'true',
+  );
+  readonly keyboardShortcutsEnabled = signal(
+    localStorage.getItem(PreferencesStore.KEYBOARD_SHORTCUTS_KEY) !== 'false',
   );
   /** Section collapse is a local display preference keyed by section id. */
   readonly collapsedSections = signal<Record<string, boolean>>(
@@ -135,6 +139,11 @@ export class PreferencesStore {
   setColorFirstLabels(value: boolean): void {
     this.colorFirstLabels.set(value);
     localStorage.setItem(PreferencesStore.COLOR_FIRST_LABELS_KEY, value ? 'true' : 'false');
+  }
+
+  setKeyboardShortcutsEnabled(value: boolean): void {
+    this.keyboardShortcutsEnabled.set(value);
+    localStorage.setItem(PreferencesStore.KEYBOARD_SHORTCUTS_KEY, value ? 'true' : 'false');
   }
 
   isSectionCollapsed(sectionId: string): boolean {

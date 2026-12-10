@@ -2,10 +2,14 @@ import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { signal } from '@angular/core';
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { Router, provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideMarkdown } from 'ngx-markdown';
 import { PersonalShellComponent } from './personal-shell.component';
 import { AuthStateService } from '../../../core/services/auth-state.service';
 import { ProjectService } from '../../../core/services/project.service';
+import { LabelService } from '../../../core/services/label.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { DueTimeSchedulerService } from '../../../core/services/due-time-scheduler.service';
 import { PreferencesStore } from '../../../core/services/preferences-store.service';
@@ -44,10 +48,18 @@ describe('PersonalShellComponent', () => {
     await TestBed.configureTestingModule({
       imports: [PersonalShellComponent, InboxStubComponent, SearchStubComponent],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideMarkdown(),
         provideRouter([
           { path: 'tasks', component: InboxStubComponent },
           { path: 'search', component: SearchStubComponent },
           { path: 'login', component: LoginStubComponent },
+          { path: 'calendar', component: InboxStubComponent },
+          { path: 'projects', component: InboxStubComponent },
+          { path: 'labels', component: InboxStubComponent },
+          { path: 'archive', component: InboxStubComponent },
+          { path: 'settings', component: InboxStubComponent },
         ]),
         {
           provide: AuthStateService,
@@ -61,6 +73,8 @@ describe('PersonalShellComponent', () => {
               createdAt: '2026-03-19T00:00:00.000Z',
             }),
             initialized: signal(true),
+            currentUserId: signal('user-1'),
+            onboardingCompleted: signal(true),
             isAuthenticated: jasmine.createSpy('isAuthenticated').and.returnValue(true),
             signOut: jasmine.createSpy('signOut').and.resolveTo(),
           },
@@ -69,6 +83,10 @@ describe('PersonalShellComponent', () => {
         {
           provide: ProjectService,
           useValue: { projects: pinnedProjects },
+        },
+        {
+          provide: LabelService,
+          useValue: { labels: signal([]), refresh: jasmine.createSpy('refresh') },
         },
         {
           provide: NotificationService,
@@ -577,5 +595,115 @@ describe('PersonalShellComponent', () => {
     fixture.componentInstance['toggleProfileMenu']();
     expect(fixture.componentInstance['preferencesMenuOpen']()).toBeFalse();
     expect(fixture.componentInstance['profileMenuOpen']()).toBeTrue();
+  });
+
+  describe('keyboard shortcuts', () => {
+    it('opens and closes the keyboard shortcuts modal via ? and Done', () => {
+      preferences.setLoginTipDismissed(true);
+      const fixture = TestBed.createComponent(PersonalShellComponent);
+      fixture.detectChanges();
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: '?', shiftKey: true }));
+      fixture.detectChanges();
+      expect(fixture.componentInstance['shortcutsModalOpen']()).toBeTrue();
+      expect(fixture.debugElement.query(By.css('app-keyboard-shortcuts-modal'))).toBeTruthy();
+
+      const doneBtn = fixture.debugElement.query(
+        By.css('app-keyboard-shortcuts-modal .primary-button'),
+      );
+      doneBtn.nativeElement.click();
+      fixture.detectChanges();
+      expect(fixture.componentInstance['shortcutsModalOpen']()).toBeFalse();
+    });
+
+    it('focuses search on / and blurs on Escape', () => {
+      preferences.setLoginTipDismissed(true);
+      const fixture = TestBed.createComponent(PersonalShellComponent);
+      fixture.detectChanges();
+
+      const searchEl = fixture.debugElement.query(By.css('.search-shell input')).nativeElement;
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: '/' }));
+      fixture.detectChanges();
+      expect(document.activeElement).toBe(searchEl);
+
+      searchEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+      expect(document.activeElement).not.toBe(searchEl);
+    });
+
+    it('toggles sidebar with M and opens quick capture modal with Q fallback', () => {
+      preferences.setLoginTipDismissed(true);
+      const fixture = TestBed.createComponent(PersonalShellComponent);
+      fixture.detectChanges();
+
+      expect(fixture.debugElement.query(By.css('app-personal-task-modal'))).toBeNull();
+      expect(fixture.componentInstance['sidebarCollapsed']()).toBeFalse();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'm' }));
+      expect(fixture.componentInstance['sidebarCollapsed']()).toBeTrue();
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'q' }));
+      fixture.detectChanges();
+      expect(fixture.debugElement.query(By.css('app-personal-task-modal'))).toBeTruthy();
+      expect(fixture.componentInstance['shellWorkspace']()?.['modalOpen']()).toBeTrue();
+
+      fixture.componentInstance['shellWorkspace']()?.closeTaskModal();
+      fixture.detectChanges();
+      expect(fixture.debugElement.query(By.css('app-personal-task-modal'))).toBeNull();
+    });
+
+    it('navigates via G-chords and shows the chord HUD', fakeAsync(() => {
+      preferences.setLoginTipDismissed(true);
+      const fixture = TestBed.createComponent(PersonalShellComponent);
+      fixture.detectChanges();
+      const router = TestBed.inject(Router);
+      const navSpy = spyOn(router, 'navigate').and.resolveTo(true);
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'g' }));
+      fixture.detectChanges();
+      expect(fixture.debugElement.query(By.css('.chord-hud'))).toBeTruthy();
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 't' }));
+      tick();
+      fixture.detectChanges();
+
+      expect(fixture.debugElement.query(By.css('.chord-hud'))).toBeNull();
+      expect(navSpy).toHaveBeenCalledWith(['/tasks'], { queryParams: { view: 'today' } });
+    }));
+
+    it('traverses task title buttons inside .page-surface with J and K', () => {
+      preferences.setLoginTipDismissed(true);
+      const fixture = TestBed.createComponent(PersonalShellComponent);
+      fixture.detectChanges();
+
+      const surface = fixture.debugElement.query(By.css('.page-surface')).nativeElement;
+      if (!(surface instanceof HTMLElement)) {
+        fail('Expected .page-surface HTMLElement');
+        return;
+      }
+      const btn1 = document.createElement('button');
+      btn1.className = 'task-title-button';
+      btn1.textContent = 'First';
+      const btn2 = document.createElement('button');
+      btn2.className = 'task-title-button';
+      btn2.textContent = 'Second';
+      surface.append(btn1, btn2);
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'j' }));
+      expect(document.activeElement).toBe(btn1);
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'j' }));
+      expect(document.activeElement).toBe(btn2);
+
+      // Clamps at last item
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'j' }));
+      expect(document.activeElement).toBe(btn2);
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k' }));
+      expect(document.activeElement).toBe(btn1);
+
+      // Clamps at first item
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k' }));
+      expect(document.activeElement).toBe(btn1);
+    });
   });
 });

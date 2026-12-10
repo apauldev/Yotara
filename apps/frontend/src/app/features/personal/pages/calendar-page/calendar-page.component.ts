@@ -25,6 +25,8 @@ import {
   type CalendarRangeRequest,
 } from '../../../../core/services/task.service';
 import { CalendarService } from '../../../../core/services/calendar.service';
+import { KeyboardShortcutService } from '../../../../core/services/keyboard-shortcut.service';
+import { QuickCaptureCoordinatorService } from '../../../../core/services/quick-capture-coordinator.service';
 import { PageHeaderComponent } from '../../../../shared/components/page-header/page-header.component';
 import { startOfToday } from '../../../../shared/utils/timestamps';
 import { projectPaletteFor } from '../../project-presentation';
@@ -86,6 +88,9 @@ export class CalendarPageComponent {
   private readonly labelService = inject(LabelService);
   private readonly statusService = inject(StatusService);
   private readonly preferences = inject(PreferencesStore);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly keyboardShortcuts = inject(KeyboardShortcutService);
+  private readonly quickCapture = inject(QuickCaptureCoordinatorService);
   private readonly workspace = viewChild(PersonalTaskWorkspaceComponent);
 
   private readonly mobileQuery =
@@ -416,6 +421,46 @@ export class CalendarPageComponent {
   }
 
   /** The header's New task button pre-fills the selected day. */
+  ngOnInit(): void {
+    this.quickCapture.register(() => {
+      this.newTask();
+    }, this.destroyRef);
+
+    this.keyboardShortcuts.register(
+      {
+        id: 'calendar:prev-month',
+        key: 'p',
+        handler: () => this.previousMonth(),
+      },
+      this.destroyRef,
+    );
+
+    this.keyboardShortcuts.register(
+      {
+        id: 'calendar:next-month',
+        key: 'n',
+        handler: () => this.nextMonth(),
+      },
+      this.destroyRef,
+    );
+
+    this.keyboardShortcuts.register(
+      {
+        id: 'calendar:today',
+        key: 't',
+        handler: () => this.jumpToToday(),
+      },
+      this.destroyRef,
+    );
+  }
+
+  protected jumpToToday(): void {
+    const today = startOfToday();
+    this.selectedDate.set(today);
+    this.viewMonth.set(today.startOf('month'));
+    this.showNoDate.set(false);
+  }
+
   protected newTask(): void {
     this.openCreateFor(this.selectedKey());
   }

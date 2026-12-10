@@ -1,7 +1,9 @@
 import { CommonModule } from '@angular/common';
 import {
   Component,
+  DestroyRef,
   ElementRef,
+  OnInit,
   computed,
   effect,
   inject,
@@ -34,6 +36,7 @@ import { PersonalTaskWorkspaceComponent } from '../components/personal-task-work
 import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog/confirm-dialog.component';
 import { LabelService } from '../../../core/services/label.service';
 import { TaskService } from '../../../core/services/task.service';
+import { QuickCaptureCoordinatorService } from '../../../core/services/quick-capture-coordinator.service';
 
 type PaneFilter = 'open' | 'completed' | 'all';
 type DirectorySort = 'pinned' | 'most-used' | 'alpha';
@@ -74,7 +77,7 @@ interface DirectorySection {
     '(document:keydown.escape)': 'closeMenus()',
   },
 })
-export class LabelsPageComponent {
+export class LabelsPageComponent implements OnInit {
   protected readonly faTag = faTag;
   protected readonly faInbox = faInbox;
   protected readonly faArrowLeft = faArrowLeft;
@@ -83,6 +86,8 @@ export class LabelsPageComponent {
   protected readonly taskService = inject(TaskService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly quickCapture = inject(QuickCaptureCoordinatorService);
   private readonly workspace = viewChild(PersonalTaskWorkspaceComponent);
   private readonly paneHeading = viewChild<ElementRef<HTMLElement>>('paneHeading');
   private readonly rowLinks = viewChildren<ElementRef<HTMLButtonElement>>('labelRowLink');
@@ -501,6 +506,17 @@ export class LabelsPageComponent {
   }
 
   // ---- pane actions -----------------------------------------------------
+
+  ngOnInit() {
+    this.quickCapture.register(() => {
+      const labelId = this.selectedLabel()?.id;
+      if (labelId) {
+        this.workspace()?.openCreateTaskModal(null, null, [labelId]);
+      } else {
+        this.workspace()?.openCreateTaskModal();
+      }
+    }, this.destroyRef);
+  }
 
   /** A task created from this pane is born with the active label applied. */
   protected addTaskToSelection() {

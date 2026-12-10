@@ -1,6 +1,8 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, DOCUMENT } from '@angular/common';
 import {
+  ChangeDetectorRef,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
@@ -50,12 +52,16 @@ import { ThemeService } from '../../../core/services/theme.service';
 import { PreferencesStore } from '../../../core/services/preferences-store.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { DueTimeSchedulerService } from '../../../core/services/due-time-scheduler.service';
+import { KeyboardShortcutService } from '../../../core/services/keyboard-shortcut.service';
+import { QuickCaptureCoordinatorService } from '../../../core/services/quick-capture-coordinator.service';
 import { projectPaletteFor } from '../project-presentation';
 import { TIMED_REMINDERS_UNAVAILABLE } from '../utils/timezone-notices';
 import { LogoutConfirmModalComponent } from '../../../shared/ui/logout-confirm-modal/logout-confirm-modal.component';
 import { AvatarComponent } from '../../../shared/components/avatar/avatar.component';
 import type { Notification, NotificationType, Project } from '@yotara/shared';
 import { AppStatusComponent } from '../../../shared/ui/app-status/app-status.component';
+import { PersonalTaskWorkspaceComponent } from '../components/personal-task-workspace.component';
+import { KeyboardShortcutsModalComponent } from '../components/keyboard-shortcuts-modal/keyboard-shortcuts-modal.component';
 
 type PersonalIcon = 'inbox' | 'today' | 'upcoming' | 'calendar' | 'projects' | 'labels' | 'archive';
 
@@ -80,6 +86,8 @@ interface PersonalNavItem {
     LogoutConfirmModalComponent,
     AppStatusComponent,
     AvatarComponent,
+    PersonalTaskWorkspaceComponent,
+    KeyboardShortcutsModalComponent,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './personal-shell.component.html',
@@ -112,6 +120,11 @@ export class PersonalShellComponent implements OnDestroy {
   protected readonly notificationService = inject(NotificationService);
   protected readonly timedRemindersUnavailable = TIMED_REMINDERS_UNAVAILABLE;
   private readonly dueTimeScheduler = inject(DueTimeSchedulerService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
+  private readonly cdr = inject(ChangeDetectorRef);
+  protected readonly keyboardShortcuts = inject(KeyboardShortcutService);
+  private readonly quickCapture = inject(QuickCaptureCoordinatorService);
   protected readonly searchQuery = signal(this.route.snapshot.queryParamMap.get('q') ?? '');
   protected readonly showTip = signal<Tip | null>(null);
   protected readonly tipDontShowAgain = signal(false);
@@ -137,11 +150,15 @@ export class PersonalShellComponent implements OnDestroy {
   protected readonly now = signal(new Date());
   protected readonly topbarOffset = signal(0);
   private readonly topbar = viewChild<ElementRef<HTMLElement>>('topbar');
+  private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
+  private readonly shellWorkspace = viewChild<PersonalTaskWorkspaceComponent>('shellWorkspace');
   private topbarObserver?: ResizeObserver;
   protected readonly profileMenuOpen = signal(false);
   protected readonly preferencesMenuOpen = signal(false);
   protected readonly notificationsOpen = signal(false);
   protected readonly logoutDialogOpen = signal(false);
+  protected readonly shortcutsModalOpen = signal(false);
+  protected readonly shellCaptureMounted = signal(false);
   protected readonly signingOut = signal(false);
 
   constructor() {
@@ -181,6 +198,8 @@ export class PersonalShellComponent implements OnDestroy {
       this.topbarObserver = new ResizeObserver(() => this.topbarOffset.set(element.offsetHeight));
       this.topbarObserver.observe(element);
     });
+
+    this.registerKeyboardShortcuts();
   }
 
   ngOnDestroy() {
@@ -294,6 +313,167 @@ export class PersonalShellComponent implements OnDestroy {
 
   protected closeLogoutDialog() {
     this.logoutDialogOpen.set(false);
+  }
+
+  protected openShellCapture() {
+    this.shellCaptureMounted.set(true);
+    this.cdr.detectChanges();
+    this.shellWorkspace()?.openCreateTaskModal();
+  }
+
+  protected closeShellCapture() {
+    this.shellCaptureMounted.set(false);
+  }
+
+  protected openShortcutsModal() {
+    this.preferencesMenuOpen.set(false);
+    this.profileMenuOpen.set(false);
+    this.notificationsOpen.set(false);
+    this.shortcutsModalOpen.set(true);
+  }
+
+  protected closeShortcutsModal() {
+    this.shortcutsModalOpen.set(false);
+  }
+
+  protected onSearchEscape(event: Event) {
+    event.stopPropagation();
+    const input = this.searchInput()?.nativeElement;
+    input?.blur();
+  }
+
+  private registerKeyboardShortcuts() {
+    this.keyboardShortcuts.attach(this.destroyRef);
+
+    const navChords: ReadonlyArray<{
+      key: string;
+      commands: string[];
+      queryParams?: Record<string, string>;
+    }> = [
+      { key: 'i', commands: ['/tasks'], queryParams: { view: 'inbox' } },
+      { key: 't', commands: ['/tasks'], queryParams: { view: 'today' } },
+      { key: 'u', commands: ['/tasks'], queryParams: { view: 'upcoming' } },
+      { key: 'c', commands: ['/calendar'] },
+      { key: 'p', commands: ['/projects'] },
+      { key: 'l', commands: ['/labels'] },
+      { key: 'a', commands: ['/archive'] },
+      { key: 's', commands: ['/settings'] },
+    ];
+
+    for (const nav of navChords) {
+      this.keyboardShortcuts.register(
+        {
+          id: `nav:${nav.key}`,
+          key: nav.key,
+          prefix: 'g',
+          handler: () => {
+            void this.router.navigate(
+              nav.commands,
+              nav.queryParams ? { queryParams: nav.queryParams } : undefined,
+            );
+          },
+        },
+        this.destroyRef,
+      );
+    }
+
+    this.keyboardShortcuts.register(
+      {
+        id: 'global:search',
+        key: '/',
+        handler: () => {
+          const input = this.searchInput()?.nativeElement;
+          if (!input) return;
+          input.focus();
+          input.select();
+        },
+      },
+      this.destroyRef,
+    );
+
+    this.keyboardShortcuts.register(
+      {
+        id: 'global:quick-capture',
+        key: 'q',
+        handler: () => {
+          this.quickCapture.trigger(() => {
+            this.openShellCapture();
+          });
+        },
+      },
+      this.destroyRef,
+    );
+
+    this.keyboardShortcuts.register(
+      {
+        id: 'global:toggle-sidebar',
+        key: 'm',
+        handler: () => {
+          this.toggleSidebar();
+        },
+      },
+      this.destroyRef,
+    );
+
+    this.keyboardShortcuts.register(
+      {
+        id: 'global:shortcuts-help',
+        key: '?',
+        shift: 'optional',
+        handler: () => {
+          this.openShortcutsModal();
+        },
+      },
+      this.destroyRef,
+    );
+
+    this.keyboardShortcuts.register(
+      {
+        id: 'list:next-task',
+        key: 'j',
+        handler: () => this.moveTaskFocus(1),
+      },
+      this.destroyRef,
+    );
+
+    this.keyboardShortcuts.register(
+      {
+        id: 'list:prev-task',
+        key: 'k',
+        handler: () => this.moveTaskFocus(-1),
+      },
+      this.destroyRef,
+    );
+  }
+
+  private moveTaskFocus(delta: 1 | -1) {
+    const buttons = Array.from(
+      this.document.querySelectorAll<HTMLButtonElement>('.page-surface .task-title-button'),
+    ).filter(
+      (el) =>
+        !el.disabled &&
+        (typeof el.checkVisibility === 'function'
+          ? el.checkVisibility()
+          : el.getClientRects().length > 0),
+    );
+
+    if (buttons.length === 0) {
+      return;
+    }
+
+    const active = this.document.activeElement;
+    const currentIndex = active instanceof HTMLButtonElement ? buttons.indexOf(active) : -1;
+
+    let nextIndex: number;
+    if (currentIndex === -1) {
+      nextIndex = delta > 0 ? 0 : buttons.length - 1;
+    } else {
+      nextIndex = Math.max(0, Math.min(buttons.length - 1, currentIndex + delta));
+    }
+
+    const target = buttons[nextIndex];
+    target.focus();
+    target.scrollIntoView({ block: 'nearest' });
   }
 
   protected async confirmLogout() {

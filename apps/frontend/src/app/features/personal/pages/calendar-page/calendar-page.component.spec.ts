@@ -11,6 +11,8 @@ import { AuthStateService } from '../../../../core/services/auth-state.service';
 import { CalendarService } from '../../../../core/services/calendar.service';
 import { LabelService } from '../../../../core/services/label.service';
 import { PreferencesStore } from '../../../../core/services/preferences-store.service';
+import { KeyboardShortcutService } from '../../../../core/services/keyboard-shortcut.service';
+import { QuickCaptureCoordinatorService } from '../../../../core/services/quick-capture-coordinator.service';
 import { ProjectService } from '../../../../core/services/project.service';
 import { StatusService } from '../../../../core/services/status.service';
 import {
@@ -981,5 +983,37 @@ describe('CalendarPageComponent', () => {
     await component.moveTask({ task: existing, date: todayISO });
 
     expect(taskService.updateTask).not.toHaveBeenCalled();
+  });
+
+  it('navigates months with P/N and jumps to today with T via KeyboardShortcutService', () => {
+    fixture.detectChanges();
+    const shortcuts = TestBed.inject(KeyboardShortcutService);
+    const component = fixture.componentInstance as unknown as {
+      viewMonth: () => DateTime;
+      selectedDate: () => DateTime;
+    };
+    const initialMonth = component.viewMonth();
+
+    shortcuts.handleKeydown(new KeyboardEvent('keydown', { key: 'n' }));
+    expect(component.viewMonth().month).toBe(initialMonth.plus({ months: 1 }).month);
+
+    shortcuts.handleKeydown(new KeyboardEvent('keydown', { key: 'p' }));
+    expect(component.viewMonth().month).toBe(initialMonth.month);
+
+    shortcuts.handleKeydown(new KeyboardEvent('keydown', { key: 'n' }));
+    shortcuts.handleKeydown(new KeyboardEvent('keydown', { key: 't' }));
+    expect(component.viewMonth().toISODate()).toBe(DateTime.now().startOf('month').toISODate());
+    expect(component.selectedDate().toISODate()).toBe(todayISO);
+  });
+
+  it('registers quick capture for the selected calendar date', () => {
+    fixture.detectChanges();
+    const coordinator = TestBed.inject(QuickCaptureCoordinatorService);
+    const workspace = fixture.debugElement.query(By.directive(PersonalTaskWorkspaceComponent))
+      .componentInstance as PersonalTaskWorkspaceComponent;
+    const openSpy = spyOn(workspace, 'openCreateTaskModal');
+
+    coordinator.trigger(jasmine.createSpy('fallback'));
+    expect(openSpy).toHaveBeenCalledTimes(1);
   });
 });

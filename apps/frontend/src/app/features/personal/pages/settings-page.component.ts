@@ -184,6 +184,23 @@ import type { CalendarSource } from '@yotara/shared';
 
           <label class="settings-item settings-toggle">
             <div class="settings-item-copy">
+              <strong>Keyboard shortcuts</strong>
+              <span>
+                Use keyboard shortcuts and G-chords to navigate, capture, and save tasks. Press ? to
+                view all shortcuts.
+              </span>
+            </div>
+            <input
+              type="checkbox"
+              class="toggle-input"
+              [checked]="keyboardShortcutsEnabled()"
+              (change)="onKeyboardShortcutsChange($event)"
+              aria-label="Toggle keyboard shortcuts"
+            />
+          </label>
+
+          <label class="settings-item settings-toggle">
+            <div class="settings-item-copy">
               <strong>Show login tips</strong>
               <span>Display productivity tips after signing in.</span>
             </div>
@@ -1153,6 +1170,7 @@ export class SettingsPageComponent implements AfterViewInit {
   protected readonly desktopNotifications = this.preferences.desktopNotifications;
   protected readonly showLabelNames = this.preferences.showLabelNames;
   protected readonly colorFirstLabels = this.preferences.colorFirstLabels;
+  protected readonly keyboardShortcutsEnabled = this.preferences.keyboardShortcutsEnabled;
 
   protected readonly showInsights = computed(() => !this.preferences.insightDismissed());
 
@@ -1496,6 +1514,10 @@ export class SettingsPageComponent implements AfterViewInit {
 
   protected onShowLoginTipsChange(event: Event) {
     this.preferences.setLoginTipDismissed(!(event.target as HTMLInputElement).checked, true);
+  }
+
+  protected onKeyboardShortcutsChange(event: Event) {
+    this.preferences.setKeyboardShortcutsEnabled((event.target as HTMLInputElement).checked);
   }
 
   protected openAvatarEditor() {

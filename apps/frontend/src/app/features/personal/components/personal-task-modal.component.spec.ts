@@ -6,6 +6,7 @@ import { provideMarkdown } from 'ngx-markdown';
 import { DateTime } from 'luxon';
 import { Label, Project, Task } from '@yotara/shared';
 import { LabelService } from '../../../core/services/label.service';
+import { PreferencesStore } from '../../../core/services/preferences-store.service';
 import { TaskService } from '../../../core/services/task.service';
 import { DatePickerComponent } from '../../../shared/ui/date-picker/date-picker.component';
 import type { DueDateDraft } from '../utils/due-date-draft';
@@ -442,6 +443,103 @@ describe('PersonalTaskModalComponent', () => {
 
       expect(document.activeElement).toBe(titleInput.nativeElement);
     }));
+
+    it('submits the modal on Mod+Enter inside a text field without triggering subtask add', () => {
+      component.open = true;
+      fixture.detectChanges();
+
+      const saveSpy = spyOn(component.save, 'emit');
+      const titleInput = fixture.debugElement.query(By.css('input[name="taskTitle"]'));
+      titleInput.nativeElement.value = 'Ship shortcuts';
+      titleInput.nativeElement.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+
+      const isMac = /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent);
+      titleInput.nativeElement.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          metaKey: isMac,
+          ctrlKey: !isMac,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+
+      expect(saveSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('respects keyboardShortcutsEnabled=false for both Mod+Enter and L', fakeAsync(() => {
+      const prefs = TestBed.inject(PreferencesStore);
+      prefs.setKeyboardShortcutsEnabled(false);
+
+      component.open = true;
+      fixture.detectChanges();
+
+      const saveSpy = spyOn(component.save, 'emit');
+      const titleInput = fixture.debugElement.query(By.css('input[name="taskTitle"]'));
+      titleInput.nativeElement.value = 'Ship shortcuts';
+      titleInput.nativeElement.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+
+      const isMac = /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent);
+      titleInput.nativeElement.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          metaKey: isMac,
+          ctrlKey: !isMac,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      expect(saveSpy).not.toHaveBeenCalled();
+
+      fixture.nativeElement.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'l', bubbles: true }),
+      );
+      flushMicrotasks();
+      fixture.detectChanges();
+
+      expect(component['showAdvanced']()).toBeFalse();
+      prefs.setKeyboardShortcutsEnabled(true);
+    }));
+
+    it('submits on Mod+Enter inside label search without toggling a label, and ignores Mod+Shift+Enter', () => {
+      component.open = true;
+      fixture.detectChanges();
+
+      const titleInput = fixture.debugElement.query(By.css('input[name="taskTitle"]'));
+      titleInput.nativeElement.value = 'Capture phase save';
+      titleInput.nativeElement.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+
+      const labelSearch = fixture.debugElement.query(By.css('.label-picker-search'));
+      const saveSpy = spyOn(component.save, 'emit');
+      const isMac = /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent);
+
+      labelSearch.nativeElement.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          metaKey: isMac,
+          ctrlKey: !isMac,
+          shiftKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      expect(saveSpy).not.toHaveBeenCalled();
+
+      labelSearch.nativeElement.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          metaKey: isMac,
+          ctrlKey: !isMac,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      expect(saveSpy).toHaveBeenCalledTimes(1);
+      expect(component['draftLabels']()).toEqual([]);
+    });
   });
 
   describe('Field labeling', () => {

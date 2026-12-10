@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import {
   Component,
+  DestroyRef,
   ElementRef,
   HostListener,
   computed,
@@ -40,6 +41,7 @@ import { MARKDOWN_UI_PROVIDERS } from '../../../shared/ui/markdown/markdown.prov
 import { ProjectService } from '../../../core/services/project.service';
 import { PreferencesStore } from '../../../core/services/preferences-store.service';
 import { StatusService } from '../../../core/services/status.service';
+import { QuickCaptureCoordinatorService } from '../../../core/services/quick-capture-coordinator.service';
 import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog/confirm-dialog.component';
 import { TaskService } from '../../../core/services/task.service';
 import { PersonalTaskCardComponent } from '../components/personal-task-card.component';
@@ -106,6 +108,8 @@ export class ProjectDetailPageComponent {
   protected readonly taskService = inject(TaskService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly quickCapture = inject(QuickCaptureCoordinatorService);
   protected readonly workspace = viewChild(PersonalTaskWorkspaceComponent);
 
   protected readonly projectModalOpen = signal(false);
@@ -392,6 +396,12 @@ export class ProjectDetailPageComponent {
     const reordered = [...sections];
     moveItemInArray(reordered, event.previousIndex, event.currentIndex);
     void this.persistSectionOrder(sections, reordered);
+  }
+
+  ngOnInit() {
+    this.quickCapture.register(() => {
+      this.workspace()?.openCreateTaskModal(this.projectId());
+    }, this.destroyRef);
   }
 
   protected openAddTaskInSection(section: ProjectSection, event?: MouseEvent) {
