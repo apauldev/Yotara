@@ -16,6 +16,7 @@ import { PersonalTaskCardComponent } from '../../components/personal-task-card.c
 import { CaptureBarComponent } from '../../components/capture-bar.component';
 import { Task } from '@yotara/shared';
 import { StatusService } from '../../../../core/services/status.service';
+import { QuickCaptureCoordinatorService } from '../../../../core/services/quick-capture-coordinator.service';
 import { CalendarService } from '../../../../core/services/calendar.service';
 import { CalendarEventDto } from '@yotara/shared';
 import { startOfToday } from '../../../../shared/utils/timestamps';
@@ -1211,6 +1212,36 @@ describe('TaskListPageComponent', () => {
       mockTaskService.inboxTruncated.set(true);
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).not.toContain('Task limit exceeded');
+    });
+  });
+
+  describe('quick capture coordinator', () => {
+    it('focuses the capture bar on Inbox and opens the create modal on Today', () => {
+      const coordinator = TestBed.inject(QuickCaptureCoordinatorService);
+
+      mockActivatedRoute.queryParamMap = of(new Map([['view', 'inbox']]));
+      const inboxFixture = TestBed.createComponent(TaskListPageComponent);
+      inboxFixture.detectChanges();
+
+      const captureInput = inboxFixture.debugElement.query(
+        By.css('app-capture-bar input[name="captureTitle"]'),
+      ).nativeElement;
+      coordinator.trigger(jasmine.createSpy('fallback'));
+      expect(document.activeElement).toBe(captureInput);
+      inboxFixture.destroy();
+
+      mockActivatedRoute.queryParamMap = of(new Map([['view', 'today']]));
+      const todayFixture = TestBed.createComponent(TaskListPageComponent);
+      todayFixture.detectChanges();
+
+      const workspace = todayFixture.componentInstance['workspace']();
+      if (!workspace) {
+        fail('Expected workspace');
+        return;
+      }
+      const openSpy = spyOn(workspace, 'openCreateTaskModal');
+      coordinator.trigger(jasmine.createSpy('fallback'));
+      expect(openSpy).toHaveBeenCalledTimes(1);
     });
   });
 });

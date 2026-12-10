@@ -1169,7 +1169,8 @@ export class PersonalTaskCardComponent {
       return;
     }
 
-    if (key === 'Delete' || (key === 'Backspace' && event.shiftKey)) {
+    const isDelete = key === 'Delete' || (key === 'Backspace' && event.shiftKey);
+    if (isDelete) {
       if (this.deleting()) return;
       event.preventDefault();
       event.stopPropagation();

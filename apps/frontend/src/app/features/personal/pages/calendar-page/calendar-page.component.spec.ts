@@ -12,6 +12,7 @@ import { CalendarService } from '../../../../core/services/calendar.service';
 import { LabelService } from '../../../../core/services/label.service';
 import { PreferencesStore } from '../../../../core/services/preferences-store.service';
 import { KeyboardShortcutService } from '../../../../core/services/keyboard-shortcut.service';
+import { QuickCaptureCoordinatorService } from '../../../../core/services/quick-capture-coordinator.service';
 import { ProjectService } from '../../../../core/services/project.service';
 import { StatusService } from '../../../../core/services/status.service';
 import {
@@ -1003,5 +1004,16 @@ describe('CalendarPageComponent', () => {
     shortcuts.handleKeydown(new KeyboardEvent('keydown', { key: 't' }));
     expect(component.viewMonth().toISODate()).toBe(DateTime.now().startOf('month').toISODate());
     expect(component.selectedDate().toISODate()).toBe(todayISO);
+  });
+
+  it('registers quick capture for the selected calendar date', () => {
+    fixture.detectChanges();
+    const coordinator = TestBed.inject(QuickCaptureCoordinatorService);
+    const workspace = fixture.debugElement.query(By.directive(PersonalTaskWorkspaceComponent))
+      .componentInstance as PersonalTaskWorkspaceComponent;
+    const openSpy = spyOn(workspace, 'openCreateTaskModal');
+
+    coordinator.trigger(jasmine.createSpy('fallback'));
+    expect(openSpy).toHaveBeenCalledTimes(1);
   });
 });

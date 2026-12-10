@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { buildShortcutSections } from '../../../../core/constants/shortcuts';
+import { buildShortcutSections, detectMacPlatform } from '../../../../core/constants/shortcuts';
 import { KeyboardShortcutsModalComponent } from './keyboard-shortcuts-modal.component';
 
 describe('KeyboardShortcutsModalComponent', () => {
@@ -39,5 +39,13 @@ describe('KeyboardShortcutsModalComponent', () => {
 
     expect(macSave?.keys).toEqual(['⌘ Cmd', 'Enter']);
     expect(winSave?.keys).toEqual(['⌃ Ctrl', 'Enter']);
+  });
+
+  it('detectMacPlatform reads userAgentData, platform, and userAgent safely', () => {
+    expect(detectMacPlatform(null)).toBeFalse();
+    expect(detectMacPlatform({ userAgentData: { platform: 'macOS' } })).toBeTrue();
+    expect(detectMacPlatform({ userAgentData: { platform: 'Windows' } })).toBeFalse();
+    expect(detectMacPlatform({ platform: 'MacIntel' })).toBeTrue();
+    expect(detectMacPlatform({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' })).toBeFalse();
   });
 });

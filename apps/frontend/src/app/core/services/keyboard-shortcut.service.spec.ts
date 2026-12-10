@@ -226,4 +226,31 @@ describe('KeyboardShortcutService', () => {
     expect(isModKeyEvent(shiftCombo, false)).toBeFalse();
     expect(isModKeyEvent(altCombo, false)).toBeFalse();
   });
+
+  it('ignores duplicate attach calls until the active DestroyRef tears down', () => {
+    const first = createDestroyRef();
+    const second = createDestroyRef();
+    cleanupFns.push(first.destroy, second.destroy);
+
+    const handler = jasmine.createSpy('q');
+    service.register({ id: 'q', key: 'q', handler }, first.destroyRef);
+
+    service.attach(first.destroyRef);
+    service.attach(second.destroyRef);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'q' }));
+    expect(handler).toHaveBeenCalledTimes(1);
+
+    // Destroying the second ref should not detach the first ref's listener
+    second.destroy();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'q' }));
+    expect(handler).toHaveBeenCalledTimes(2);
+
+    // Once first ref destroys, a fresh attach works again
+    first.destroy();
+    service.attach(second.destroyRef);
+    service.register({ id: 'q', key: 'q', handler }, second.destroyRef);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'q' }));
+    expect(handler).toHaveBeenCalledTimes(3);
+  });
 });

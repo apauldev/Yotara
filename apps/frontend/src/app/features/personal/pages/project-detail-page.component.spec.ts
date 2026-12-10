@@ -7,6 +7,7 @@ import { of } from 'rxjs';
 import type { Project, ProjectSection } from '@yotara/shared';
 import { ProjectDetailPageComponent } from './project-detail-page.component';
 import { ProjectService } from '../../../core/services/project.service';
+import { QuickCaptureCoordinatorService } from '../../../core/services/quick-capture-coordinator.service';
 import { TaskService } from '../../../core/services/task.service';
 import { LabelService } from '../../../core/services/label.service';
 import { StatusService } from '../../../core/services/status.service';
@@ -763,5 +764,22 @@ describe('ProjectDetailPageComponent', () => {
     expect(restoreBtn).toBeTruthy();
     restoreBtn.click();
     expect(projectServiceStub.unarchiveProject).toHaveBeenCalledWith('project-1');
+  });
+
+  it('registers quick capture pre-seeded with the active project', async () => {
+    await configure(baseProject);
+    const coordinator = TestBed.inject(QuickCaptureCoordinatorService);
+    const fixture = TestBed.createComponent(ProjectDetailPageComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const workspace = fixture.componentInstance['workspace']();
+    if (!workspace) {
+      fail('Expected workspace');
+      return;
+    }
+    const openSpy = spyOn(workspace, 'openCreateTaskModal');
+    coordinator.trigger(jasmine.createSpy('fallback'));
+    expect(openSpy).toHaveBeenCalledWith('project-1');
   });
 });

@@ -1446,6 +1446,75 @@ describe('PersonalTaskCardComponent', () => {
       const archiveTitle = setupInteractiveCard({ completed: true }, true);
       archiveTitle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
       expect(archiveSpy).toHaveBeenCalledTimes(1);
+
+      archiveTitle.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Delete', shiftKey: true, bubbles: true }),
+      );
+      expect(archiveSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it('skips same-priority updates and rolls back optimistic priority on API failure', async () => {
+      const titleButton = setupInteractiveCard({ priority: 'high' });
+
+      titleButton.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
+      expect(taskServiceSpy.updateTask).not.toHaveBeenCalled();
+
+      taskServiceSpy.updateTask.and.rejectWith(new Error('network'));
+      titleButton.dispatchEvent(new KeyboardEvent('keydown', { key: '3', bubbles: true }));
+      await Promise.resolve();
+      await Promise.resolve();
+      fixture.detectChanges();
+
+      expect(component.effectiveTask().priority).toBe('high');
+      expect(statusServiceSpy.show).toHaveBeenCalledWith(
+        'Could not update your task right now.',
+        'error',
+      );
+    });
+
+    it('ignores modifier, repeat, IME, non-title target, overlay, and busy states', () => {
+      const titleButton = setupInteractiveCard({ priority: 'medium' });
+
+      titleButton.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'e', repeat: true, bubbles: true }),
+      );
+      titleButton.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'e', isComposing: true, bubbles: true }),
+      );
+      titleButton.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'e', ctrlKey: true, bubbles: true }),
+      );
+      titleButton.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'e', altKey: true, bubbles: true }),
+      );
+
+      // Non-title target inside card
+      const checkBtn = fixture.debugElement.query(By.css('.task-check')).nativeElement;
+      checkBtn.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true }));
+
+      // Blocking overlay open
+      const overlay = document.createElement('div');
+      overlay.setAttribute('role', 'dialog');
+      document.body.appendChild(overlay);
+      titleButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true }));
+      overlay.remove();
+
+      // Busy flags
+      component['completing'].set(true);
+      titleButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true }));
+      component['completing'].set(false);
+
+      component['quickActionSaving'].set(true);
+      titleButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+      titleButton.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
+      component['quickActionSaving'].set(false);
+
+      component['deleting'].set(true);
+      titleButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+      component['deleting'].set(false);
+
+      expect(taskServiceSpy.updateTask).not.toHaveBeenCalled();
+      expect(component['deleteConfirmOpen']()).toBeFalse();
     });
   });
 });

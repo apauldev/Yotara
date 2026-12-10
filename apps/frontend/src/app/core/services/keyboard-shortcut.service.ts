@@ -53,6 +53,7 @@ export class KeyboardShortcutService implements OnDestroy {
   private readonly singleBindings = new Map<string, ShortcutBinding>();
   private readonly chordBindings = new Map<string, ShortcutBinding>();
   private chordTimer: ReturnType<typeof setTimeout> | null = null;
+  private attached = false;
 
   ngOnDestroy(): void {
     this.clearPendingPrefix();
@@ -64,6 +65,11 @@ export class KeyboardShortcutService implements OnDestroy {
    * for that component's lifecycle.
    */
   attach(destroyRef: DestroyRef): void {
+    if (this.attached) {
+      return;
+    }
+    this.attached = true;
+
     const onKeydown = (event: KeyboardEvent) => this.handleKeydown(event);
     const onWindowBlur = () => this.clearPendingPrefix();
 
@@ -75,6 +81,7 @@ export class KeyboardShortcutService implements OnDestroy {
       this.document.removeEventListener('keydown', onKeydown);
       win?.removeEventListener('blur', onWindowBlur);
       this.clearPendingPrefix();
+      this.attached = false;
     });
   }
 

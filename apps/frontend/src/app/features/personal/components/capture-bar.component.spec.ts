@@ -1511,5 +1511,13 @@ describe('CaptureBarComponent', () => {
       fixture.detectChanges();
       expect(fixture.debugElement.query(By.css('#capture-error'))).toBeNull();
     });
+
+    it('focuses the capture input when focus() is called', () => {
+      const fixture = createFixture();
+      const input = fixture.debugElement.query(By.css('input[name="captureTitle"]')).nativeElement;
+
+      fixture.componentInstance.focus();
+      expect(document.activeElement).toBe(input);
+    });
   });
 });

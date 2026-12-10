@@ -10,27 +10,30 @@ export interface ShortcutDisplaySection {
   readonly items: readonly ShortcutDisplayItem[];
 }
 
-function readUserAgentPlatform(): string {
-  if ('userAgentData' in navigator) {
-    const uaData = navigator.userAgentData;
-    if (
-      uaData &&
-      typeof uaData === 'object' &&
-      'platform' in uaData &&
-      typeof uaData.platform === 'string'
-    ) {
-      return uaData.platform;
-    }
-  }
-  return navigator.platform ?? navigator.userAgent ?? '';
+export interface PlatformNavigatorLike {
+  readonly platform?: string;
+  readonly userAgent?: string;
+  readonly userAgentData?: { readonly platform?: string };
 }
 
-export function detectMacPlatform(): boolean {
-  if (typeof navigator === 'undefined') {
+function readUserAgentPlatform(nav: PlatformNavigatorLike): string {
+  const uaPlatform = nav.userAgentData?.platform;
+  if (typeof uaPlatform === 'string' && uaPlatform.length > 0) {
+    return uaPlatform;
+  }
+  return nav.platform ?? nav.userAgent ?? '';
+}
+
+export function detectMacPlatform(
+  nav: PlatformNavigatorLike | null = typeof navigator !== 'undefined'
+    ? (navigator as PlatformNavigatorLike)
+    : null,
+): boolean {
+  if (!nav) {
     return false;
   }
 
-  return /mac|iphone|ipad|ipod/i.test(readUserAgentPlatform());
+  return /mac|iphone|ipad|ipod/i.test(readUserAgentPlatform(nav));
 }
 
 /**

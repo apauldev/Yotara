@@ -7,6 +7,7 @@ import { LabelIcon } from '@yotara/shared';
 import { LabelsPageComponent } from './labels-page.component';
 import { PersonalTaskCardComponent } from '../components/personal-task-card.component';
 import { LabelService } from '../../../core/services/label.service';
+import { QuickCaptureCoordinatorService } from '../../../core/services/quick-capture-coordinator.service';
 import { ProjectService } from '../../../core/services/project.service';
 import { TaskService } from '../../../core/services/task.service';
 
@@ -664,5 +665,27 @@ describe('LabelsPageComponent', () => {
 
     expect(queryParams$.getValue().get('label')).toBe('urgent-id');
     expect(fixture.nativeElement.textContent).not.toContain('Label not found');
+  }));
+
+  it('registers quick capture for the selected label and falls back when none is selected', fakeAsync(() => {
+    const coordinator = TestBed.inject(QuickCaptureCoordinatorService);
+    const fixture = createFixture();
+    tick();
+    fixture.detectChanges();
+
+    const workspace = fixture.componentInstance['workspace']();
+    if (!workspace) {
+      fail('Expected workspace');
+      return;
+    }
+    const openSpy = spyOn(workspace, 'openCreateTaskModal');
+    coordinator.trigger(jasmine.createSpy('fallback'));
+    expect(openSpy).toHaveBeenCalledWith(null, null, ['finance']);
+
+    openSpy.calls.reset();
+    labelsSignal.set([]);
+    fixture.detectChanges();
+    coordinator.trigger(jasmine.createSpy('fallback'));
+    expect(openSpy).toHaveBeenCalledWith();
   }));
 });
