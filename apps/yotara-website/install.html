@@ -541,7 +541,7 @@ EOF
               style="background: #1c1c17; color: #e5e2da"
             ><span style="color: #91d5b0;">services:</span>
   api:
-    image: apauldev2/yotara-api:v0.98.1
+    image: apauldev2/yotara-api:v0.99.0
     restart: unless-stopped
     environment:
       DATABASE_URL: /app/apps/api/data/yotara.db
@@ -572,7 +572,7 @@ EOF
       - /tmp
 
   frontend:
-    image: apauldev2/yotara-frontend:v0.98.1
+    image: apauldev2/yotara-frontend:v0.99.0
     restart: unless-stopped
     depends_on:
       - api

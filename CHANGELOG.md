@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.99.0](https://github.com/apauldev/Yotara/compare/v0.98.1...v0.99.0) (2026-12-10)
+
+
+### Features
+
+* **frontend:** add global keyboard shortcuts and help modal ([7280fbb](https://github.com/apauldev/Yotara/commit/7280fbbab1e74d1ce4eab1bb0376ba9efea9566e))
+* **frontend:** add task list and calendar keyboard shortcuts ([57b6281](https://github.com/apauldev/Yotara/commit/57b6281e4f5e79e40470f7b844cbf42dbbabb74d))
+
+
+### Bug Fixes
+
+* **frontend:** capture shortcut keydowns ([d39cc06](https://github.com/apauldev/Yotara/commit/d39cc06499921cf53eeb7504e9f6f18243aae100))
+* **frontend:** guard shortcut attach and expand coverage ([eb9bf2d](https://github.com/apauldev/Yotara/commit/eb9bf2d36d47cb28b1187a2347d484fa60823378))
+* **frontend:** lazy-mount shell quick capture workspace ([1c71662](https://github.com/apauldev/Yotara/commit/1c716627164cb9286c76f3b5167ed0009e543b41))
+
 ## [0.98.1](https://github.com/apauldev/Yotara/compare/v0.98.0...v0.98.1) (2026-12-08)
 
 
