@@ -253,4 +253,38 @@ describe('KeyboardShortcutService', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'q' }));
     expect(handler).toHaveBeenCalledTimes(3);
   });
+
+  it('captures keydowns before child controls stop propagation and detaches cleanly', () => {
+    const { destroyRef, destroy } = createDestroyRef();
+    cleanupFns.push(destroy);
+    service.attach(destroyRef);
+
+    const nextHandler = jasmine.createSpy('j');
+    const todayHandler = jasmine.createSpy('g:t');
+    service.register({ id: 'next', key: 'j', handler: nextHandler }, destroyRef);
+    service.register({ id: 'nav:t', key: 't', prefix: 'g', handler: todayHandler }, destroyRef);
+
+    const button = document.createElement('button');
+    button.addEventListener('keydown', (event) => event.stopPropagation());
+    testHost.appendChild(button);
+
+    button.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'j', bubbles: true, cancelable: true }),
+    );
+    expect(nextHandler).toHaveBeenCalledTimes(1);
+
+    button.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'g', bubbles: true, cancelable: true }),
+    );
+    button.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 't', bubbles: true, cancelable: true }),
+    );
+    expect(todayHandler).toHaveBeenCalledTimes(1);
+
+    destroy();
+    button.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'j', bubbles: true, cancelable: true }),
+    );
+    expect(nextHandler).toHaveBeenCalledTimes(1);
+  });
 });

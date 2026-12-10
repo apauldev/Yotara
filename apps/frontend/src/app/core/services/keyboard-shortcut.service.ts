@@ -73,12 +73,12 @@ export class KeyboardShortcutService implements OnDestroy {
     const onKeydown = (event: KeyboardEvent) => this.handleKeydown(event);
     const onWindowBlur = () => this.clearPendingPrefix();
 
-    this.document.addEventListener('keydown', onKeydown);
+    this.document.addEventListener('keydown', onKeydown, { capture: true });
     const win = this.document.defaultView;
     win?.addEventListener('blur', onWindowBlur);
 
     destroyRef.onDestroy(() => {
-      this.document.removeEventListener('keydown', onKeydown);
+      this.document.removeEventListener('keydown', onKeydown, { capture: true });
       win?.removeEventListener('blur', onWindowBlur);
       this.clearPendingPrefix();
       this.attached = false;
