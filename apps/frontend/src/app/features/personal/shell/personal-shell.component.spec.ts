@@ -636,13 +636,19 @@ describe('PersonalShellComponent', () => {
       const fixture = TestBed.createComponent(PersonalShellComponent);
       fixture.detectChanges();
 
+      expect(fixture.debugElement.query(By.css('app-personal-task-modal'))).toBeNull();
       expect(fixture.componentInstance['sidebarCollapsed']()).toBeFalse();
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'm' }));
       expect(fixture.componentInstance['sidebarCollapsed']()).toBeTrue();
 
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'q' }));
       fixture.detectChanges();
+      expect(fixture.debugElement.query(By.css('app-personal-task-modal'))).toBeTruthy();
       expect(fixture.componentInstance['shellWorkspace']()?.['modalOpen']()).toBeTrue();
+
+      fixture.componentInstance['shellWorkspace']()?.closeTaskModal();
+      fixture.detectChanges();
+      expect(fixture.debugElement.query(By.css('app-personal-task-modal'))).toBeNull();
     });
 
     it('navigates via G-chords and shows the chord HUD', fakeAsync(() => {

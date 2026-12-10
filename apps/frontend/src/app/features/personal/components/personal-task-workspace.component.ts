@@ -55,6 +55,7 @@ export class PersonalTaskWorkspaceComponent {
   @Input() fromInbox = false;
   @Output() readonly taskSaved = new EventEmitter<'create' | 'update'>();
   @Output() readonly taskSaveFailed = new EventEmitter<string>();
+  @Output() readonly modalClosed = new EventEmitter<void>();
 
   protected readonly projectService = inject(ProjectService);
   protected readonly taskService = inject(TaskService);
@@ -106,6 +107,7 @@ export class PersonalTaskWorkspaceComponent {
     this.draftInitialLabelIds.set([]);
     this.draftInitialTitle.set('');
     this.modalOpen.set(false);
+    this.modalClosed.emit();
   }
 
   protected async saveTask(event: SavePayload) {

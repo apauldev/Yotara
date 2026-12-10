@@ -404,7 +404,9 @@
   (confirm)="confirmLogout()"
 />
 
-<app-personal-task-workspace #shellWorkspace />
+@if (shellCaptureMounted()) {
+  <app-personal-task-workspace #shellWorkspace (modalClosed)="closeShellCapture()" />
+}
 
 <app-keyboard-shortcuts-modal [open]="shortcutsModalOpen()" (close)="closeShortcutsModal()" />
 

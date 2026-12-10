@@ -1,5 +1,6 @@
 import { CommonModule, DOCUMENT } from '@angular/common';
 import {
+  ChangeDetectorRef,
   Component,
   DestroyRef,
   computed,
@@ -121,6 +122,7 @@ export class PersonalShellComponent implements OnDestroy {
   private readonly dueTimeScheduler = inject(DueTimeSchedulerService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
+  private readonly cdr = inject(ChangeDetectorRef);
   protected readonly keyboardShortcuts = inject(KeyboardShortcutService);
   private readonly quickCapture = inject(QuickCaptureCoordinatorService);
   protected readonly searchQuery = signal(this.route.snapshot.queryParamMap.get('q') ?? '');
@@ -156,6 +158,7 @@ export class PersonalShellComponent implements OnDestroy {
   protected readonly notificationsOpen = signal(false);
   protected readonly logoutDialogOpen = signal(false);
   protected readonly shortcutsModalOpen = signal(false);
+  protected readonly shellCaptureMounted = signal(false);
   protected readonly signingOut = signal(false);
 
   constructor() {
@@ -312,6 +315,16 @@ export class PersonalShellComponent implements OnDestroy {
     this.logoutDialogOpen.set(false);
   }
 
+  protected openShellCapture() {
+    this.shellCaptureMounted.set(true);
+    this.cdr.detectChanges();
+    this.shellWorkspace()?.openCreateTaskModal();
+  }
+
+  protected closeShellCapture() {
+    this.shellCaptureMounted.set(false);
+  }
+
   protected openShortcutsModal() {
     this.preferencesMenuOpen.set(false);
     this.profileMenuOpen.set(false);
@@ -384,7 +397,7 @@ export class PersonalShellComponent implements OnDestroy {
         key: 'q',
         handler: () => {
           this.quickCapture.trigger(() => {
-            this.shellWorkspace()?.openCreateTaskModal();
+            this.openShellCapture();
           });
         },
       },
