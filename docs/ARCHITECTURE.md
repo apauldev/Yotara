@@ -238,6 +238,13 @@ of failing. Where a missing zone could produce a wrong-but-plausible answer,
 either widen the affected window or reject the request; never let a fallback
 decide which records a user is owed.
 
+### Inbound calendar integration
+
+Calendar integration is deliberately inbound and read-only (ICS feeds fetched
+into local views alongside tasks). Outbound `.ics` exports and token-authenticated
+subscribed task feeds were rejected because publishing casual personal tasks to
+external calendars adds complexity for low value.
+
 ### Security at deployment boundaries
 
 The supported deployment is nginx in front of the API. The API derives
@@ -386,8 +393,7 @@ here.
 - `CONTRIBUTING.md`, `testing.md`, and `docs/RELEASING.md` own contributor and
   release procedures.
 - `DOCKER.md` and `docs/CONFIGURATION.md` own deployment and configuration.
-- `docs/archive/` holds superseded plans and historical snapshots. They are kept
-  for context only and must never be treated as current status.
+- `docs/AUDIT-BACKLOG.md` and `docs/ROADMAP-TODO.md` track consolidated remaining audit items and future roadmap candidates.
 
 When a GitHub Issue changes an architectural decision, update this document in
 the same change. When an Issue only tracks implementation work, leave this

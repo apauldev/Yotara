@@ -30,12 +30,11 @@ not sure where something belongs, this table is the answer.
 | [AUDIT-BACKLOG.md](./AUDIT-BACKLOG.md) | Consolidated open items from security, launch-hardening, code-quality, and UX audits | Contributors, maintainers | Current |
 | [ROADMAP-TODO.md](./ROADMAP-TODO.md) | Consolidated unbuilt feature, performance, and UI-polish roadmap todo list | Contributors, product | Current |
 | [RELEASING.md](./RELEASING.md) | Release pipeline, versioning rules, Docker Hub publishing | Maintainers | Current |
-| [archive/](./archive/README.md) | Superseded plans and historical snapshots, kept for context | Anyone asking "why?" | **Historical — never current** |
 | [assets/](./assets) | Logo, banner, and documentation images | — | Assets |
 
 ## Plans in `docs/plans/`
 
-Active implementation specs are created on demand when starting work; completed or retired specs are archived or consolidated into [ROADMAP-TODO.md](./ROADMAP-TODO.md).
+Active implementation specs are created on demand when starting work; completed or retired specs are removed or consolidated into [AUDIT-BACKLOG.md](./AUDIT-BACKLOG.md) and [ROADMAP-TODO.md](./ROADMAP-TODO.md).
 
 ## At the repository root
 
@@ -72,17 +71,15 @@ schemas. Route tables are hand-maintained and rot fastest — prefer linking to
 **No test counts or version numbers in prose.** They go stale within days. Link
 to CI or the relevant manifest instead.
 
-**Archive, don't leave.** When a plan ships or is abandoned, move it to
-[`docs/archive/`](./archive/README.md), add the banner, and add a row to the
-archive index. A superseded plan left in `docs/` reads as current.
+**Retire, don't leave.** When a plan ships or is abandoned, remove it (or move remaining items into [`ROADMAP-TODO.md`](./ROADMAP-TODO.md) / [`AUDIT-BACKLOG.md`](./AUDIT-BACKLOG.md)). A superseded plan left in `docs/` reads as current; git history preserves prior specs.
 
 **Update the doc in the same change as the code.** If a pull request changes
 behaviour a document describes, that document is part of the pull request.
 
 ## Adding a document
 
-1. Decide whether it is durable reference, an active plan, or a historical record.
-2. Put it in `docs/` (durable), `docs/plans/` (active work, created on demand), or `docs/archive/` (historical).
+1. Decide whether it is durable reference or an active plan.
+2. Put durable references in `docs/` and active plans in `docs/plans/` (created on demand).
 3. Add a row to the matching table above.
 4. Link it from wherever a reader would look for it — not just from this index.
 

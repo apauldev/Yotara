@@ -9,6 +9,6 @@ Planning for Yotara lives on the **[Yotara Roadmap](https://github.com/users/apa
 | Something scoped for a first contribution | [`good first issue`](https://github.com/apauldev/Yotara/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) |
 | Durable architecture, decisions, and known risks | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) |
 | What shipped, release by release | [CHANGELOG.md](./CHANGELOG.md) |
-| The original MVP roadmap and retired plans | [docs/archive/](./docs/archive/README.md) |
+| Consolidated feature & UI polish backlog | [docs/ROADMAP-TODO.md](./docs/ROADMAP-TODO.md) |
 
 The board is authoritative for priority and status. Issues and their Project status are the source of truth — not any document in this repository.
