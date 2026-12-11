@@ -118,7 +118,7 @@ pnpm dev
 
 ### Docker deployment
 
-The stack runs behind a single nginx front on port 8080. Images total ~950 MB (api: ~875 MB, frontend: ~78 MB) and run in ~512 MB RAM.
+The stack runs behind a single nginx front on port 8080. A December 2026 sample measured ~562 MB of images (api: 457 MB, frontend: 105 MB) and ~80 MiB RAM at runtime (runs comfortably on a 512 MB host); see [PROJECT_README.md](./PROJECT_README.md#runtime-footprint-docker-on-ec2) for the measurement context.
 
 ```bash
 # Generate a strong secret for signing session tokens
@@ -171,7 +171,7 @@ For the full setup guide, environment files, workspace commands, and troubleshoo
 | **Today** | See tasks due today alongside events from connected calendars. Overdue work stays visible. |
 | **Upcoming** | Plan your week. Tasks grouped by due date with weekly rhythm. |
 | **Calendar** | Month and week views for tasks and read-only calendar events. Create or reschedule tasks from the grid. |
-| **Projects** | Group related tasks. Custom colors, live task counts, soft delete. |
+| **Projects** | Group work into finite Projects or Ongoing areas with sections, target dates, colors, pinning, manual order, completion, and archival. |
 | **Labels** | Categorize tasks across projects with icons, colors, pinned labels, quick creation, merge, and multi-label filters. |
 | **Completed** | Finished tasks land here. Clear them in bulk, restore, or permanently delete. |
 | **Search** | Full-text search across tasks, projects, and labels with context highlighting. |
@@ -190,7 +190,7 @@ For the full setup guide, environment files, workspace commands, and troubleshoo
 | **Subtasks** | Break big tasks into a single level of smaller steps. |
 | **Simple Mode** | Hide dates and metadata when you just need a flat list. Toggle per task. |
 | **9 Themes** | Light, dark, and colorful themes, with preferences saved to your account. |
-| **Keyboard and touch** | Keyboard navigation, visible focus states, and touch-friendly controls for phones. |
+| **Keyboard and touch** | Global, list, and calendar keyboard shortcuts (`?` help modal), visible focus states, and touch-friendly controls for phones. |
 | **Archive and recovery** | Restore archived or recently deleted work, or permanently remove it. |
 | **Daily insights** | Optional Daily Clarity and Yotara Journal prompts in the task page header. |
 
@@ -285,7 +285,7 @@ Yotara/
     yotara-website/     Static marketing site (yotara.website)
   packages/
     shared/             Domain types, DTOs, auth client
-  docs/                 Architecture, install, configuration, archive
+  docs/                 Architecture, install, configuration, backlogs
   scripts/              Dev runner, release automation, versioning
 ```
 

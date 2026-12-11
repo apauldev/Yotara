@@ -13,7 +13,7 @@ src/
     features/     Feature areas
       auth/         Login, verification, password reset
       error/        404 page
-      onboarding/   Workspace mode picker
+      onboarding/   Six-step startup wizard
       personal/     Personal shell, pages, task components
       shell/        Team-mode shell
       tasks/        Team dashboard
@@ -54,9 +54,9 @@ Playwright also exposes `e2e:ui`, `e2e:debug`, and `e2e:codegen`.
 
 See [CONTRIBUTING.md](../../CONTRIBUTING.md) for the full engineering principles and [testing.md](../../testing.md) for testing patterns.
 
-## Spartan UI
+## UI Primitives & Spartan UI
 
-UI primitives under `src/app/shared/ui` use [spartan-ng](https://www.spartan.ng/). Add new components with the Spartan CLI:
+Most primitives under `src/app/shared/ui` (such as `modal`, `confirm-dialog`, and `markdown-editor`) are standalone Angular components built in-house. `button` uses [spartan-ng](https://www.spartan.ng/) (`@spartan-ng/brain`), while `date-picker` (calendar, date-time, popover) and `time-picker` (popover) compose `@spartan-ng/brain` primitives with in-house shells. Additional Spartan primitives can be generated with:
 
 ```bash
 pnpm exec ng g @spartan-ng/cli:ui accordion

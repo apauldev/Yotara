@@ -1,14 +1,14 @@
 /**
  * Verify that every tracked document under `docs/` has a row in `docs/README.md`.
  *
- * The index promises to cover every document in the repository, but it listed
- * three plans while fourteen were tracked, and missed a second plan tree and
- * two standalone documents. Because the index is hand-maintained, the only
- * durable fix is to make an incomplete index a failing check.
+ * The index promises to cover every document in the repository, but it once
+ * listed only three plans while fourteen were tracked. Because the index is
+ * hand-maintained, the only durable fix is to make an incomplete index a
+ * failing check.
  *
- * Scoped to top-level docs and the two plan trees. `docs/archive/` has its own
- * index, and directories under `docs/assets/` hold no documents. Only tracked
- * files count: a local, untracked draft is not part of the published index.
+ * Scoped to top-level docs and `docs/plans/`. Directories under `docs/assets/`
+ * hold no documents. Only tracked files count: a local, untracked draft is not
+ * part of the published index.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -20,11 +20,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const indexPath = resolve(root, 'docs/README.md');
 const indexSource = readFileSync(indexPath, 'utf8');
 
-const indexedPaths = [
-  /^docs\/[^/]+\.md$/,
-  /^docs\/plans\/[^/]+\.md$/,
-  /^docs\/superpowers\/plans\/[^/]+\.md$/,
-];
+const indexedPaths = [/^docs\/[^/]+\.md$/, /^docs\/plans\/[^/]+\.md$/];
 
 const tracked = execFileSync('git', ['ls-files', 'docs'], { cwd: root, encoding: 'utf8' })
   .split('\n')
@@ -39,9 +35,8 @@ if (required.length === 0) {
   process.exit(1);
 }
 
-// Match the full docs-relative link target, not just the basename. Two tracked
-// plans already share `2026-10-15-sqlite-scaling-and-concurrency.md`; a
-// basename check would accept one row as proof that both are indexed.
+// Match the full docs-relative link target, not just the basename, so two
+// future documents with the same filename cannot share a single index row.
 const missing = required
   .filter((file) => !indexSource.includes(`](${file.replace(/^docs\//, './')})`))
   .sort();

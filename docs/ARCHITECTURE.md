@@ -1,6 +1,6 @@
 # Architecture Guide — Yotara
 
-> **Status:** Living architectural reference. Last reviewed 2026-10-15.
+> **Status:** Living architectural reference. Last reviewed 2026-12-11.
 > **Owner:** @apauldev
 >
 > This document describes architecture, durable engineering decisions, and
@@ -31,8 +31,9 @@ pnpm monorepo. The current product is substantially beyond the original MVP:
   all email/reset/verification endpoints are blocked with `403`, and operators
   provision accounts via `apps/api/src/scripts/manage-user.ts` while rate
   limits, login lockout, CSRF, and `Secure` cookies stay active.
-- Personal task views, projects, labels, archive, search, subtasks, recurring
-  tasks, themes, keyboard shortcuts, and in-app notifications.
+- Personal task views, projects and sections, labels, archive, search, subtasks,
+  recurring tasks, inbound read-only ICS calendars, themes, keyboard shortcuts,
+  and in-app notifications.
 - Docker deployment behind nginx, published container images, OpenAPI docs,
   CI checks, CodeQL, gitleaks, Dependabot, and release automation.
 
@@ -238,6 +239,13 @@ of failing. Where a missing zone could produce a wrong-but-plausible answer,
 either widen the affected window or reject the request; never let a fallback
 decide which records a user is owed.
 
+### Inbound calendar integration
+
+Calendar integration is deliberately inbound and read-only (ICS feeds fetched
+into local views alongside tasks). Outbound `.ics` exports and token-authenticated
+subscribed task feeds were rejected because publishing casual personal tasks to
+external calendars adds complexity for low value.
+
 ### Security at deployment boundaries
 
 The supported deployment is nginx in front of the API. The API derives
@@ -291,8 +299,8 @@ Security-sensitive behavior belongs at the boundary where it can be enforced:
   `localStorage` access.
 - Error handling, rate limiting, auth hardening, database hygiene, and Docker
   hardening have received focused follow-up work.
-- API route tests now cover auth, tasks, projects, labels, search,
-  notifications, profile, health, and OpenAPI behavior.
+- API route tests now cover auth, tasks, projects, sections, labels, calendar,
+  search, notifications, profile, health, root, and OpenAPI behavior.
 - The release pipeline publishes pre-built images and gates publishing on CI.
 - The project has a credible contributor path through setup documentation,
   issue templates, OpenAPI, and automated checks.
@@ -348,8 +356,8 @@ Issues rather than here, so this document cannot drift out of sync with them.
 | Product model and UX | Document the meaning of `done`, `archived`, `simpleMode`, and search results before adding more workflow concepts. |
 | Team-mode boundary | Preserve workspace-scoped seams in new code, while keeping personal mode the supported center of gravity. |
 
-Future features such as calendar, import/export, task duplication, bulk
-actions, undo, natural-language capture, and PWA support are product Issues,
+Future features such as data import, read-only project sharing, project-level
+collaboration, task duplication, bulk actions, and PWA support are product Issues,
 not architectural commitments. They should not change the core system shape
 without an explicit design decision.
 
@@ -386,8 +394,7 @@ here.
 - `CONTRIBUTING.md`, `testing.md`, and `docs/RELEASING.md` own contributor and
   release procedures.
 - `DOCKER.md` and `docs/CONFIGURATION.md` own deployment and configuration.
-- `docs/archive/` holds superseded plans and historical snapshots. They are kept
-  for context only and must never be treated as current status.
+- `docs/AUDIT-BACKLOG.md` and `docs/ROADMAP-TODO.md` track consolidated remaining audit items and future roadmap candidates.
 
 When a GitHub Issue changes an architectural decision, update this document in
 the same change. When an Issue only tracks implementation work, leave this

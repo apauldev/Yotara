@@ -217,7 +217,7 @@ All workflows live in [`.github/workflows/`](./.github/workflows).
 | [`release.yml`](./.github/workflows/release.yml) | CI completes on `main`, or manual dispatch | Version bump, changelog, tag, GitHub Release, Docker Hub publishing |
 | [`codeql.yml`](./.github/workflows/codeql.yml) | Scheduled and on push/PR | CodeQL static analysis |
 | [`secret-scan.yml`](./.github/workflows/secret-scan.yml) | Push and pull requests | Secret scanning |
-| [`docs-consistency.yml`](./.github/workflows/docs-consistency.yml) | Changes to docs, Markdown, or `apps/api/.env.example` | Verifies every variable in `apps/api/.env.example` is documented in [docs/CONFIGURATION.md](./docs/CONFIGURATION.md) |
+| [`docs-consistency.yml`](./.github/workflows/docs-consistency.yml) | Changes to docs, Markdown, or `apps/api/.env.example` | Verifies every variable in `apps/api/.env.example` is documented in [docs/CONFIGURATION.md](./docs/CONFIGURATION.md) and every tracked doc under `docs/` is indexed in [docs/README.md](./docs/README.md) |
 | [`pr-agent.yml`](./.github/workflows/pr-agent.yml) | Pull requests | Automated PR review |
 
 The `ci.yml` job breakdown and which checks are advisory are documented in [testing.md](./testing.md#5-cicd-integration).
@@ -234,6 +234,8 @@ See [testing.md](./testing.md) for patterns and best practices.
 |:---|:---|:---|
 | API | Node test runner + tsx | `apps/api/src/**/*.test.ts` |
 | Frontend | Karma + Jasmine | `apps/frontend/src/app/**/*.spec.ts` |
+| Shared | Node test runner | `packages/shared/tests/*.test.ts` |
+| Scripts | Node test runner | `scripts/*.test.mjs` |
 | E2E | Playwright | `apps/frontend/e2e/specs/**` |
 
 Quick commands:
