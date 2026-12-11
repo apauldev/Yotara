@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.99.1](https://github.com/apauldev/Yotara/compare/v0.99.0...v0.99.1) (2026-12-11)
+
+
+### Documentation
+
+* **architecture:** sync current features, route tests, and review date ([8c4dd40](https://github.com/apauldev/Yotara/commit/8c4dd40f5b9481dda517576ad0f13e934a4a7d09))
+* correct consolidated backlog facts and doc policy ([d0ca45e](https://github.com/apauldev/Yotara/commit/d0ca45e25192fdc42e53ac593f4db9704d9d1a4a)), closes [#371](https://github.com/apauldev/Yotara/issues/371)
+* **frontend:** clarify which UI primitives use Spartan ([ba6d7c1](https://github.com/apauldev/Yotara/commit/ba6d7c1e4683242bb399ab2c7bb07ed775646d09))
+* remove historical archive and update doc references ([6f3c6cf](https://github.com/apauldev/Yotara/commit/6f3c6cf433597ae9adfb311b78bdaeac536f1f80))
+* remove shipped plans and consolidate audit and roadmap backlogs ([384c1ba](https://github.com/apauldev/Yotara/commit/384c1bab93d99cf800b42430dea6a076b880dfbb))
+* sync testing, contributing, and frontend README with CI and UI layout ([5d0c444](https://github.com/apauldev/Yotara/commit/5d0c4441af34a8168e5e6de5e287124e68155a7c))
+* update PROJECT_README and README with current features and EC2 footprint ([fadfbcd](https://github.com/apauldev/Yotara/commit/fadfbcd962daf89eefea6514d49e9e5e1c93d504))
+
 ## [0.99.0](https://github.com/apauldev/Yotara/compare/v0.98.1...v0.99.0) (2026-12-10)
 
 
