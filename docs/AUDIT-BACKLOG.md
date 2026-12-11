@@ -51,7 +51,7 @@ Consolidated open items from Yotara's security, launch-hardening, code-quality, 
 - [ ] **Reset-link expiry mismatch (`#371`):** `dev-reset-store.ts` expires tokens in 10 minutes while `auth.ts` sets `expiresIn: 900` (15 min) and `forgot-password.component.ts` copy says 15 minutes — align to one value.
 - [ ] **Recurring `"every other <X> on <day>"` parser (`#394`):** `RECURRING_BEFORE_PATTERN` in `task-due-date-parser.ts` misses non-adjacent `"every other ... on <day>"` phrases.
 - [ ] **Docker smoke IPv4/IPv6 check (`#402`):** Verify `localhost:3000` health/smoke checks in `scripts/docker-smoke.sh` and `scripts/docker-api-smoke.sh` work cleanly on dual-stack hosts.
-- [ ] **Small docs & test hygiene:** Add a pre-release verification checklist to `docs/RELEASING.md` (`#172`), add the architecture diagram to `PROJECT_README.md` (`#18`), add missing invalid-priority / empty-title tests (`#12`), and adopt or retire unused `hlmBtn` (`#55`).
+- [ ] **Small docs & test hygiene:** Add a pre-release verification checklist to `docs/RELEASING.md` (`#172`), add missing invalid-priority / empty-title tests (`#12`), and adopt or retire unused `hlmBtn` (`#55`).
 
 ---
 

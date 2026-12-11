@@ -13,6 +13,24 @@ Yotara is a TypeScript pnpm monorepo with four workspaces:
 - `apps/yotara-website` — static marketing site, deployed to yotara.website
 - `packages/shared` — shared domain types, DTOs, and the auth client
 
+```text
+Angular frontend (apps/frontend, :4200 / nginx :8080)
+  ├─ route guards, personal/team shells, pages, shared UI
+  ├─ services and signals for client state
+  └─ @yotara/shared domain/auth package
+          │ HTTP + session cookies
+          ▼
+Fastify API (apps/api, :3000)
+  ├─ auth bridge (Better Auth), CORS, CSRF, rate limits
+  ├─ route schemas and OpenAPI (/docs)
+  └─ domain services + Drizzle ORM
+          │
+          ▼
+SQLite database (WAL mode, single-writer immediate transactions)
+```
+
+See [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for the full architectural reference.
+
 ## Where to look
 
 | Question | Document |
@@ -30,17 +48,20 @@ Yotara is a TypeScript pnpm monorepo with four workspaces:
 The Angular application contains:
 
 - Login, sign-up, email verification, and password reset flows — plus Private instance mode (`LOCAL_ACCOUNTS=true`) with username-only sign-in and an inline admin-reset notice
-- Auth and onboarding guards, with workspace-mode routing
-- Personal shell with task list, projects, labels, archive, search, notifications, and settings
+- Auth and onboarding guards, with workspace-mode routing and a six-step startup wizard (identity/photo, theme, workflow defaults, starter projects & labels, quick-add tips, first task)
+- Personal shell with task list (Inbox, Today, Upcoming), calendar (`/calendar`), projects (`/projects`, `/projects/:id`), labels (`/labels`), archive/completed (`/archive`), search (`/search`), notifications (`/notifications`), and settings (`/settings`)
 - Team shell with a dashboard
-- Task detail modal for create and edit, including subtasks and recurrence
+- Quick-capture bar (`#label`, `@project`, `!priority`, natural-language dates) and task detail modal for create and edit, including subtasks and recurrence
+- Projects with `Project` vs `Ongoing area` kinds, target dates, Markdown descriptions, sections, completion/archival, pinning, and manual ordering
+- Inbound read-only ICS calendar sync displayed alongside tasks on Today and Calendar
 - Recurring tasks (daily, weekly, monthly, yearly) with month-end and leap-year handling
 - Icon-first labels with a single management surface, pinned labels, merge, and quick-create from capture or the task modal
 - Multi-label assignment and server-side task-list filtering (`?labels=id1,id2`, Any/All)
+- Simple Mode per task and optional Daily Clarity / Yotara Journal prompts
 - 9 color themes with dark mode (Floral Blossoms light, Ember Hearth warm dark)
 - Markdown descriptions with a format toolbar and sanitized preview
 - Full-text search across tasks, projects, and labels
-- Keyboard shortcuts for navigation
+- Global, task-list, and calendar keyboard shortcuts with a `?` help modal
 - Data export (JSON and CSV) from settings
 
 ### Routes
@@ -51,7 +72,7 @@ The Angular application contains:
 |:---|:---|:---|
 | Auth | `/login`, `/verify-email`, `/forgot-password`, `/reset-password` | `/verify-email` has no auth guard, because the emailed link is opened before a session exists. In Private instance mode (`LOCAL_ACCOUNTS=true`), signup is hidden and `/forgot-password` / `/reset-password` show an admin-contact message. |
 | Onboarding | `/onboarding` | Six-step startup wizard guarded by `authGuard` and `onboardingGuard` |
-| Personal shell | `/tasks`, `/projects`, `/projects/:id`, `/labels`, `/archive`, `/settings`, `/notifications`, `/search` | Selected by `personalModeMatchGuard` |
+| Personal shell | `/tasks`, `/calendar`, `/projects`, `/projects/:id`, `/labels`, `/archive`, `/settings`, `/notifications`, `/search` | Selected by `personalModeMatchGuard` |
 | Team shell | `/dashboard` | Selected by `teamModeMatchGuard`; team mode is not yet a complete feature |
 | Fallback | `**` | Animated 404 page |
 
@@ -91,10 +112,10 @@ The Drizzle ORM view of the schema is defined in [`apps/api/src/db/schema.ts`](.
 | Group | Tables |
 |:---|:---|
 | Better Auth | `user`, `session`, `account`, `verification` |
-| Application | `projects`, `tasks`, `labels`, `task_labels` |
-| Operational | `email_sends`, `blocked_ips`, `notifications`, `login_attempts` |
+| Application | `projects`, `project_sections`, `tasks`, `labels`, `task_labels`, `calendar_sources`, `calendar_events`, `notifications` |
+| Operational | `email_sends`, `blocked_ips`, `login_attempts` |
 
-Tasks support soft delete (`deletedAt`) and an `archived` status distinct from `done`. Projects are soft-deleted and restorable.
+Tasks support soft delete (`deletedAt`) and an `archived` status distinct from `done`. Projects support completion (`completedAt`), archival (`archivedAt`), soft delete (`deletedAt`), and legacy Inbox retirement (`retiredAt`). Connected `calendar_sources` encrypt private feed URLs at rest.
 
 The API bootstraps the SQLite schema on startup and enables WAL mode, so a fresh clone needs no migration step. The database defaults to `./data/yotara.db` locally.
 
@@ -172,6 +193,18 @@ pnpm typecheck
 pnpm test
 pnpm build
 ```
+
+## Runtime footprint (Docker on EC2)
+
+Measured on the live self-hosted EC2 deployment (`v0.99.0`):
+
+| Service | Image size | Live RAM usage |
+|:---|---:|---:|
+| **API** (`apauldev2/yotara-api`) | 457 MB | ~75 MiB |
+| **Frontend** (`apauldev2/yotara-frontend`, nginx) | 105 MB | ~4 MiB |
+| **Total** | **~562 MB** | **~80 MiB** |
+
+The two-container stack runs comfortably on a 512 MB RAM host.
 
 ## Local development notes
 
