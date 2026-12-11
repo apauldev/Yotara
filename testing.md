@@ -6,9 +6,11 @@ This document covers the testing strategies, patterns, and commands used across 
 
 | Command | Description |
 |:---|:---|
-| `pnpm test` | Run all test suites |
+| `pnpm test` | Run all test suites (`@yotara/api`, `@yotara/frontend`, `@yotara/shared`, and `scripts/*.test.mjs`) |
 | `pnpm --filter @yotara/api test` | API tests only |
 | `pnpm --filter @yotara/frontend test` | Frontend unit tests only |
+| `pnpm --filter @yotara/shared test` | Shared package unit tests only |
+| `pnpm test:scripts` | Root script tests (`scripts/*.test.mjs`) |
 | `pnpm --filter @yotara/frontend e2e` | Playwright E2E tests (servers must be running) |
 
 ## 1. Backend Testing (`apps/api`)
@@ -300,22 +302,21 @@ redirected to `/login`).
 |:---|:---|
 | `static-analysis` | `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, and `pnpm audit --audit-level=high` |
 | `test` | `pnpm test` — the API and frontend suites |
-| `coverage` | `pnpm test:coverage`, uploaded to Codecov |
+| `coverage` | `pnpm test:coverage` (`c8` and Karma coverage gates + `test:scripts`), uploaded to Codecov |
 | `build` | `pnpm build` across the workspace |
 | `e2e` | The Playwright suite against a live API and frontend |
 | `docker-and-smoke` | Builds both images, then `pnpm smoke:docker` against the Compose stack |
 | `docker-api-native` | Builds the API image natively for amd64 and arm64, then `pnpm smoke:docker:api` |
 
-Two checks are advisory and will not fail a build: the `coverage` job
-(`continue-on-error: true`, `fail_ci_if_error: false`) and the `pnpm audit` step
-inside `static-analysis` (`continue-on-error: true`).
+`pnpm test:coverage` enforces coverage thresholds and will fail CI if coverage drops; two steps remain advisory and will not fail a build: the Codecov upload step inside `coverage` (`fail_ci_if_error: false`) and the `pnpm audit` step inside `static-analysis` (`continue-on-error: true`).
 
 **Note the `paths-ignore` list.** Changes limited to `**.md`, `docs/**`, or
 `screenshots/**` skip `ci.yml` entirely, so a docs-only pull request runs none of
 the jobs above. One separate workflow covers that gap: `docs-consistency.yml`
 checks that every variable in `apps/api/.env.example` appears in
-[docs/CONFIGURATION.md](./docs/CONFIGURATION.md). Run it locally with
-`pnpm docs:check:env`.
+[docs/CONFIGURATION.md](./docs/CONFIGURATION.md) and every tracked document under
+`docs/` is indexed in [docs/README.md](./docs/README.md). Run them locally with
+`pnpm docs:check:env` and `pnpm docs:check:index`.
 
 Other workflows: `release.yml` (see [docs/RELEASING.md](./docs/RELEASING.md)),
 `codeql.yml`, `secret-scan.yml`, and `pr-agent.yml`.
