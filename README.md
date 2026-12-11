@@ -34,12 +34,16 @@ Yotara helps focused people capture tasks, plan their week, and finish without t
 ## Screenshots
 
 <p align="center">
-  <img src="./screenshots/screen.png" alt="Yotara today view" width="48%" />
-  <img src="./screenshots/screen-2.png" alt="Yotara projects view" width="48%" />
+  <img src="./apps/yotara-website/assets/today.webp" alt="Yotara today view" width="48%" />
+  <img src="./apps/yotara-website/assets/project2.webp" alt="Yotara project detail view" width="48%" />
 </p>
 
 <p align="center">
-  <img src="./screenshots/screen-3.png" alt="Yotara inbox view" width="48%" />
+  <img src="./apps/yotara-website/assets/inbox.webp" alt="Yotara inbox view" width="48%" />
+</p>
+
+<p align="center">
+  <img src="./apps/yotara-website/assets/capture.webp" alt="Yotara quick capture with natural-language dates" width="80%" />
 </p>
 
 <p align="center"><sub><i>A calm, settled personal-mode experience.</i></sub></p>
