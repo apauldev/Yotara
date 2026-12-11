@@ -118,7 +118,7 @@ pnpm dev
 
 ### Docker deployment
 
-The stack runs behind a single nginx front on port 8080. Images total ~562 MB (api: 457 MB, frontend: 105 MB) and use ~80 MiB RAM at runtime (runs comfortably on a 512 MB host).
+The stack runs behind a single nginx front on port 8080. A December 2026 sample measured ~562 MB of images (api: 457 MB, frontend: 105 MB) and ~80 MiB RAM at runtime (runs comfortably on a 512 MB host); see [PROJECT_README.md](./PROJECT_README.md#runtime-footprint-docker-on-ec2) for the measurement context.
 
 ```bash
 # Generate a strong secret for signing session tokens

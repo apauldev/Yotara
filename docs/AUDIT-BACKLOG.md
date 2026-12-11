@@ -1,6 +1,6 @@
 # Audit & Code Quality Backlog
 
-Consolidated open items from Yotara's security, launch-hardening, code-quality, UX, and issue-triage audits, verified against `v0.99.0`. Everything already shipped from those audits has been removed.
+Consolidated open items from Yotara's security, launch-hardening, code-quality, UX, and issue-triage audits, verified against the current release (see [`package.json`](../package.json)). Everything already shipped from those audits has been removed.
 
 > **Scope:** Security, ops hardening, code quality, open bugs, and UX/a11y polish from prior audits. Product features and future roadmap work live separately.
 
@@ -27,7 +27,7 @@ Consolidated open items from Yotara's security, launch-hardening, code-quality, 
 ### 2.1 Backend (`apps/api`)
 - [ ] **OpenAPI vs. DTO contract (`BE-4`):** Derive OpenAPI schemas from types or add contract tests verifying `apps/api/src/docs/openapi.ts` (1,833 lines) matches `packages/shared/src/domain.ts`.
 - [ ] **Search mapper deduplication (`BE-6`):** Reuse `task-mapper.ts` and project mappers in `apps/api/src/routes/search.ts` instead of maintaining duplicate row mappers.
-- [ ] **Standardize errors & auth guards (`BE-7`):** Standardize on `AppError` (replace ~48 `sendNotFound`/`sendBadRequest` calls) and remove unreachable `if (!request.userId)` branches in `routes/tasks.ts`.
+- [ ] **Standardize errors & auth guards (`BE-7`):** Standardize on `AppError` (replace the remaining ~44 `sendNotFound`/`sendBadRequest` calls) and remove unreachable `if (!request.userId)` branches in `routes/tasks.ts`.
 - [ ] **Split complexity hotspots (`BE-8`):** Break up `docs/openapi.ts`, `lib/calendar-parse.ts`, `db/client.ts`, `lib/calendar-fetch.ts`, and `routes/tasks.ts`.
 - [ ] **API test isolation & factories (`BE-9`):** Extract shared `createAuthedApp()` / `signUpAndGetCookie()` helpers and make `db/test-db.ts` setup explicit instead of relying on import side effects.
 
@@ -39,7 +39,7 @@ Consolidated open items from Yotara's security, launch-hardening, code-quality, 
 ### 2.3 Cross-Cutting, Tooling & CI
 - [ ] **Deduplicate shared logic (`CC-1`):** Move shared avatar MIME/magic-byte validation (`apps/api/src/lib/avatar.ts` vs. `apps/frontend/src/app/shared/utils/avatar.ts`), identical `fetchRecentlyCompletedTasks$` / `getArchivedTasks` calls in `task-api.service.ts`, and duplicate hardcoded-color regex guards (`scripts/eslint-no-hardcoded-color.mjs` vs. `apps/frontend/stylelint-no-hardcoded-color.mjs`) into shared helpers.
 - [ ] **Unused dependencies (`CC-2`):** Verify `ngx-markdown` dynamic import usage and remove unused `katex`, `marked-katex-extension`, and `@tailwindcss/upgrade`.
-- [ ] **HTTP credentials interceptor (`CC-3`):** Centralize the ~101 `withCredentials: true` options across core frontend services into an interceptor or base HTTP client.
+- [ ] **HTTP credentials interceptor (`CC-3`):** Centralize the ~62 `withCredentials: true` options across core frontend services into an interceptor or base HTTP client.
 - [ ] **E2E against production build (`TC-3`):** Run Playwright E2E against the built static bundle instead of `ng serve` + `tsx watch`, add 1 CI retry, and replace API log scraping in `global-setup.ts`.
 - [ ] **Marketing site guardrails (`DC-7`):** Bring `apps/yotara-website/` under lint/format checks and reduce duplicated nav/footer HTML.
 - [ ] **Markdown format check (`TC-5`):** Remove `*.md` from `.prettierignore` or add a docs formatting check in CI.
@@ -48,7 +48,7 @@ Consolidated open items from Yotara's security, launch-hardening, code-quality, 
 
 ## 3. Open Bugs & Small Hygiene
 
-- [ ] **Reset-link expiry mismatch (`#371`):** `dev-reset-store.ts` expires tokens in 10 minutes while `auth.ts` sets `expiresIn: 900` (15 min) and `forgot-password.component.ts` copy says 15 minutes — align to one value.
+- [ ] **Reset-link expiry mismatch (`#371`):** `dev-reset-store.ts` expires dev links in 10 minutes while production reset tokens last 1 hour (`resetPasswordTokenExpiresIn: 3600` in `auth.ts`, matching the email copy) and a dev-only line in `forgot-password.component.ts` still says "15 minutes" — align the dev store and its copy, or document the different windows.
 - [ ] **Recurring `"every other <X> on <day>"` parser (`#394`):** `RECURRING_BEFORE_PATTERN` in `task-due-date-parser.ts` misses non-adjacent `"every other ... on <day>"` phrases.
 - [ ] **Docker smoke IPv4/IPv6 check (`#402`):** Verify `localhost:3000` health/smoke checks in `scripts/docker-smoke.sh` and `scripts/docker-api-smoke.sh` work cleanly on dual-stack hosts.
 - [ ] **Small docs & test hygiene:** Add a pre-release verification checklist to `docs/RELEASING.md` (`#172`), add missing invalid-priority / empty-title tests (`#12`), and adopt or retire unused `hlmBtn` (`#55`).
@@ -68,5 +68,5 @@ Consolidated open items from Yotara's security, launch-hardening, code-quality, 
 - [ ] **Actionable notifications + bell icon:** Replace `faEnvelope` with `faBell` in `personal-shell` and `notifications-page`, and navigate to/open `notif.taskId` on notification click instead of only marking read.
 - [ ] **Eliminate dual search bar on `/search`:** Coordinate topbar search and `search-page.component.html` so two search bars are not stacked vertically.
 - [ ] **Simplify profile menu:** Remove the redundant `"Stay and Focus"` dismiss button and simplify the profile popover.
-- [ ] **Fix duplicate `<h1>` & add skip link:** Change `<h1>{{ now() | date: 'EEEE' }}</h1>` in `personal-shell.component.html` to a non-heading element so each page has one `<h1>`, and add a `"Skip to main content"` link.
+- [ ] **Add skip link & verify heading hierarchy:** Add a `"Skip to main content"` link in `personal-shell.component.html`. The shell's weekday `<h1>` is currently the only `<h1>` in personal mode — keep it as the page heading.
 - [ ] **Touch targets & dark-theme contrast:** Ensure compact task-card checkboxes/actions meet $\ge 44 \times 44\text{px}$ tap targets on touch viewports, and increase contrast between `--surface-card` and `--surface-container-low` in dark themes (`Night`).

@@ -1,6 +1,6 @@
 # Roadmap & Feature Todo List
 
-Consolidated backlog of unbuilt features, performance work, and UI polish items to pick and prioritize for Yotara's roadmap (post-`v0.99.0`).
+Consolidated backlog of unbuilt features, performance work, and UI polish items to pick and prioritize for Yotara's roadmap (current version in [`package.json`](../package.json)).
 
 > **Companion backlog:** Security, launch-hardening, code-quality, bug, and UX-audit items live in [docs/AUDIT-BACKLOG.md](./AUDIT-BACKLOG.md).
 
@@ -8,7 +8,7 @@ Consolidated backlog of unbuilt features, performance work, and UI polish items 
 
 ## 1. Personal-Mode Finish Line (Unbuilt Items)
 
-> Core project lifecycle, ongoing areas, pinning, manual order, and sections already shipped. Only **Data Import** and **Read-Only Sharing** remain from the personal-mode completion bar.
+> Core project lifecycle, ongoing areas, pinning, manual order, and sections already shipped. From the personal-mode completion bar, **Data Import** and **Read-Only Sharing** remain below; the capture-and-completion daily-loop items are still open and tracked in [docs/AUDIT-BACKLOG.md](./AUDIT-BACKLOG.md) §4.1.
 
 ### 1.1 Browser-Side Data Import (`Settings → Import data`)
 - [ ] **Local CSV parser & limits:** Parse UTF-8 BOM, CRLF, quoted commas, escaped quotes, and multiline cells strictly in the browser (e.g. `papaparse` behind an import service; raw CSV never uploaded, logged, or persisted). Enforce client bounds (e.g. 5 MB / 10,000 rows / 100 columns / 16,384 chars per cell).

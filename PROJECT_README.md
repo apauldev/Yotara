@@ -196,7 +196,7 @@ pnpm build
 
 ## Runtime footprint (Docker on EC2)
 
-Measured on the live self-hosted EC2 deployment (`v0.99.0`):
+Sampled on the live self-hosted EC2 deployment on 2026-12-11 (Docker image sizes and live container RSS; version from [`package.json`](./package.json)):
 
 | Service | Image size | Live RAM usage |
 |:---|---:|---:|

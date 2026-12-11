@@ -32,7 +32,7 @@ not sure where something belongs, this table is the answer.
 | [RELEASING.md](./RELEASING.md) | Release pipeline, versioning rules, Docker Hub publishing | Maintainers | Current |
 | [assets/](./assets) | Logo, banner, and documentation images | — | Assets |
 
-## Plans in `docs/plans/`
+## Active plans
 
 Active implementation specs are created on demand when starting work; completed or retired specs are removed or consolidated into [AUDIT-BACKLOG.md](./AUDIT-BACKLOG.md) and [ROADMAP-TODO.md](./ROADMAP-TODO.md).
 
@@ -63,13 +63,18 @@ the other links to it. Setup lives in `INSTALL.md`; environment variables live i
 schemas. Route tables are hand-maintained and rot fastest — prefer linking to
 `apps/frontend/src/app/app.routes.ts` and the OpenAPI spec over copying them.
 
-**Status never lives in a document.** Priority and status belong to the
-[roadmap board](https://github.com/users/apauldev/projects/1) and Issues.
-`CHANGELOG.md` owns completed work. Do not add sprint plans, backlog tables, or
-"recently completed" checklists to `ARCHITECTURE.md` or anywhere else.
+**Status belongs to Issues and the roadmap board.** Priority and status live in
+the [roadmap board](https://github.com/users/apauldev/projects/1) and Issues;
+`CHANGELOG.md` owns completed work. The two consolidated backlogs
+([AUDIT-BACKLOG.md](./AUDIT-BACKLOG.md), [ROADMAP-TODO.md](./ROADMAP-TODO.md))
+are the designated exception: they collect open items as pointers to Issues,
+not priority or status. Do not add sprint plans or "recently completed"
+checklists to `ARCHITECTURE.md` or other durable-reference docs.
 
-**No test counts or version numbers in prose.** They go stale within days. Link
-to CI or the relevant manifest instead.
+**No test counts or version numbers in durable reference prose.** They go stale
+within days. Link to CI or the relevant manifest instead. Point-in-time
+operational measurements (image size, RAM) may be recorded only with the date
+and how they were measured.
 
 **Retire, don't leave.** When a plan ships or is abandoned, remove it (or move remaining items into [`ROADMAP-TODO.md`](./ROADMAP-TODO.md) / [`AUDIT-BACKLOG.md`](./AUDIT-BACKLOG.md)). A superseded plan left in `docs/` reads as current; git history preserves prior specs.
 
