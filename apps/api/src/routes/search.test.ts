@@ -617,6 +617,65 @@ test('full frontend search smoke test: active search + archive search + response
   assert.equal(archiveRes.json().tasks.length, 0); // No completed tasks yet
 });
 
+test('search isolates projects, labels, and completed tasks across users (IDOR)', async () => {
+  const app = await getApp();
+  const ownerCookie = await signUpAndGetCookie(`idor-search-owner-${randomUUID()}@example.com`);
+  const attackerCookie = await signUpAndGetCookie(
+    `idor-search-attacker-${randomUUID()}@example.com`,
+  );
+
+  const token = `Zircon${randomUUID().slice(0, 8)}`;
+  const projRes = await app.inject({
+    method: 'POST',
+    url: '/projects',
+    headers: { cookie: ownerCookie },
+    payload: { name: `${token} Project`, description: `${token} desc` },
+  });
+  assert.equal(projRes.statusCode, 201);
+  const projectId = projRes.json().id as string;
+
+  const lblRes = await app.inject({
+    method: 'POST',
+    url: '/labels',
+    headers: { cookie: ownerCookie },
+    payload: { name: `${token}-label` },
+  });
+  assert.equal(lblRes.statusCode, 201);
+  const labelId = lblRes.json().id as string;
+
+  const taskRes = await app.inject({
+    method: 'POST',
+    url: '/tasks',
+    headers: { cookie: ownerCookie },
+    payload: {
+      title: 'Plain title',
+      projectId,
+      labels: [labelId],
+    },
+  });
+  assert.equal(taskRes.statusCode, 201);
+
+  const ownerRes = await app.inject({
+    method: 'GET',
+    url: `/tasks/search?q=${token}&completed=all`,
+    headers: { cookie: ownerCookie },
+  });
+  assert.equal(ownerRes.statusCode, 200);
+  assert.equal(ownerRes.json().tasks.length, 1);
+  assert.equal(ownerRes.json().projects.length, 1);
+  assert.equal(ownerRes.json().labels.length, 1);
+
+  const attackerRes = await app.inject({
+    method: 'GET',
+    url: `/tasks/search?q=${token}&completed=all`,
+    headers: { cookie: attackerCookie },
+  });
+  assert.equal(attackerRes.statusCode, 200);
+  assert.equal(attackerRes.json().tasks.length, 0);
+  assert.equal(attackerRes.json().projects.length, 0);
+  assert.equal(attackerRes.json().labels.length, 0);
+});
+
 test('cleanup shared search test database', async () => {
   if (sharedDbFile) {
     rmSync(sharedDbFile, { force: true });

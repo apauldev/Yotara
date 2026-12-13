@@ -395,6 +395,15 @@ test('events are projected onto the reader\u2019s zone and never carry the URL',
     assert.equal(event.endTime, '09:30');
     assert.ok(!response.body.includes('secret-token'), 'the secret URL must not appear in events');
 
+    const otherCookie = await signUpAndGetCookie(`events-other-${randomUUID()}@example.com`);
+    const otherEvents = await ctx.app.inject({
+      method: 'GET',
+      url: '/calendar/events?from=2026-03-01&to=2026-03-31&tz=America/New_York',
+      headers: { cookie: otherCookie },
+    });
+    assert.equal(otherEvents.statusCode, 200);
+    assert.deepEqual(otherEvents.json(), []);
+
     const rows = db.select({ id: calendarEvents.id }).from(calendarEvents).all();
     assert.equal(rows.length, 1);
   } finally {

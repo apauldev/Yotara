@@ -1257,3 +1257,119 @@ test('DELETE /projects/:id?keepTasks=false retires instead of erasing when previ
     await ctx.cleanup();
   }
 });
+
+test('projects endpoints reject cross-user access and leave owner data unchanged (IDOR)', async () => {
+  const ctx = await createAuthedApp();
+
+  try {
+    const ownerCookie = await signUpAndGetCookie(`idor-proj-owner-${randomUUID()}@example.com`);
+    const attackerCookie = await signUpAndGetCookie(
+      `idor-proj-attacker-${randomUUID()}@example.com`,
+    );
+
+    const projectRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/projects',
+      headers: { cookie: ownerCookie },
+      payload: { name: 'Private Project', description: 'Owner only', color: 'sage' },
+    });
+    assert.equal(projectRes.statusCode, 201);
+    const projectId = projectRes.json().id as string;
+
+    const taskRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie: ownerCookie },
+      payload: { title: 'Completed item', projectId },
+    });
+    assert.equal(taskRes.statusCode, 201);
+    const taskId = taskRes.json().id as string;
+    const doneRes = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/tasks/${taskId}`,
+      headers: { cookie: ownerCookie },
+      payload: { completed: true },
+    });
+    assert.equal(doneRes.statusCode, 200);
+
+    const crossRead = await ctx.app.inject({
+      method: 'GET',
+      url: `/projects/${projectId}`,
+      headers: { cookie: attackerCookie },
+    });
+    assert.equal(crossRead.statusCode, 404);
+
+    const crossTasks = await ctx.app.inject({
+      method: 'GET',
+      url: `/projects/${projectId}/tasks`,
+      headers: { cookie: attackerCookie },
+    });
+    assert.equal(crossTasks.statusCode, 404);
+
+    const crossPatch = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/projects/${projectId}`,
+      headers: { cookie: attackerCookie },
+      payload: { name: 'Hijacked', pinned: true },
+    });
+    assert.equal(crossPatch.statusCode, 404);
+
+    const crossComplete = await ctx.app.inject({
+      method: 'POST',
+      url: `/projects/${projectId}/complete`,
+      headers: { cookie: attackerCookie },
+    });
+    assert.equal(crossComplete.statusCode, 404);
+
+    const crossReopen = await ctx.app.inject({
+      method: 'POST',
+      url: `/projects/${projectId}/reopen`,
+      headers: { cookie: attackerCookie },
+    });
+    assert.equal(crossReopen.statusCode, 404);
+
+    const crossArchive = await ctx.app.inject({
+      method: 'POST',
+      url: `/projects/${projectId}/archive`,
+      headers: { cookie: attackerCookie },
+    });
+    assert.equal(crossArchive.statusCode, 404);
+
+    const crossUnarchive = await ctx.app.inject({
+      method: 'POST',
+      url: `/projects/${projectId}/unarchive`,
+      headers: { cookie: attackerCookie },
+    });
+    assert.equal(crossUnarchive.statusCode, 404);
+
+    for (const keepTasks of ['true', 'false']) {
+      const crossDelete = await ctx.app.inject({
+        method: 'DELETE',
+        url: `/projects/${projectId}?keepTasks=${keepTasks}`,
+        headers: { cookie: attackerCookie },
+      });
+      assert.equal(crossDelete.statusCode, 404);
+    }
+
+    const ownerVerify = await ctx.app.inject({
+      method: 'GET',
+      url: `/projects/${projectId}`,
+      headers: { cookie: ownerCookie },
+    });
+    assert.equal(ownerVerify.statusCode, 200);
+    assert.equal(ownerVerify.json().name, 'Private Project');
+    assert.equal(ownerVerify.json().pinned, false);
+    assert.equal(ownerVerify.json().completedAt, undefined);
+    assert.equal(ownerVerify.json().archivedAt, undefined);
+
+    const ownerTasks = await ctx.app.inject({
+      method: 'GET',
+      url: `/projects/${projectId}/tasks`,
+      headers: { cookie: ownerCookie },
+    });
+    assert.equal(ownerTasks.statusCode, 200);
+    assert.equal(ownerTasks.json().length, 1);
+  } finally {
+    await ctx.cleanup();
+  }
+});

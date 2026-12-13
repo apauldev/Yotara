@@ -2785,3 +2785,239 @@ test('POST /tasks/:id/restore restores unfiled tasks sharing the same deletedAt 
     await ctx.cleanup();
   }
 });
+
+test('tasks endpoints enforce ownership across direct mutations, batch updates, and foreign FKs (IDOR)', async () => {
+  const ctx = await createAuthedApp();
+
+  try {
+    const ownerCookie = await signUpAndGetCookie(`idor-task-owner-${randomUUID()}@example.com`);
+    const attackerCookie = await signUpAndGetCookie(
+      `idor-task-attacker-${randomUUID()}@example.com`,
+    );
+
+    const ownerProjectRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/projects',
+      headers: { cookie: ownerCookie },
+      payload: { name: 'Owner Project' },
+    });
+    assert.equal(ownerProjectRes.statusCode, 201);
+    const ownerProjectId = ownerProjectRes.json().id as string;
+
+    const ownerSectionRes = await ctx.app.inject({
+      method: 'POST',
+      url: `/projects/${ownerProjectId}/sections`,
+      headers: { cookie: ownerCookie },
+      payload: { name: 'Owner Section' },
+    });
+    assert.equal(ownerSectionRes.statusCode, 201);
+    const ownerSectionId = ownerSectionRes.json().id as string;
+
+    const ownerLabelRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/labels',
+      headers: { cookie: ownerCookie },
+      payload: { name: 'OwnerSecretLabel' },
+    });
+    assert.equal(ownerLabelRes.statusCode, 201);
+    const ownerLabelId = ownerLabelRes.json().id as string;
+
+    const ownerTaskRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie: ownerCookie },
+      payload: {
+        title: 'Owner Task',
+        projectId: ownerProjectId,
+        sectionId: ownerSectionId,
+        labels: [ownerLabelId],
+      },
+    });
+    assert.equal(ownerTaskRes.statusCode, 201);
+    const ownerTaskId = ownerTaskRes.json().id as string;
+
+    const ownerTrashedRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie: ownerCookie },
+      payload: { title: 'Owner Trashed Task' },
+    });
+    assert.equal(ownerTrashedRes.statusCode, 201);
+    const ownerTrashedId = ownerTrashedRes.json().id as string;
+    const { db } = await import('../db/client.js');
+    db.update(tasks)
+      .set({ deletedAt: new Date().toISOString() })
+      .where(eq(tasks.id, ownerTrashedId))
+      .run();
+
+    const attackerTaskRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie: attackerCookie },
+      payload: { title: 'Attacker Task' },
+    });
+    assert.equal(attackerTaskRes.statusCode, 201);
+    const attackerTaskId = attackerTaskRes.json().id as string;
+
+    // Cross-user direct task operations must return 404
+    const crossGet = await ctx.app.inject({
+      method: 'GET',
+      url: `/tasks/${ownerTaskId}`,
+      headers: { cookie: attackerCookie },
+    });
+    assert.equal(crossGet.statusCode, 404);
+
+    const crossPatch = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/tasks/${ownerTaskId}`,
+      headers: { cookie: attackerCookie },
+      payload: { title: 'Hijacked', completed: true },
+    });
+    assert.equal(crossPatch.statusCode, 404);
+
+    const crossDelete = await ctx.app.inject({
+      method: 'DELETE',
+      url: `/tasks/${ownerTaskId}`,
+      headers: { cookie: attackerCookie },
+    });
+    assert.equal(crossDelete.statusCode, 404);
+
+    const crossRestore = await ctx.app.inject({
+      method: 'POST',
+      url: `/tasks/${ownerTrashedId}/restore`,
+      headers: { cookie: attackerCookie },
+    });
+    assert.equal(crossRestore.statusCode, 404);
+
+    // Cross-user query filters must not expose owner's tasks
+    const filterByForeignProject = await ctx.app.inject({
+      method: 'GET',
+      url: `/tasks?projectId=${ownerProjectId}`,
+      headers: { cookie: attackerCookie },
+    });
+    assert.equal(filterByForeignProject.statusCode, 200);
+    assert.equal(filterByForeignProject.json().data.length, 0);
+
+    const filterByForeignParent = await ctx.app.inject({
+      method: 'GET',
+      url: `/tasks?parentId=${ownerTaskId}`,
+      headers: { cookie: attackerCookie },
+    });
+    assert.equal(filterByForeignParent.statusCode, 200);
+    assert.equal(filterByForeignParent.json().data.length, 0);
+
+    // Creating a task with foreign parentId returns 404; foreign labels are ignored
+    const createForeignParent = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie: attackerCookie },
+      payload: { title: 'Subtask attack', parentId: ownerTaskId },
+    });
+    assert.equal(createForeignParent.statusCode, 404);
+
+    const createForeignLabel = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie: attackerCookie },
+      payload: { title: 'Label probe', labels: [ownerLabelId] },
+    });
+    assert.equal(createForeignLabel.statusCode, 201);
+    assert.deepEqual(createForeignLabel.json().labels, []);
+
+    // Updating a task with foreign sectionId returns 400; foreign labels are ignored
+    const patchForeignSection = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/tasks/${attackerTaskId}`,
+      headers: { cookie: attackerCookie },
+      payload: { sectionId: ownerSectionId },
+    });
+    assert.equal(patchForeignSection.statusCode, 400);
+
+    const patchForeignLabel = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/tasks/${attackerTaskId}`,
+      headers: { cookie: attackerCookie },
+      payload: { labels: [ownerLabelId] },
+    });
+    assert.equal(patchForeignLabel.statusCode, 200);
+    assert.deepEqual(patchForeignLabel.json().labels, []);
+
+    // Batch PATCH skips foreign taskIds without mutating them and rejects foreign patch FKs
+    const batchForeignTask = await ctx.app.inject({
+      method: 'PATCH',
+      url: '/tasks',
+      headers: { cookie: attackerCookie },
+      payload: {
+        taskIds: [ownerTaskId],
+        patch: { completed: true },
+      },
+    });
+    assert.equal(batchForeignTask.statusCode, 200);
+    assert.equal(batchForeignTask.json().updated, 0);
+    assert.deepEqual(batchForeignTask.json().missing, [ownerTaskId]);
+
+    const batchForeignProject = await ctx.app.inject({
+      method: 'PATCH',
+      url: '/tasks',
+      headers: { cookie: attackerCookie },
+      payload: {
+        taskIds: [attackerTaskId],
+        patch: { projectId: ownerProjectId },
+      },
+    });
+    assert.equal(batchForeignProject.statusCode, 404);
+
+    const batchForeignSection = await ctx.app.inject({
+      method: 'PATCH',
+      url: '/tasks',
+      headers: { cookie: attackerCookie },
+      payload: {
+        taskIds: [attackerTaskId],
+        patch: { sectionId: ownerSectionId },
+      },
+    });
+    assert.equal(batchForeignSection.statusCode, 400);
+
+    const batchForeignLabel = await ctx.app.inject({
+      method: 'PATCH',
+      url: '/tasks',
+      headers: { cookie: attackerCookie },
+      payload: {
+        taskIds: [attackerTaskId],
+        patch: { labels: [ownerLabelId] },
+      },
+    });
+    assert.equal(batchForeignLabel.statusCode, 200);
+    const verifyAttackerTask = await ctx.app.inject({
+      method: 'GET',
+      url: `/tasks/${attackerTaskId}`,
+      headers: { cookie: attackerCookie },
+    });
+    assert.equal(verifyAttackerTask.statusCode, 200);
+    assert.deepEqual(verifyAttackerTask.json().labels, []);
+
+    // Owner's active and trashed tasks remain untouched
+    const verifyOwnerTask = await ctx.app.inject({
+      method: 'GET',
+      url: `/tasks/${ownerTaskId}`,
+      headers: { cookie: ownerCookie },
+    });
+    assert.equal(verifyOwnerTask.statusCode, 200);
+    assert.equal(verifyOwnerTask.json().title, 'Owner Task');
+    assert.equal(verifyOwnerTask.json().completed, false);
+    assert.deepEqual(verifyOwnerTask.json().labels, [ownerLabelId]);
+
+    const verifyOwnerTrashed = await ctx.app.inject({
+      method: 'GET',
+      url: `/tasks/${ownerTrashedId}`,
+      headers: { cookie: ownerCookie },
+    });
+    assert.equal(
+      verifyOwnerTrashed.statusCode,
+      404,
+      'trashed task must not be restored by attacker',
+    );
+  } finally {
+    await ctx.cleanup();
+  }
+});

@@ -296,3 +296,73 @@ test('task section assignment is validated against the owning project', async ()
     await ctx.cleanup();
   }
 });
+
+test('sections endpoints reject cross-user access and leave owner sections unchanged (IDOR)', async () => {
+  const ctx = await createAuthedApp();
+
+  try {
+    const ownerCookie = await signUpAndGetCookie(`idor-sec-owner-${randomUUID()}@example.com`);
+    const attackerCookie = await signUpAndGetCookie(
+      `idor-sec-attacker-${randomUUID()}@example.com`,
+    );
+
+    const projectId = await createProject(ctx.app, ownerCookie, 'Owner Sections Project');
+    const secA = await createSection(ctx.app, ownerCookie, projectId, 'Section A');
+    const secB = await createSection(ctx.app, ownerCookie, projectId, 'Section B');
+
+    const crossList = await ctx.app.inject({
+      method: 'GET',
+      url: `/projects/${projectId}/sections`,
+      headers: { cookie: attackerCookie },
+    });
+    assert.equal(crossList.statusCode, 404);
+
+    const crossCreate = await ctx.app.inject({
+      method: 'POST',
+      url: `/projects/${projectId}/sections`,
+      headers: { cookie: attackerCookie },
+      payload: { name: 'Injected section' },
+    });
+    assert.equal(crossCreate.statusCode, 404);
+
+    const crossPatch = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/sections/${secA}`,
+      headers: { cookie: attackerCookie },
+      payload: { name: 'Hijacked section', sortOrder: 99 },
+    });
+    assert.equal(crossPatch.statusCode, 404);
+
+    const crossReorder = await ctx.app.inject({
+      method: 'PATCH',
+      url: '/sections/reorder',
+      headers: { cookie: attackerCookie },
+      payload: { projectId, ids: [secB, secA] },
+    });
+    assert.equal(crossReorder.statusCode, 404);
+
+    const crossDelete = await ctx.app.inject({
+      method: 'DELETE',
+      url: `/sections/${secA}`,
+      headers: { cookie: attackerCookie },
+    });
+    assert.equal(crossDelete.statusCode, 404);
+
+    const ownerVerify = await ctx.app.inject({
+      method: 'GET',
+      url: `/projects/${projectId}/sections`,
+      headers: { cookie: ownerCookie },
+    });
+    assert.equal(ownerVerify.statusCode, 200);
+    const sections = ownerVerify.json() as Array<{ id: string; name: string }>;
+    assert.deepEqual(
+      sections.map((s) => ({ id: s.id, name: s.name })),
+      [
+        { id: secA, name: 'Section A' },
+        { id: secB, name: 'Section B' },
+      ],
+    );
+  } finally {
+    await ctx.cleanup();
+  }
+});
