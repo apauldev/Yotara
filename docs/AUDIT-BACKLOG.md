@@ -16,7 +16,7 @@ Consolidated open items from Yotara's security, launch-hardening, code-quality, 
 - [ ] **Uptime + backup heartbeat:** Add an external monitor on `https://beta.yotara.website/api/health` and a missed-backup heartbeat ping in `scripts/ec2-backup.sh` / `/etc/cron.d/yotara-backup`.
 - [ ] **Offsite encrypted backups + restore drill:** Configure `AGE_RECIPIENT` and `S3_BUCKET` (e.g. R2) in `/etc/cron.d/yotara-backup` (private key kept off EC2) and run `scripts/ec2-restore-test.sh` to verify restore integrity.
 - [ ] **Cloudflare edge rules:** Enable Bot Fight Mode and a generous WAF rate-limit rule on `/api/auth/*` (sized for CGNAT users).
-- [ ] **Server hygiene:** Set `/opt/backups` file permissions to `640`/`600`, disable `PermitRootLogin` and remove `/root/.ssh/authorized_keys`, decide/document expired-session pruning, optionally enable `ufw` default-deny, and re-run `pnpm deploy:check`.
+- [ ] **Server hygiene:** Set `/opt/backups` file permissions to `640`/`600`, disable `PermitRootLogin` and remove `/root/.ssh/authorized_keys`, optionally enable `ufw` default-deny, and re-run `pnpm deploy:check`.
 - [ ] **Marketing site crawler policy:** Define AI-crawler rules in `apps/yotara-website/robots.txt` and decide on `llms.txt`.
 
 ---

@@ -39,6 +39,8 @@ const SQLITE_BOOTSTRAP_SQL = `
     FOREIGN KEY (userId) REFERENCES user(id) ON DELETE NO ACTION
   );
 
+  CREATE INDEX IF NOT EXISTS idx_session_expires_at ON session(expiresAt);
+
   CREATE TABLE IF NOT EXISTS account (
     id TEXT PRIMARY KEY NOT NULL,
     userId TEXT NOT NULL,
