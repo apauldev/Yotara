@@ -59,6 +59,7 @@ The API opens every connection with `journal_mode = WAL`,
 | Variable | Default | Purpose |
 |:---|:---|:---|
 | `BETTER_AUTH_SECRET` | **required in production** | Session signing key. Must be canonical hex or Base64 representing at least 32 decoded bytes. The API refuses to boot on missing, placeholder, plain-text passphrase, malformed, or undersized values. Development and test intentionally allow it to be absent. |
+| `SESSION_ABSOLUTE_MAX_DAYS` | `30` | Hard maximum session lifetime in days (clamped to `1`–`365`), regardless of activity. Sliding idle expiry remains 7 days (refreshed after 24 hours of activity); once a session exceeds this cap, it is revoked server-side and the user must sign in again. |
 | `TRUSTED_ORIGINS` | `http://localhost:4200` and `http://127.0.0.1:4200` in `development`/`test`; **empty** otherwise | Comma-separated origins allowed for auth callbacks, CORS and the CSRF origin check. Must be set explicitly outside `development`/`test`. |
 | `CORS_ORIGIN` | inherits `TRUSTED_ORIGINS` | Extra CORS origins, also accepted by the CSRF check. |
 | `REQUIRE_EMAIL_VERIFICATION` | `false` in `development`/`test`, otherwise `true` | Force email verification on or off regardless of environment. `DEV_MODE` overrides it off. |

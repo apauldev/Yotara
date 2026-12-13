@@ -232,6 +232,84 @@ test('dev-mode bypass still skips email rate limits after validation (SEC-7)', a
   }
 });
 
+test('auth bridge revokes sessions past SESSION_ABSOLUTE_MAX_DAYS on /auth/get-session and /auth/change-password', async () => {
+  const app = await buildApp();
+  const previousCap = process.env['SESSION_ABSOLUTE_MAX_DAYS'];
+  process.env['SESSION_ABSOLUTE_MAX_DAYS'] = '30';
+
+  try {
+    const email = `cap-bridge-${randomUUID()}@example.com`;
+    const cookie = await signUp(email);
+
+    const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+    assert.ok(user);
+
+    // Fresh session works on /auth/get-session
+    const freshRes = await app.inject({
+      method: 'GET',
+      url: '/auth/get-session',
+      headers: { cookie },
+    });
+    assert.equal(freshRes.statusCode, 200);
+    assert.equal(freshRes.json()?.user?.email, email);
+
+    // Backdate createdAt past 30 days while keeping expiresAt in the future
+    const nowSec = Math.floor(Date.now() / 1000);
+    const oldCreatedSec = nowSec - 31 * 24 * 60 * 60;
+    const futureExpiresSec = nowSec + 7 * 24 * 60 * 60;
+    sqlite
+      .prepare('UPDATE session SET createdAt = ?, expiresAt = ? WHERE userId = ?')
+      .run(oldCreatedSec, futureExpiresSec, user.id);
+
+    // /auth/get-session reports signed-out (200 null), clears cookie, and deletes row
+    const cappedGetSession = await app.inject({
+      method: 'GET',
+      url: '/auth/get-session',
+      headers: { cookie },
+    });
+    assert.equal(cappedGetSession.statusCode, 200);
+    assert.equal(cappedGetSession.json(), null);
+    const setCookie = String(cappedGetSession.headers['set-cookie'] ?? '');
+    assert.match(setCookie, /Max-Age=0|expires=Thu, 01 Jan 1970/i);
+
+    const remainingAfterGet = await db
+      .select({ id: sessions.id })
+      .from(sessions)
+      .where(eq(sessions.userId, user.id));
+    assert.equal(remainingAfterGet.length, 0);
+
+    // Sign in again and backdate again to verify POST /auth/change-password rejects 401
+    const signInRes = await app.inject({
+      method: 'POST',
+      url: '/auth/sign-in/email',
+      payload: { email, password: 'Password123!' },
+    });
+    assert.equal(signInRes.statusCode, 200);
+    const secondCookie = String(signInRes.headers['set-cookie']);
+    sqlite
+      .prepare('UPDATE session SET createdAt = ?, expiresAt = ? WHERE userId = ?')
+      .run(oldCreatedSec, futureExpiresSec, user.id);
+
+    const changePwRes = await app.inject({
+      method: 'POST',
+      url: '/auth/change-password',
+      headers: { cookie: secondCookie },
+      payload: { currentPassword: 'Password123!', newPassword: 'NewPassword123!' },
+    });
+    assert.equal(changePwRes.statusCode, 401);
+
+    const remainingAfterPw = await db
+      .select({ id: sessions.id })
+      .from(sessions)
+      .where(eq(sessions.userId, user.id));
+    assert.equal(remainingAfterPw.length, 0);
+  } finally {
+    if (previousCap === undefined) delete process.env['SESSION_ABSOLUTE_MAX_DAYS'];
+    else process.env['SESSION_ABSOLUTE_MAX_DAYS'] = previousCap;
+    await app.close();
+  }
+});
+
 test.after(() => {
   sqlite.prepare('DELETE FROM email_sends').run();
   rmSync(dbFile, { force: true });

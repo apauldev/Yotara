@@ -18,6 +18,7 @@ import { shouldValidateSignupEmail, validateSignupEmail } from '../lib/email-val
 import { scanDueNotifications } from '../services/notification-service.js';
 import { isValidEmail, normalizeEmail } from '@yotara/shared';
 import { normalizeAvatarImage } from '../lib/avatar.js';
+import { revokeSessionIfPastCap } from '../lib/session-policy.js';
 
 function toHeaders(source: Record<string, string | string[] | undefined>) {
   const headers = new Headers();
@@ -366,6 +367,21 @@ export default async function authBridgePlugin(app: FastifyInstance) {
       if (clientIp !== 'unknown') {
         headers.set('x-forwarded-for', clientIp);
       }
+
+      // Enforce the hard session lifetime cap across all Better Auth endpoints
+      // (/auth/get-session, /auth/change-password, etc.). Deleting the row before
+      // auth.handler() lets Better Auth emit the signed-out response (200 null
+      // on /get-session, 401 on authenticated mutations) and clear the cookie.
+      if (headers.has('cookie')) {
+        const existingSession = await auth.api.getSession({
+          headers,
+          query: { disableRefresh: true },
+        });
+        if (existingSession?.session) {
+          revokeSessionIfPastCap(existingSession.session);
+        }
+      }
+
       const body = getRequestBody(request.method, forwardBody, headers);
       const response = await auth.handler(
         new Request(url, {
