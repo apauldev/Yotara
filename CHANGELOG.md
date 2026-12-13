@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.99.4](https://github.com/apauldev/Yotara/compare/v0.99.3...v0.99.4) (2026-12-13)
+
+
+### Bug Fixes
+
+* **security:** complete API IDOR sweep and cross-user tests ([8809c39](https://github.com/apauldev/Yotara/commit/8809c39334c816d37ab02834ab0de5019a984823))
+
 ## [0.99.3](https://github.com/apauldev/Yotara/compare/v0.99.2...v0.99.3) (2026-12-13)
 
 
