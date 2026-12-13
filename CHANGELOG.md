@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.99.3](https://github.com/apauldev/Yotara/compare/v0.99.2...v0.99.3) (2026-12-13)
+
+
+### Bug Fixes
+
+* **security:** bump fastify to ^5.12.9 ([fc79b73](https://github.com/apauldev/Yotara/commit/fc79b73aec4503b847e9d8afce76450560489b01))
+* **security:** clear remaining prod high advisories ([e5f2644](https://github.com/apauldev/Yotara/commit/e5f2644df6d1d6537f1ad13edd9101b0203c5429))
+
 ## [0.99.2](https://github.com/apauldev/Yotara/compare/v0.99.1...v0.99.2) (2026-12-13)
 
 
