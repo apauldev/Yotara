@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.99.2](https://github.com/apauldev/Yotara/compare/v0.99.1...v0.99.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* **security:** override vulnerable transitive deps to patched versions ([e5a1d41](https://github.com/apauldev/Yotara/commit/e5a1d4149ca07a7121e4d4d00ca1673c39125b38))
+
+
+### Documentation
+
+* use marketing site screenshots in README ([66e7272](https://github.com/apauldev/Yotara/commit/66e7272d99ae5ad65364ce2be427ac067ca0a318))
+
 ## [0.99.1](https://github.com/apauldev/Yotara/compare/v0.99.0...v0.99.1) (2026-12-11)
 
 
