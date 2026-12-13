@@ -490,3 +490,80 @@ test('merging a label moves every association, dedupes, and deletes the source',
     await ctx.cleanup();
   }
 });
+
+test('labels endpoints reject cross-user mutations and isolate label lists (IDOR)', async () => {
+  const ctx = await createAuthedApp();
+
+  try {
+    const ownerCookie = await signUpAndGetCookie(`idor-lbl-owner-${randomUUID()}@example.com`);
+    const attackerCookie = await signUpAndGetCookie(
+      `idor-lbl-attacker-${randomUUID()}@example.com`,
+    );
+
+    const ownerLabelRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/labels',
+      headers: { cookie: ownerCookie },
+      payload: { name: 'Private Label', color: '#3E7B63' },
+    });
+    assert.equal(ownerLabelRes.statusCode, 201);
+    const ownerLabelId = ownerLabelRes.json().id as string;
+
+    const attackerLabelRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/labels',
+      headers: { cookie: attackerCookie },
+      payload: { name: 'Attacker Label' },
+    });
+    assert.equal(attackerLabelRes.statusCode, 201);
+    const attackerLabelId = attackerLabelRes.json().id as string;
+
+    const attackerList = await ctx.app.inject({
+      method: 'GET',
+      url: '/labels',
+      headers: { cookie: attackerCookie },
+    });
+    assert.equal(attackerList.statusCode, 200);
+    assert.deepEqual(
+      (attackerList.json() as Array<{ id: string }>).map((l) => l.id),
+      [attackerLabelId],
+    );
+
+    const crossPatch = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/labels/${ownerLabelId}`,
+      headers: { cookie: attackerCookie },
+      payload: { name: 'Hijacked' },
+    });
+    assert.equal(crossPatch.statusCode, 404);
+
+    const crossDelete = await ctx.app.inject({
+      method: 'DELETE',
+      url: `/labels/${ownerLabelId}`,
+      headers: { cookie: attackerCookie },
+    });
+    assert.equal(crossDelete.statusCode, 404);
+
+    const crossMergeForeignSource = await ctx.app.inject({
+      method: 'POST',
+      url: `/labels/${ownerLabelId}/merge`,
+      headers: { cookie: attackerCookie },
+      payload: { targetId: attackerLabelId },
+    });
+    assert.equal(crossMergeForeignSource.statusCode, 404);
+
+    const ownerVerify = await ctx.app.inject({
+      method: 'GET',
+      url: '/labels',
+      headers: { cookie: ownerCookie },
+    });
+    assert.equal(ownerVerify.statusCode, 200);
+    const ownerLabels = ownerVerify.json() as Array<{ id: string; name: string }>;
+    assert.deepEqual(
+      ownerLabels.map((l) => ({ id: l.id, name: l.name })),
+      [{ id: ownerLabelId, name: 'Private Label' }],
+    );
+  } finally {
+    await ctx.cleanup();
+  }
+});

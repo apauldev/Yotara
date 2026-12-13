@@ -213,7 +213,7 @@ export async function listTasksForOwner(
       const projectRows = await db
         .select({ id: projects.id, name: projects.name })
         .from(projects)
-        .where(inArray(projects.id, projectIds));
+        .where(and(inArray(projects.id, projectIds), eq(projects.ownerId, ownerId)));
       deletedProjectNames = new Map(projectRows.map((project) => [project.id, project.name]));
     }
   }

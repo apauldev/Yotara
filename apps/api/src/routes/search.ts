@@ -334,9 +334,9 @@ export default async function searchRoutes(fastify: FastifyInstance) {
               + CASE WHEN LOWER(t.status) LIKE ${likeQuery} ESCAPE '\\' THEN 40 ELSE 0 END
             ) AS score
           FROM tasks t
-          LEFT JOIN projects p ON t.project_id = p.id AND p.retired_at IS NULL
+          LEFT JOIN projects p ON t.project_id = p.id AND p.owner_id = ${request.userId} AND p.retired_at IS NULL
           LEFT JOIN task_labels tl ON t.id = tl.task_id
-          LEFT JOIN labels l ON tl.label_id = l.id
+          LEFT JOIN labels l ON tl.label_id = l.id AND l.user_id = ${request.userId}
           WHERE t.user_id = ${request.userId} AND ${taskWhereCompleted}
             AND (
               LOWER(t.title) LIKE ${likeQuery} ESCAPE '\\'
@@ -369,7 +369,7 @@ export default async function searchRoutes(fastify: FastifyInstance) {
               SUM(CASE WHEN completed = 1 AND status <> 'archived' THEN 1 ELSE 0 END) AS completed_count,
               SUM(CASE WHEN completed = 0 AND status <> 'archived' THEN 1 ELSE 0 END) AS open_count
             FROM tasks
-            WHERE deleted_at IS NULL
+            WHERE deleted_at IS NULL AND user_id = ${request.userId}
             GROUP BY project_id
           ) tc ON p.id = tc.project_id
           WHERE p.owner_id = ${request.userId}
@@ -399,7 +399,7 @@ export default async function searchRoutes(fastify: FastifyInstance) {
                    SUM(CASE WHEN t.completed = 1 THEN 1 ELSE 0 END) AS completed_task_count
             FROM task_labels tl
             JOIN tasks t ON t.id = tl.task_id
-            WHERE t.deleted_at IS NULL
+            WHERE t.deleted_at IS NULL AND t.user_id = ${request.userId}
             GROUP BY tl.label_id
           ) lc ON l.id = lc.label_id
           WHERE l.user_id = ${request.userId}
@@ -418,11 +418,11 @@ export default async function searchRoutes(fastify: FastifyInstance) {
         const labelRows = await db.all<{
           task_id: string;
           label_id: string;
-          label_name: string | null;
+          label_name: string;
         }>(sql`
           SELECT tl.task_id, tl.label_id, l.name AS label_name
           FROM task_labels tl
-          LEFT JOIN labels l ON l.id = tl.label_id
+          INNER JOIN labels l ON l.id = tl.label_id AND l.user_id = ${request.userId}
           WHERE tl.task_id IN (${sql.join(taskIds, sql`, `)})
         `);
         for (const row of labelRows) {

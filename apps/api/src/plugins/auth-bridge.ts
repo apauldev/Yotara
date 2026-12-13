@@ -224,7 +224,7 @@ export default async function authBridgePlugin(app: FastifyInstance) {
       // The app owns profile updates at PATCH /me, which validates avatars.
       // Better Auth's /auth/update-user accepts arbitrary additionalFields and
       // an unvalidated `image`, so it must not be reachable through the bridge.
-      if (url.pathname === '/auth/update-user') {
+      if (url.pathname === '/auth/update-user' || url.pathname.startsWith('/auth/update-user/')) {
         return reply.code(403).send({ message: 'Use PATCH /me to update your profile.' });
       }
 

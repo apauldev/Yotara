@@ -429,3 +429,100 @@ test('notification reads do not write; the scan mutation materializes reminders'
     await ctx.cleanup();
   }
 });
+
+test('notifications list, scan, next-due, read-all, and clear-read are strictly user-scoped (IDOR)', async () => {
+  const ctx = await createAuthedApp();
+
+  try {
+    const ownerCookie = await signUpAndGetCookie(`idor-notif-owner-${randomUUID()}@example.com`);
+    const attackerCookie = await signUpAndGetCookie(
+      `idor-notif-attacker-${randomUUID()}@example.com`,
+    );
+
+    const today = new Date().toISOString().slice(0, 10);
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+
+    const dueTodayRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie: ownerCookie },
+      payload: { title: 'Owner due today', dueDate: today },
+    });
+    assert.equal(dueTodayRes.statusCode, 201);
+
+    const timedFutureRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie: ownerCookie },
+      payload: { title: 'Owner future timed', dueDate: tomorrow, dueTime: '14:00' },
+    });
+    assert.equal(timedFutureRes.statusCode, 201);
+
+    // Attacker must not see, scan, or schedule against owner's notifications/tasks
+    const attackerList = await ctx.app.inject({
+      method: 'GET',
+      url: '/notifications',
+      headers: { cookie: attackerCookie },
+    });
+    assert.equal(attackerList.statusCode, 200);
+    assert.deepEqual(attackerList.json(), []);
+
+    const attackerUnread = await ctx.app.inject({
+      method: 'GET',
+      url: '/notifications/unread-count',
+      headers: { cookie: attackerCookie },
+    });
+    assert.equal(attackerUnread.statusCode, 200);
+    assert.deepEqual(attackerUnread.json(), { count: 0 });
+
+    const attackerScan = await ctx.app.inject({
+      method: 'POST',
+      url: '/notifications/scan?tz=UTC',
+      headers: { cookie: attackerCookie },
+    });
+    assert.equal(attackerScan.statusCode, 200);
+    assert.deepEqual(attackerScan.json(), { created: 0 });
+
+    const attackerNextDue = await ctx.app.inject({
+      method: 'GET',
+      url: '/notifications/next-due?tz=UTC',
+      headers: { cookie: attackerCookie },
+    });
+    assert.equal(attackerNextDue.statusCode, 200);
+    assert.deepEqual(attackerNextDue.json(), { at: null });
+
+    // Attacker read-all & delete-read must not alter owner's notifications
+    const attackerReadAll = await ctx.app.inject({
+      method: 'PATCH',
+      url: '/notifications/read-all',
+      headers: { cookie: attackerCookie },
+    });
+    assert.equal(attackerReadAll.statusCode, 200);
+
+    const attackerClearRead = await ctx.app.inject({
+      method: 'DELETE',
+      url: '/notifications/read',
+      headers: { cookie: attackerCookie },
+    });
+    assert.equal(attackerClearRead.statusCode, 200);
+
+    const ownerUnread = await ctx.app.inject({
+      method: 'GET',
+      url: '/notifications/unread-count',
+      headers: { cookie: ownerCookie },
+    });
+    assert.equal(ownerUnread.statusCode, 200);
+    assert.equal(ownerUnread.json().count, 1);
+
+    const ownerList = await ctx.app.inject({
+      method: 'GET',
+      url: '/notifications',
+      headers: { cookie: ownerCookie },
+    });
+    assert.equal(ownerList.statusCode, 200);
+    assert.equal(ownerList.json().length, 1);
+    assert.equal(ownerList.json()[0].read, false);
+  } finally {
+    await ctx.cleanup();
+  }
+});

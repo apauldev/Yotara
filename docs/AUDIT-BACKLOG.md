@@ -9,7 +9,6 @@ Consolidated open items from Yotara's security, launch-hardening, code-quality, 
 ## 1. Security & Launch Hardening
 
 ### 1.1 Application & CI Security
-- [ ] **IDOR sweep & sign-off:** Audit every route in `apps/api/src/routes/*.ts` (tasks, projects, sections, labels, calendar, notifications, `me`, auth-adjacent) to verify row ownership by session user and ensure every resource has negative cross-user `403`/`404` tests.
 - [ ] **CI security & E2E gates (`CI-2`):** Remove `continue-on-error: true` from `pnpm audit --audit-level=high` in `.github/workflows/ci.yml` and cover `email-first.spec.ts` in CI.
 - [ ] **Frontend spec typechecking & white-box guard (`FE-6` / `CI-2`):** Include `src/**/*.spec.ts` in `apps/frontend/tsconfig.typecheck.json`, tighten `scripts/check-whitebox-baseline.mjs` to catch aliased `(component as any)` and bracket indexing, and burn down the 78 existing `componentInstance as any` casts.
 

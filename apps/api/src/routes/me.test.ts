@@ -1104,3 +1104,112 @@ test('GET /me/counts includes completed tasks in count', async () => {
     await ctx.cleanup();
   }
 });
+
+test('me and auth-bridge endpoints enforce strict session ownership across users (IDOR)', async () => {
+  const ctx = await createAuthedApp();
+
+  try {
+    const ownerEmail = `idor-me-owner-${randomUUID()}@example.com`;
+    const attackerEmail = `idor-me-attacker-${randomUUID()}@example.com`;
+    const ownerCookie = await signUpAndGetCookie(ownerEmail);
+    const attackerCookie = await signUpAndGetCookie(attackerEmail);
+
+    const ownerMeRes = await ctx.app.inject({
+      method: 'GET',
+      url: '/me',
+      headers: { cookie: ownerCookie },
+    });
+    assert.equal(ownerMeRes.statusCode, 200);
+    const ownerId = ownerMeRes.json().user.id as string;
+
+    const projRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/projects',
+      headers: { cookie: ownerCookie },
+      payload: { name: 'Owner Project' },
+    });
+    assert.equal(projRes.statusCode, 201);
+
+    const lblRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/labels',
+      headers: { cookie: ownerCookie },
+      payload: { name: 'Owner Label' },
+    });
+    assert.equal(lblRes.statusCode, 201);
+
+    const taskRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie: ownerCookie },
+      payload: { title: 'Owner Task' },
+    });
+    assert.equal(taskRes.statusCode, 201);
+
+    // Attacker's /me/counts must remain zero despite owner's data
+    const attackerCounts = await ctx.app.inject({
+      method: 'GET',
+      url: '/me/counts',
+      headers: { cookie: attackerCookie },
+    });
+    assert.equal(attackerCounts.statusCode, 200);
+    assert.deepEqual(attackerCounts.json(), { tasks: 0, projects: 0, labels: 0 });
+
+    // PATCH /me ignores userId/id/email/passwordSetupRequired and only touches attacker's row
+    const forgedPatch = await ctx.app.inject({
+      method: 'PATCH',
+      url: '/me',
+      headers: { cookie: attackerCookie },
+      payload: {
+        id: ownerId,
+        userId: ownerId,
+        email: ownerEmail,
+        passwordSetupRequired: true,
+        onboardingCompleted: true,
+      },
+    });
+    assert.equal(forgedPatch.statusCode, 200);
+    assert.equal(forgedPatch.json().user.email, attackerEmail);
+    assert.notEqual(forgedPatch.json().user.id, ownerId);
+
+    // /auth/update-user and /auth/update-user/ remain blocked
+    for (const path of ['/auth/update-user', '/auth/update-user/']) {
+      const blocked = await ctx.app.inject({
+        method: 'POST',
+        url: path,
+        headers: { cookie: attackerCookie },
+        payload: { name: 'Bypass', passwordSetupRequired: true },
+      });
+      assert.equal(blocked.statusCode, 403);
+    }
+
+    // DELETE /me ignores target userId/email in body and only checks attacker's own password
+    const forgedDelete = await ctx.app.inject({
+      method: 'DELETE',
+      url: '/me',
+      headers: { cookie: attackerCookie },
+      payload: { password: 'Password123!', userId: ownerId, email: ownerEmail },
+    });
+    assert.equal(forgedDelete.statusCode, 200);
+
+    // Owner's account and data remain intact
+    const ownerStillAlive = await ctx.app.inject({
+      method: 'GET',
+      url: '/me',
+      headers: { cookie: ownerCookie },
+    });
+    assert.equal(ownerStillAlive.statusCode, 200);
+    assert.equal(ownerStillAlive.json().user.id, ownerId);
+    assert.equal(ownerStillAlive.json().user.onboardingCompleted, false);
+
+    const ownerCounts = await ctx.app.inject({
+      method: 'GET',
+      url: '/me/counts',
+      headers: { cookie: ownerCookie },
+    });
+    assert.equal(ownerCounts.statusCode, 200);
+    assert.deepEqual(ownerCounts.json(), { tasks: 1, projects: 1, labels: 1 });
+  } finally {
+    await ctx.cleanup();
+  }
+});
