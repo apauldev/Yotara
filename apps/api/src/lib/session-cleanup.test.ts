@@ -14,14 +14,14 @@ import {
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-test('session table includes idx_session_expires_at index', () => {
-  const row = sqlite
-    .prepare(
-      `SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_session_expires_at'`,
-    )
-    .get() as { name: string } | undefined;
+test('session table includes idx_session_expires_at and idx_session_created_at indexes', () => {
+  for (const name of ['idx_session_expires_at', 'idx_session_created_at']) {
+    const row = sqlite
+      .prepare(`SELECT name FROM sqlite_master WHERE type = 'index' AND name = ?`)
+      .get(name) as { name: string } | undefined;
 
-  assert.equal(row?.name, 'idx_session_expires_at');
+    assert.equal(row?.name, name);
+  }
 });
 
 test('pruneExpiredSessions removes expired and capped sessions while keeping valid ones', async () => {

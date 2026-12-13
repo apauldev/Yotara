@@ -47,7 +47,8 @@ function toEpochMs(value: Date | number | string): number {
     return value.getTime();
   }
   if (typeof value === 'number') {
-    return value;
+    // Normalize Unix seconds (e.g. raw SQLite integer columns) to milliseconds.
+    return value < 1e12 ? value * 1000 : value;
   }
   return new Date(value).getTime();
 }

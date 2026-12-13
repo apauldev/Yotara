@@ -1,4 +1,4 @@
-import { lt, or } from 'drizzle-orm';
+import { lt } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { sessions } from '../db/schema.js';
 import { absoluteSessionMaxMs } from './session-policy.js';
@@ -15,12 +15,10 @@ let cleanupTimer: ReturnType<typeof setInterval> | null = null;
  */
 export function pruneExpiredSessions(now: Date = new Date()): number {
   const capCutoff = new Date(now.getTime() - absoluteSessionMaxMs());
-  const result = db
-    .delete(sessions)
-    .where(or(lt(sessions.expiresAt, now), lt(sessions.createdAt, capCutoff)))
-    .run();
+  const expired = db.delete(sessions).where(lt(sessions.expiresAt, now)).run();
+  const capped = db.delete(sessions).where(lt(sessions.createdAt, capCutoff)).run();
 
-  return result.changes;
+  return expired.changes + capped.changes;
 }
 
 /**

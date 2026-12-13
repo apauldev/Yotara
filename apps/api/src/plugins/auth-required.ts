@@ -36,7 +36,11 @@ export async function requireAuthenticatedUser(request: FastifyRequest, reply: F
  * Must run after `requireAuthenticatedUser`.
  */
 export async function requireFreshSession(request: FastifyRequest, reply: FastifyReply) {
-  if (!request.sessionCreatedAt || !isFreshSession(request.sessionCreatedAt)) {
+  if (!request.userId || !request.sessionCreatedAt) {
+    return reply.code(401).send({ message: 'Unauthorized' });
+  }
+
+  if (!isFreshSession(request.sessionCreatedAt)) {
     return reply.code(403).send({ message: SESSION_NOT_FRESH_MESSAGE });
   }
 }

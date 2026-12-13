@@ -109,5 +109,10 @@ test('isFreshSession checks elapsed age against the 24h freshness window', () =>
 
   assert.equal(isFreshSession(new Date(now - SESSION_FRESH_AGE_MS), now), true);
   assert.equal(isFreshSession(new Date(now - SESSION_FRESH_AGE_MS - 1), now), false);
+  assert.equal(isFreshSession(Math.floor((now - 60_000) / 1000), now), true);
+  assert.equal(
+    isFreshSession(Math.floor((now - SESSION_FRESH_AGE_MS - 60_000) / 1000), now),
+    false,
+  );
   assert.equal(isFreshSession('invalid-date', now), false);
 });

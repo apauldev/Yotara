@@ -40,6 +40,7 @@ const SQLITE_BOOTSTRAP_SQL = `
   );
 
   CREATE INDEX IF NOT EXISTS idx_session_expires_at ON session(expiresAt);
+  CREATE INDEX IF NOT EXISTS idx_session_created_at ON session(createdAt);
 
   CREATE TABLE IF NOT EXISTS account (
     id TEXT PRIMARY KEY NOT NULL,

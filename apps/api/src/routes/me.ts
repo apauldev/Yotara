@@ -213,7 +213,6 @@ export default async function meRoutes(fastify: FastifyInstance) {
   }>(
     '/me/password/set',
     {
-      preHandler: [requireFreshSession],
       schema: withJsonResponse({
         tags: ['auth'],
         summary: 'Set a new password after email verification (no current password required)',
@@ -238,10 +237,7 @@ export default async function meRoutes(fastify: FastifyInstance) {
             properties: { ok: { type: 'boolean' } },
           },
           401: errorResponseSchema('Authentication required', 'Unauthorized'),
-          403: errorResponseSchema(
-            'Email verification or fresh session required',
-            'Please sign in again to continue.',
-          ),
+          403: errorResponseSchema('Email must be verified first', 'Email not verified'),
         },
       }),
     },
