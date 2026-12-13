@@ -83,6 +83,13 @@ openssl rand -hex 32     # canonical hex
 openssl rand -base64 32  # canonical Base64
 ```
 
+Sessions expire after 7 days of inactivity (sliding renewal every 24 hours) and
+are always revoked after `SESSION_ABSOLUTE_MAX_DAYS` (default 30 days)
+regardless of activity. Destructive or credential-changing actions
+(`DELETE /me`, `POST /me/password/set`, `POST /auth/change-password`) also
+require a fresh session (signed in within the last 24 hours), otherwise the
+API responds with `403`.
+
 ## Rate limiting and lockout
 
 | Variable | Default | Purpose |

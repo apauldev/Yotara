@@ -1269,3 +1269,93 @@ test('GET /me rejects sessions past SESSION_ABSOLUTE_MAX_DAYS and deletes the se
     await ctx.cleanup();
   }
 });
+
+test('DELETE /me and POST /me/password/set require a fresh session while PATCH /me still works', async () => {
+  const ctx = await createAuthedApp();
+
+  try {
+    const email = `fresh-me-${randomUUID()}@example.com`;
+    const cookie = await signUpAndGetCookie(email);
+
+    const meRes = await ctx.app.inject({
+      method: 'GET',
+      url: '/me',
+      headers: { cookie },
+    });
+    assert.equal(meRes.statusCode, 200);
+    const userId = meRes.json().user.id as string;
+
+    const { sqlite } = await import('../db/client.js');
+    // Mark account as verified + passwordSetupRequired so POST /me/password/set
+    // is eligible when fresh, then backdate session past 24h (within 30d cap).
+    sqlite
+      .prepare('UPDATE user SET emailVerified = 1, passwordSetupRequired = 1 WHERE id = ?')
+      .run(userId);
+    const nowSec = Math.floor(Date.now() / 1000);
+    sqlite
+      .prepare('UPDATE session SET createdAt = ?, expiresAt = ? WHERE userId = ?')
+      .run(nowSec - 25 * 60 * 60, nowSec + 7 * 24 * 60 * 60, userId);
+
+    // Routine profile updates remain allowed on non-fresh sessions
+    const patchRes = await ctx.app.inject({
+      method: 'PATCH',
+      url: '/me',
+      headers: { cookie },
+      payload: { archiveAutoDelete: false },
+    });
+    assert.equal(patchRes.statusCode, 200);
+
+    // Stale sessions are rejected with 403 on destructive / credential ops,
+    // and repeated 403s do not consume deleteAccountRateLimit quota.
+    for (let i = 0; i < 6; i++) {
+      const staleDeleteRes = await ctx.app.inject({
+        method: 'DELETE',
+        url: '/me',
+        headers: { cookie },
+        payload: { password: 'Password123!' },
+      });
+      assert.equal(staleDeleteRes.statusCode, 403);
+      assert.equal(staleDeleteRes.json().message, 'Please sign in again to continue.');
+    }
+
+    const staleSetPwRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/me/password/set',
+      headers: { cookie },
+      payload: { newPassword: 'NewPassword123!' },
+    });
+    assert.equal(staleSetPwRes.statusCode, 403);
+    assert.equal(staleSetPwRes.json().message, 'Please sign in again to continue.');
+
+    // Clear passwordSetupRequired to obtain a fresh sign-in session, then
+    // re-enable it (mirroring autoSignInAfterVerification) to test /me/password/set
+    // and DELETE /me on a fresh session.
+    sqlite.prepare('UPDATE user SET passwordSetupRequired = 0 WHERE id = ?').run(userId);
+    const signInRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/auth/sign-in/email',
+      payload: { email, password: 'Password123!' },
+    });
+    assert.equal(signInRes.statusCode, 200);
+    const freshCookie = String(signInRes.headers['set-cookie']);
+
+    sqlite.prepare('UPDATE user SET passwordSetupRequired = 1 WHERE id = ?').run(userId);
+    const freshSetPwRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/me/password/set',
+      headers: { cookie: freshCookie },
+      payload: { newPassword: 'NewPassword123!' },
+    });
+    assert.equal(freshSetPwRes.statusCode, 200);
+
+    const freshDeleteRes = await ctx.app.inject({
+      method: 'DELETE',
+      url: '/me',
+      headers: { cookie: freshCookie },
+      payload: { password: 'NewPassword123!' },
+    });
+    assert.equal(freshDeleteRes.statusCode, 200);
+  } finally {
+    await ctx.cleanup();
+  }
+});

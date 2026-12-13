@@ -18,7 +18,11 @@ import { shouldValidateSignupEmail, validateSignupEmail } from '../lib/email-val
 import { scanDueNotifications } from '../services/notification-service.js';
 import { isValidEmail, normalizeEmail } from '@yotara/shared';
 import { normalizeAvatarImage } from '../lib/avatar.js';
-import { revokeSessionIfPastCap } from '../lib/session-policy.js';
+import {
+  SESSION_NOT_FRESH_MESSAGE,
+  isFreshSession,
+  revokeSessionIfPastCap,
+} from '../lib/session-policy.js';
 
 function toHeaders(source: Record<string, string | string[] | undefined>) {
   const headers = new Headers();
@@ -191,6 +195,10 @@ export default async function authBridgePlugin(app: FastifyInstance) {
         request.method === 'POST' && url.pathname === '/auth/send-verification-email';
       const isVerifyEmail =
         url.pathname === '/auth/verify-email' || url.pathname.startsWith('/auth/verify-email/');
+      const isChangePassword =
+        request.method === 'POST' &&
+        (url.pathname === '/auth/change-password' ||
+          url.pathname.startsWith('/auth/change-password/'));
 
       // Client IP is socket-derived unless the connection comes from an
       // explicitly trusted proxy, preventing spoofed forwarding headers from
@@ -372,14 +380,25 @@ export default async function authBridgePlugin(app: FastifyInstance) {
       // (/auth/get-session, /auth/change-password, etc.). Deleting the row before
       // auth.handler() lets Better Auth emit the signed-out response (200 null
       // on /get-session, 401 on authenticated mutations) and clear the cookie.
+      let activeSessionCreatedAt: Date | string | number | null = null;
       if (headers.has('cookie')) {
         const existingSession = await auth.api.getSession({
           headers,
           query: { disableRefresh: true },
         });
         if (existingSession?.session) {
-          revokeSessionIfPastCap(existingSession.session);
+          if (!revokeSessionIfPastCap(existingSession.session)) {
+            activeSessionCreatedAt = existingSession.session.createdAt;
+          }
         }
+      }
+
+      if (
+        isChangePassword &&
+        activeSessionCreatedAt !== null &&
+        !isFreshSession(activeSessionCreatedAt)
+      ) {
+        return reply.code(403).send({ message: SESSION_NOT_FRESH_MESSAGE });
       }
 
       const body = getRequestBody(request.method, forwardBody, headers);

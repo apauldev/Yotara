@@ -1738,6 +1738,15 @@ function authPaths() {
               },
             },
           },
+          403: {
+            description: 'Session is not fresh — recent sign-in required',
+            content: {
+              'application/json': {
+                schema: { $ref: 'ErrorResponse#' },
+                example: { message: 'Please sign in again to continue.' },
+              },
+            },
+          },
         },
       },
     },

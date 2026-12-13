@@ -10,8 +10,10 @@ import {
   DEFAULT_SESSION_ABSOLUTE_MAX_DAYS,
   MAX_SESSION_ABSOLUTE_MAX_DAYS,
   MIN_SESSION_ABSOLUTE_MAX_DAYS,
+  SESSION_FRESH_AGE_MS,
   absoluteSessionMaxDays,
   absoluteSessionMaxMs,
+  isFreshSession,
   isSessionPastAbsoluteCap,
   revokeSessionIfPastCap,
 } from './session-policy.js';
@@ -100,4 +102,12 @@ test('revokeSessionIfPastCap deletes capped sessions and keeps valid ones', asyn
 
   assert.equal(remainingCapped.length, 0);
   assert.equal(remainingValid.length, 1);
+});
+
+test('isFreshSession checks elapsed age against the 24h freshness window', () => {
+  const now = 1_700_000_000_000;
+
+  assert.equal(isFreshSession(new Date(now - SESSION_FRESH_AGE_MS), now), true);
+  assert.equal(isFreshSession(new Date(now - SESSION_FRESH_AGE_MS - 1), now), false);
+  assert.equal(isFreshSession('invalid-date', now), false);
 });

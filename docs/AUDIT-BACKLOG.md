@@ -9,6 +9,7 @@ Consolidated open items from Yotara's security, launch-hardening, code-quality, 
 ## 1. Security & Launch Hardening
 
 ### 1.1 Application & CI Security
+- [ ] **Session token hashing & cookie prefix hardening:** Sessions currently enforce a 7-day idle timeout, a 30-day hard cap (`SESSION_ABSOLUTE_MAX_DAYS`), daily expired/capped pruning, and a 24-hour fresh-session check on destructive/credential ops. Remaining follow-ups: hash `session.token` at rest (via Better Auth adapter/hook) and evaluate `__Host-` / `SameSite=Strict` cookie tightening.
 - [ ] **CI security & E2E gates (`CI-2`):** Remove `continue-on-error: true` from `pnpm audit --audit-level=high` in `.github/workflows/ci.yml` and cover `email-first.spec.ts` in CI.
 - [ ] **Frontend spec typechecking & white-box guard (`FE-6` / `CI-2`):** Include `src/**/*.spec.ts` in `apps/frontend/tsconfig.typecheck.json`, tighten `scripts/check-whitebox-baseline.mjs` to catch aliased `(component as any)` and bracket indexing, and burn down the 78 existing `componentInstance as any` casts.
 

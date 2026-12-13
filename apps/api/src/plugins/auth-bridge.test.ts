@@ -310,6 +310,52 @@ test('auth bridge revokes sessions past SESSION_ABSOLUTE_MAX_DAYS on /auth/get-s
   }
 });
 
+test('POST /auth/change-password requires a fresh session (<= 24h)', async () => {
+  const app = await buildApp();
+
+  try {
+    const email = `fresh-pw-${randomUUID()}@example.com`;
+    const cookie = await signUp(email);
+
+    const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+    assert.ok(user);
+
+    // Backdate createdAt to 25h ago (stale for freshAge=24h, still within 30d cap)
+    const nowSec = Math.floor(Date.now() / 1000);
+    sqlite
+      .prepare('UPDATE session SET createdAt = ?, expiresAt = ? WHERE userId = ?')
+      .run(nowSec - 25 * 60 * 60, nowSec + 7 * 24 * 60 * 60, user.id);
+
+    const staleRes = await app.inject({
+      method: 'POST',
+      url: '/auth/change-password',
+      headers: { cookie },
+      payload: { currentPassword: 'Password123!', newPassword: 'NewPassword123!' },
+    });
+    assert.equal(staleRes.statusCode, 403);
+    assert.equal(staleRes.json().message, 'Please sign in again to continue.');
+
+    // Sign in again -> fresh session succeeds
+    const signInRes = await app.inject({
+      method: 'POST',
+      url: '/auth/sign-in/email',
+      payload: { email, password: 'Password123!' },
+    });
+    assert.equal(signInRes.statusCode, 200);
+    const freshCookie = String(signInRes.headers['set-cookie']);
+
+    const freshRes = await app.inject({
+      method: 'POST',
+      url: '/auth/change-password',
+      headers: { cookie: freshCookie },
+      payload: { currentPassword: 'Password123!', newPassword: 'NewPassword123!' },
+    });
+    assert.equal(freshRes.statusCode, 200);
+  } finally {
+    await app.close();
+  }
+});
+
 test.after(() => {
   sqlite.prepare('DELETE FROM email_sends').run();
   rmSync(dbFile, { force: true });

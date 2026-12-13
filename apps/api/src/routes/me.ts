@@ -7,7 +7,7 @@ import { authCookieSecurity, errorResponseSchema, withJsonResponse } from '../do
 import { sendUnauthorized } from '../lib/api-errors.js';
 import { normalizeAvatarImage } from '../lib/avatar.js';
 import { normalizeStarterContent, type NormalizedStarterContent } from '../lib/starter-content.js';
-import requireAuthenticatedUser from '../plugins/auth-required.js';
+import requireAuthenticatedUser, { requireFreshSession } from '../plugins/auth-required.js';
 import { createUserRateLimit } from '../plugins/user-rate-limit.js';
 import { toPublicUser } from '../lib/public-user.js';
 import { seedDefaultLabelsForOwner } from '../services/label-service.js';
@@ -213,6 +213,7 @@ export default async function meRoutes(fastify: FastifyInstance) {
   }>(
     '/me/password/set',
     {
+      preHandler: [requireFreshSession],
       schema: withJsonResponse({
         tags: ['auth'],
         summary: 'Set a new password after email verification (no current password required)',
@@ -237,7 +238,10 @@ export default async function meRoutes(fastify: FastifyInstance) {
             properties: { ok: { type: 'boolean' } },
           },
           401: errorResponseSchema('Authentication required', 'Unauthorized'),
-          403: errorResponseSchema('Email must be verified first', 'Email not verified'),
+          403: errorResponseSchema(
+            'Email verification or fresh session required',
+            'Please sign in again to continue.',
+          ),
         },
       }),
     },
@@ -281,8 +285,9 @@ export default async function meRoutes(fastify: FastifyInstance) {
     '/me',
     {
       // Must not use config.rateLimit: that replaces the global IP limiter on
-      // this route. The per-user hook below adds a stricter cap instead.
-      preHandler: [deleteAccountRateLimit],
+      // this route. Fresh-session check runs before the per-user limiter so
+      // stale-session 403s do not burn deletion quota.
+      preHandler: [requireFreshSession, deleteAccountRateLimit],
       schema: withJsonResponse({
         tags: ['auth'],
         summary: 'Permanently delete the current user account and all data',
@@ -296,7 +301,10 @@ export default async function meRoutes(fastify: FastifyInstance) {
             properties: { ok: { type: 'boolean' } },
           },
           401: errorResponseSchema('Authentication required', 'Unauthorized'),
-          403: errorResponseSchema('Password verification failed', 'Incorrect password'),
+          403: errorResponseSchema(
+            'Password verification failed or session not fresh',
+            'Incorrect password',
+          ),
           429: errorResponseSchema('Too many deletion attempts', 'Too Many Requests'),
         },
       }),

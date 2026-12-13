@@ -13,6 +13,7 @@ import { localAccountsEnabled } from './local-accounts.js';
 import { assertAuthSecretConfigured } from './auth-secret.js';
 import { storeResetLink } from './dev-reset-store.js';
 import { isProductionLikeEnv } from './runtime-env.js';
+import { SESSION_FRESH_AGE_SECONDS } from './session-policy.js';
 
 const appBaseUrl = getAppBaseUrl();
 const trustedOrigins = getTrustedOrigins();
@@ -153,5 +154,6 @@ export const auth = betterAuth({
   session: {
     expiresIn: 60 * 60 * 24 * 7, // 7 days
     updateAge: 60 * 60 * 24, // refresh after 24 hours
+    freshAge: SESSION_FRESH_AGE_SECONDS, // 24 hours for sensitive ops
   },
 });

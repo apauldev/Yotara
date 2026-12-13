@@ -5,6 +5,9 @@ import { sessions } from '../db/schema.js';
 export const DEFAULT_SESSION_ABSOLUTE_MAX_DAYS = 30;
 export const MIN_SESSION_ABSOLUTE_MAX_DAYS = 1;
 export const MAX_SESSION_ABSOLUTE_MAX_DAYS = 365;
+export const SESSION_FRESH_AGE_SECONDS = 60 * 60 * 24; // 24 hours
+export const SESSION_FRESH_AGE_MS = SESSION_FRESH_AGE_SECONDS * 1000;
+export const SESSION_NOT_FRESH_MESSAGE = 'Please sign in again to continue.';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -60,6 +63,21 @@ export function isSessionPastAbsoluteCap(
     return true;
   }
   return nowMs - createdMs > maxMs;
+}
+
+/**
+ * Return true when `createdAt` is within the fresh-session window (`<= 24h`)
+ * required for destructive or credential-changing actions.
+ */
+export function isFreshSession(
+  createdAt: Date | number | string,
+  nowMs: number = Date.now(),
+): boolean {
+  const createdMs = toEpochMs(createdAt);
+  if (!Number.isFinite(createdMs)) {
+    return false;
+  }
+  return nowMs - createdMs <= SESSION_FRESH_AGE_MS;
 }
 
 /**
