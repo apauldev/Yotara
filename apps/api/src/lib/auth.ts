@@ -1,5 +1,6 @@
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { and, eq } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { accounts, sessions, users, verifications } from '../db/schema.js';
 import {
@@ -118,6 +119,23 @@ export const auth = betterAuth({
             if (isLocalDevMode()) {
               storeResetLink(user.email, frontendUrl);
             }
+          },
+          onPasswordReset: async ({ user }) => {
+            // Verified email-first accounts that lose their session (e.g. idle
+            // expiry or SESSION_ABSOLUTE_MAX_DAYS) before calling
+            // /me/password/set cannot sign in while passwordSetupRequired=true.
+            // Completing a reset sets a real user-chosen password, so clear the
+            // flag to restore self-service sign-in.
+            db.update(users)
+              .set({ passwordSetupRequired: false, updatedAt: new Date() })
+              .where(
+                and(
+                  eq(users.id, user.id),
+                  eq(users.emailVerified, true),
+                  eq(users.passwordSetupRequired, true),
+                ),
+              )
+              .run();
           },
         }),
   },

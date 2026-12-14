@@ -356,6 +356,128 @@ test('POST /auth/change-password requires a fresh session (<= 24h)', async () =>
   }
 });
 
+test('verified passwordSetupRequired accounts can recover via password reset after absolute session cap', async () => {
+  const previousCap = process.env['SESSION_ABSOLUTE_MAX_DAYS'];
+  process.env['SESSION_ABSOLUTE_MAX_DAYS'] = '30';
+  const app = await buildApp();
+
+  try {
+    const email = `recover-setup-${randomUUID()}@example.com`;
+    const cookie = await signUp(email);
+
+    const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+    assert.ok(user);
+
+    // Simulate a verified email-first account whose session aged past the 30d cap
+    // before completing /me/password/set.
+    const nowSec = Math.floor(Date.now() / 1000);
+    sqlite
+      .prepare('UPDATE user SET emailVerified = 1, passwordSetupRequired = 1 WHERE id = ?')
+      .run(user.id);
+    sqlite
+      .prepare('UPDATE session SET createdAt = ?, expiresAt = ? WHERE userId = ?')
+      .run(nowSec - 31 * 24 * 60 * 60, nowSec + 7 * 24 * 60 * 60, user.id);
+
+    // Session is revoked by the cap, and sign-in is blocked while passwordSetupRequired is true.
+    const getSessionRes = await app.inject({
+      method: 'GET',
+      url: '/auth/get-session',
+      headers: { cookie },
+    });
+    assert.equal(getSessionRes.statusCode, 200);
+    assert.equal(getSessionRes.json(), null);
+
+    const blockedSignInRes = await app.inject({
+      method: 'POST',
+      url: '/auth/sign-in/email',
+      payload: { email, password: 'Password123!' },
+    });
+    assert.equal(blockedSignInRes.statusCode, 401);
+
+    // Self-service recovery via password reset sets a real password and clears passwordSetupRequired.
+    const requestResetRes = await app.inject({
+      method: 'POST',
+      url: '/auth/request-password-reset',
+      payload: { email, redirectTo: 'http://localhost:4200/reset-password' },
+    });
+    assert.equal(requestResetRes.statusCode, 200);
+
+    const verificationRow = sqlite
+      .prepare(
+        "SELECT identifier FROM verification WHERE value = ? AND identifier LIKE 'reset-password:%' LIMIT 1",
+      )
+      .get(user.id) as { identifier: string } | undefined;
+    assert.ok(verificationRow, 'reset-password verification token should be created');
+    const token = verificationRow.identifier.replace(/^reset-password:/, '');
+
+    const resetRes = await app.inject({
+      method: 'POST',
+      url: '/auth/reset-password',
+      payload: { token, newPassword: 'RecoveredPassword123!' },
+    });
+    assert.equal(resetRes.statusCode, 200);
+
+    const [updatedUser] = await db.select().from(users).where(eq(users.id, user.id)).limit(1);
+    assert.equal(updatedUser?.passwordSetupRequired, false);
+
+    // User can now sign in with the newly set password.
+    const recoveredSignInRes = await app.inject({
+      method: 'POST',
+      url: '/auth/sign-in/email',
+      payload: { email, password: 'RecoveredPassword123!' },
+    });
+    assert.equal(recoveredSignInRes.statusCode, 200);
+    assert.ok(recoveredSignInRes.headers['set-cookie']);
+
+    // Unverified accounts keep passwordSetupRequired=true on password reset.
+    const unverifiedEmail = `recover-unverified-${randomUUID()}@example.com`;
+    await signUp(unverifiedEmail);
+    const [unverifiedUser] = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, unverifiedEmail))
+      .limit(1);
+    assert.ok(unverifiedUser);
+    sqlite
+      .prepare('UPDATE user SET emailVerified = 0, passwordSetupRequired = 1 WHERE id = ?')
+      .run(unverifiedUser.id);
+
+    const unverifiedReqRes = await app.inject({
+      method: 'POST',
+      url: '/auth/request-password-reset',
+      payload: { email: unverifiedEmail, redirectTo: 'http://localhost:4200/reset-password' },
+    });
+    assert.equal(unverifiedReqRes.statusCode, 200);
+
+    const unverifiedTokenRow = sqlite
+      .prepare(
+        "SELECT identifier FROM verification WHERE value = ? AND identifier LIKE 'reset-password:%' LIMIT 1",
+      )
+      .get(unverifiedUser.id) as { identifier: string } | undefined;
+    assert.ok(unverifiedTokenRow);
+    const unverifiedToken = unverifiedTokenRow.identifier.replace(/^reset-password:/, '');
+
+    const unverifiedResetRes = await app.inject({
+      method: 'POST',
+      url: '/auth/reset-password',
+      payload: { token: unverifiedToken, newPassword: 'RecoveredPassword123!' },
+    });
+    assert.equal(unverifiedResetRes.statusCode, 200);
+
+    const [stillPendingUser] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, unverifiedUser.id))
+      .limit(1);
+    assert.equal(stillPendingUser?.passwordSetupRequired, true);
+  } finally {
+    if (previousCap === undefined) delete process.env['SESSION_ABSOLUTE_MAX_DAYS'];
+    else process.env['SESSION_ABSOLUTE_MAX_DAYS'] = previousCap;
+    sqlite.prepare('DELETE FROM email_sends').run();
+    await app.close();
+  }
+});
+
 test.after(() => {
   sqlite.prepare('DELETE FROM email_sends').run();
   rmSync(dbFile, { force: true });
