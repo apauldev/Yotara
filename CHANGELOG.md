@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.100.0](https://github.com/apauldev/Yotara/compare/v0.99.4...v0.100.0) (2026-12-14)
+
+
+### Features
+
+* **security:** enforce absolute session lifetime cap ([e3b6996](https://github.com/apauldev/Yotara/commit/e3b6996169b936689976466cefabdbc664e8c1a0))
+* **security:** require fresh session for sensitive operations ([d5b4a38](https://github.com/apauldev/Yotara/commit/d5b4a38f6c67c277c7699cf3533126752e741534))
+
+
+### Bug Fixes
+
+* **security:** allow initial password setup past fresh window ([3614b14](https://github.com/apauldev/Yotara/commit/3614b1434896d5e7fcbcf60c1d666f0b18fb56d5))
+* **security:** clear passwordSetupRequired on password reset ([d0c7af5](https://github.com/apauldev/Yotara/commit/d0c7af550e66308aed2c241e5af3aa815c693627))
+
+
+### Chores
+
+* **security:** prune expired and capped sessions daily ([a206187](https://github.com/apauldev/Yotara/commit/a20618767958c5ed786516d0e5876b0978589844))
+
 ## [0.99.4](https://github.com/apauldev/Yotara/compare/v0.99.3...v0.99.4) (2026-12-13)
 
 
