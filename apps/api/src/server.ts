@@ -10,6 +10,7 @@ import authBridgePlugin, { applyCorsHeaders } from './plugins/auth-bridge.js';
 import { applyOriginCheck, type OriginCheckOptions } from './plugins/origin-check.js';
 import { registerOpenApi } from './docs/openapi.js';
 import { startUnverifiedCleanupJob } from './lib/email-cleanup.js';
+import { startSessionCleanupJob } from './lib/session-cleanup.js';
 import { startCalendarRefreshJob } from './lib/calendar-refresh.js';
 import { getTrustedProxy } from './lib/trusted-proxy.js';
 import healthRoutes from './routes/health.js';
@@ -140,6 +141,9 @@ export async function startServer() {
 
   // Delete unverified accounts older than 24h (production or dev override).
   startUnverifiedCleanupJob();
+
+  // Prune expired or absolute-cap-exceeded sessions on boot and daily.
+  startSessionCleanupJob();
 
   // Refresh the connected calendar feeds on their own cadence.
   startCalendarRefreshJob();

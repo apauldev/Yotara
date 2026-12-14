@@ -13,6 +13,7 @@ services:
       # No default — compose fails fast if BETTER_AUTH_SECRET is unset, and the
       # API also refuses to boot with the old placeholder value.
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET?set a strong BETTER_AUTH_SECRET (openssl rand -base64 32)}
+      SESSION_ABSOLUTE_MAX_DAYS: ${SESSION_ABSOLUTE_MAX_DAYS:-}
       CALENDAR_ENCRYPTION_KEY: ${CALENDAR_ENCRYPTION_KEY:-}
       HOST: 0.0.0.0
       PORT: ${PORT:-3000}

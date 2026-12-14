@@ -1,5 +1,6 @@
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { and, eq } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { accounts, sessions, users, verifications } from '../db/schema.js';
 import {
@@ -13,6 +14,7 @@ import { localAccountsEnabled } from './local-accounts.js';
 import { assertAuthSecretConfigured } from './auth-secret.js';
 import { storeResetLink } from './dev-reset-store.js';
 import { isProductionLikeEnv } from './runtime-env.js';
+import { SESSION_FRESH_AGE_SECONDS } from './session-policy.js';
 
 const appBaseUrl = getAppBaseUrl();
 const trustedOrigins = getTrustedOrigins();
@@ -118,6 +120,23 @@ export const auth = betterAuth({
               storeResetLink(user.email, frontendUrl);
             }
           },
+          onPasswordReset: async ({ user }) => {
+            // Verified email-first accounts that lose their session (e.g. idle
+            // expiry or SESSION_ABSOLUTE_MAX_DAYS) before calling
+            // /me/password/set cannot sign in while passwordSetupRequired=true.
+            // Completing a reset sets a real user-chosen password, so clear the
+            // flag to restore self-service sign-in.
+            db.update(users)
+              .set({ passwordSetupRequired: false, updatedAt: new Date() })
+              .where(
+                and(
+                  eq(users.id, user.id),
+                  eq(users.emailVerified, true),
+                  eq(users.passwordSetupRequired, true),
+                ),
+              )
+              .run();
+          },
         }),
   },
   emailVerification: {
@@ -153,5 +172,6 @@ export const auth = betterAuth({
   session: {
     expiresIn: 60 * 60 * 24 * 7, // 7 days
     updateAge: 60 * 60 * 24, // refresh after 24 hours
+    freshAge: SESSION_FRESH_AGE_SECONDS, // 24 hours for sensitive ops
   },
 });

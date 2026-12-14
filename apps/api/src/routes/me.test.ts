@@ -1213,3 +1213,153 @@ test('me and auth-bridge endpoints enforce strict session ownership across users
     await ctx.cleanup();
   }
 });
+
+test('GET /me rejects sessions past SESSION_ABSOLUTE_MAX_DAYS and deletes the session row', async () => {
+  const ctx = await createAuthedApp();
+  const previousCap = process.env['SESSION_ABSOLUTE_MAX_DAYS'];
+
+  try {
+    const email = `abs-cap-${randomUUID()}@example.com`;
+    const cookie = await signUpAndGetCookie(email);
+
+    // Fresh session succeeds
+    const freshRes = await ctx.app.inject({
+      method: 'GET',
+      url: '/me',
+      headers: { cookie },
+    });
+    assert.equal(freshRes.statusCode, 200);
+    const userId = freshRes.json().user.id as string;
+
+    // Backdate createdAt by 2 days while keeping expiresAt in the future;
+    // with default 30d cap it stays valid, with 1d override it is revoked.
+    const { sqlite } = await import('../db/client.js');
+    const nowSec = Math.floor(Date.now() / 1000);
+    sqlite
+      .prepare('UPDATE session SET createdAt = ?, expiresAt = ? WHERE userId = ?')
+      .run(nowSec - 2 * 24 * 60 * 60, nowSec + 7 * 24 * 60 * 60, userId);
+
+    process.env['SESSION_ABSOLUTE_MAX_DAYS'] = '30';
+    const withinDefaultCap = await ctx.app.inject({
+      method: 'GET',
+      url: '/me',
+      headers: { cookie },
+    });
+    assert.equal(withinDefaultCap.statusCode, 200);
+
+    process.env['SESSION_ABSOLUTE_MAX_DAYS'] = '1';
+    const pastOverrideCap = await ctx.app.inject({
+      method: 'GET',
+      url: '/me',
+      headers: { cookie },
+    });
+    assert.equal(pastOverrideCap.statusCode, 401);
+    assert.equal(pastOverrideCap.json().message, 'Unauthorized');
+
+    const rows = sqlite.prepare('SELECT id FROM session WHERE userId = ?').all(userId) as Array<{
+      id: string;
+    }>;
+    assert.equal(rows.length, 0);
+  } finally {
+    if (previousCap === undefined) {
+      delete process.env['SESSION_ABSOLUTE_MAX_DAYS'];
+    } else {
+      process.env['SESSION_ABSOLUTE_MAX_DAYS'] = previousCap;
+    }
+    await ctx.cleanup();
+  }
+});
+
+test('DELETE /me requires a fresh session while PATCH /me and POST /me/password/set still work past 24h', async () => {
+  const ctx = await createAuthedApp();
+
+  try {
+    const email = `fresh-me-${randomUUID()}@example.com`;
+    const cookie = await signUpAndGetCookie(email);
+
+    const meRes = await ctx.app.inject({
+      method: 'GET',
+      url: '/me',
+      headers: { cookie },
+    });
+    assert.equal(meRes.statusCode, 200);
+    const userId = meRes.json().user.id as string;
+
+    const { sqlite } = await import('../db/client.js');
+    // Mark account as verified + passwordSetupRequired, then backdate session
+    // past 24h (still within 30d cap).
+    sqlite
+      .prepare('UPDATE user SET emailVerified = 1, passwordSetupRequired = 1 WHERE id = ?')
+      .run(userId);
+    const nowSec = Math.floor(Date.now() / 1000);
+    sqlite
+      .prepare('UPDATE session SET createdAt = ?, expiresAt = ? WHERE userId = ?')
+      .run(nowSec - 25 * 60 * 60, nowSec + 7 * 24 * 60 * 60, userId);
+
+    // Routine profile updates remain allowed on non-fresh sessions
+    const patchRes = await ctx.app.inject({
+      method: 'PATCH',
+      url: '/me',
+      headers: { cookie },
+      payload: { archiveAutoDelete: false },
+    });
+    assert.equal(patchRes.statusCode, 200);
+
+    // Stale sessions are rejected with 403 on DELETE /me,
+    // and repeated 403s do not consume deleteAccountRateLimit quota.
+    for (let i = 0; i < 6; i++) {
+      const staleDeleteRes = await ctx.app.inject({
+        method: 'DELETE',
+        url: '/me',
+        headers: { cookie },
+        payload: { password: 'Password123!' },
+      });
+      assert.equal(staleDeleteRes.statusCode, 403);
+      assert.equal(staleDeleteRes.json().message, 'Please sign in again to continue.');
+    }
+
+    // Initial password setup remains usable past 24h (cannot sign in before setting it)
+    const setPwRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/me/password/set',
+      headers: { cookie },
+      payload: { newPassword: 'NewPassword123!' },
+    });
+    assert.equal(setPwRes.statusCode, 200);
+
+    // Sign in again -> fresh session succeeds for DELETE /me
+    const signInRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/auth/sign-in/email',
+      payload: { email, password: 'NewPassword123!' },
+    });
+    assert.equal(signInRes.statusCode, 200);
+    const freshCookie = String(signInRes.headers['set-cookie']);
+
+    const freshDeleteRes = await ctx.app.inject({
+      method: 'DELETE',
+      url: '/me',
+      headers: { cookie: freshCookie },
+      payload: { password: 'NewPassword123!' },
+    });
+    assert.equal(freshDeleteRes.statusCode, 200);
+  } finally {
+    await ctx.cleanup();
+  }
+});
+
+test('requireFreshSession returns 401 if invoked without an authenticated user', async () => {
+  const Fastify = (await import('fastify')).default;
+  const { requireFreshSession } = await import('../plugins/auth-required.js');
+  const app = Fastify();
+
+  app.get('/test-fresh-guard', { preHandler: [requireFreshSession] }, async () => ({ ok: true }));
+
+  try {
+    const res = await app.inject({ method: 'GET', url: '/test-fresh-guard' });
+    assert.equal(res.statusCode, 401);
+    assert.equal(res.json().message, 'Unauthorized');
+  } finally {
+    await app.close();
+  }
+});

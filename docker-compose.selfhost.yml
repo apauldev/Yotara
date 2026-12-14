@@ -18,6 +18,7 @@ services:
       TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-http://localhost:8080}
       TRUST_PROXY: ${TRUST_PROXY:-172.16.0.0/12}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET?set a strong BETTER_AUTH_SECRET (openssl rand -base64 32)}
+      SESSION_ABSOLUTE_MAX_DAYS: ${SESSION_ABSOLUTE_MAX_DAYS:-}
       # Optional dedicated key for encrypting stored ICS calendar URLs.
       # When unset, derives from BETTER_AUTH_SECRET.
       CALENDAR_ENCRYPTION_KEY: ${CALENDAR_ENCRYPTION_KEY:-}
