@@ -1,9 +1,11 @@
 import { CommonModule } from '@angular/common';
 import {
   Component,
+  ElementRef,
   EventEmitter,
   Input,
   Output,
+  ViewChild,
   computed,
   inject,
   signal,
@@ -80,8 +82,11 @@ import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog/confir
                 [type]="isLocalMode ? 'text' : 'email'"
                 [ngModel]="emailInputValue()"
                 (ngModelChange)="emailInputValue.set($event)"
+                (input)="onFieldActivity()"
+                (change)="onFieldActivity()"
+                (blur)="syncAutofilledInputsFromDom()"
                 name="delete-email"
-                autocomplete="new-password"
+                [attr.autocomplete]="isLocalMode ? 'username' : 'email'"
                 required
                 [placeholder]="expectedIdentifier"
               />
@@ -99,12 +104,16 @@ import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog/confir
             <label class="field" for="delete-account-password">
               <span class="field-label">Enter your password</span>
               <input
+                #passwordInput
                 id="delete-account-password"
                 type="password"
                 [ngModel]="passwordInputValue()"
                 (ngModelChange)="passwordInputValue.set($event)"
+                (input)="onFieldActivity()"
+                (change)="onFieldActivity()"
+                (blur)="syncAutofilledInputsFromDom()"
                 name="delete-password"
-                autocomplete="new-password"
+                autocomplete="current-password"
                 required
                 placeholder="••••••••"
               />
@@ -242,6 +251,9 @@ export class DeleteAccountModalComponent {
   @Output() readonly close = new EventEmitter<void>();
   @Output() readonly deleted = new EventEmitter<void>();
 
+  @ViewChild('emailInput') private emailInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('passwordInput') private passwordInput?: ElementRef<HTMLInputElement>;
+
   protected readonly step = signal<'confirm' | 'verify'>('confirm');
   protected readonly emailInputValue = signal('');
   protected readonly passwordInputValue = signal('');
@@ -317,17 +329,54 @@ export class DeleteAccountModalComponent {
 
   protected async onDelete(event: Event) {
     event.preventDefault();
-    if (!this.canDelete) return;
-    this.onSubmit();
+    await this.onSubmit();
+  }
+
+  protected onFieldActivity() {
+    this.syncAutofilledInputsFromDom();
+    // Some browsers populate the companion password field right after an
+    // email autofill event without dispatching an `input` event on it.
+    queueMicrotask(() => this.syncAutofilledInputsFromDom());
+  }
+
+  protected syncAutofilledInputsFromDom() {
+    const emailDomValue = this.emailInput?.nativeElement.value;
+    if (emailDomValue && emailDomValue !== this.emailInputValue()) {
+      this.emailInputValue.set(emailDomValue);
+    }
+
+    const passwordDomValue = this.passwordInput?.nativeElement.value;
+    if (passwordDomValue && passwordDomValue !== this.passwordInputValue()) {
+      this.passwordInputValue.set(passwordDomValue);
+    }
   }
 
   private async onSubmit() {
-    if (!this.canDelete) return;
+    this.syncAutofilledInputsFromDom();
+
+    if (!this.canDelete) {
+      if (!this.loading()) {
+        const hasEmail = this.emailInputValue().trim().length > 0;
+        this.error.set(
+          !this.emailMatches
+            ? hasEmail
+              ? this.isLocalMode
+                ? 'Username does not match your account.'
+                : 'Email does not match your account.'
+              : this.isLocalMode
+                ? 'Enter your account username to confirm deletion.'
+                : 'Enter your account email to confirm deletion.'
+            : 'Enter your password to confirm deletion.',
+        );
+      }
+      return;
+    }
 
     this.error.set(null);
 
     try {
       await this.authState.deleteAccount(this.passwordInputValue());
+      this.reset();
       this.deleted.emit();
     } catch (e) {
       const message = e instanceof Error ? e.message : 'An unexpected error occurred.';
