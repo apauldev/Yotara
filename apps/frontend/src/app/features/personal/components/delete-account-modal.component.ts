@@ -67,7 +67,7 @@ import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog/confir
             </div>
           </div>
         } @else {
-          <form class="verify-form" (submit)="onDelete($event)">
+          <form class="verify-form" (submit)="onDelete($event)" (keydown.enter)="onDelete($event)">
             @if (error()) {
               <div class="error-banner" role="alert">{{ error() }}</div>
             }
