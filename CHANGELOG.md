@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.100.1](https://github.com/apauldev/Yotara/compare/v0.100.0...v0.100.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **frontend:** sync autofill and show validation in delete account modal ([f4320f6](https://github.com/apauldev/Yotara/commit/f4320f626e635910b838fac3a1c74c8e38217942))
+* **frontend:** trigger validation and submit on Enter in delete modal ([d347df8](https://github.com/apauldev/Yotara/commit/d347df8295ea97a4bf01044e7fec920234048709))
+
 ## [0.100.0](https://github.com/apauldev/Yotara/compare/v0.99.4...v0.100.0) (2026-12-14)
 
 
