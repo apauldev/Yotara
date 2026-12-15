@@ -8,6 +8,8 @@ import {
   Priority,
   Task,
   UpdateTaskDto,
+  YotaraImportPayload,
+  YotaraImportResult,
 } from '@yotara/shared';
 import { Observable, map, of, switchMap } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -294,5 +296,18 @@ export class TaskApiService {
       `${this.baseUrl}/tasks?parentId=${parentId}&pageSize=${pageSize}`,
       { withCredentials: true },
     );
+  }
+
+  /** Imports normalized Yotara tasks, projects, sections, and labels atomically. */
+  importData$(
+    payload: YotaraImportPayload,
+    tz = getUserTimezone(),
+    options: MutationOptions = {},
+  ): Observable<YotaraImportResult> {
+    return this.http.post<YotaraImportResult>(`${this.baseUrl}/tasks/import`, payload, {
+      params: { tz },
+      withCredentials: true,
+      headers: skipErrorHeaders(options),
+    });
   }
 }

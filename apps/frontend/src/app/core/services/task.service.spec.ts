@@ -2057,4 +2057,38 @@ describe('TaskService', () => {
 
     expect(service.filterPending()).toBeFalse();
   }));
+
+  it('imports normalized CSV data and refreshes tasks, labels, and projects', fakeAsync(() => {
+    const service = TestBed.inject(TaskService);
+    const http = TestBed.inject(HttpTestingController);
+
+    let resolvedResult: unknown;
+    void service
+      .importData({
+        idempotencyKey: 'import-key-1',
+        projects: [],
+        sections: [],
+        labels: [],
+        tasks: [],
+      })
+      .then((res) => {
+        resolvedResult = res;
+      });
+    tick();
+
+    const request = http.expectOne((candidate) => candidate.url.includes('/tasks/import'));
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body.idempotencyKey).toBe('import-key-1');
+    const mockResult = {
+      created: { projects: 1, sections: 0, labels: 1, tasks: 2 },
+      matched: { projects: 0, sections: 0, labels: 0 },
+      warnings: [],
+    };
+    request.flush(mockResult);
+    tick();
+
+    expect(resolvedResult).toEqual(mockResult);
+    expect(labelServiceStub.refresh).toHaveBeenCalled();
+    expect(projectServiceStub.refresh).toHaveBeenCalled();
+  }));
 });

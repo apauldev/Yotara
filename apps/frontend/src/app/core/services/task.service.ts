@@ -1,5 +1,12 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { BatchTaskPatchDto, CreateTaskDto, Task, UpdateTaskDto } from '@yotara/shared';
+import {
+  BatchTaskPatchDto,
+  CreateTaskDto,
+  Task,
+  UpdateTaskDto,
+  type YotaraImportPayload,
+  type YotaraImportResult,
+} from '@yotara/shared';
 import { LogService } from './log.service';
 import { firstValueFrom, map, type Observable } from 'rxjs';
 import { LabelService } from './label.service';
@@ -281,6 +288,24 @@ export class TaskService {
     } catch (error) {
       this.logService.error('Failed to fetch subtasks', error, 'TaskService');
       return [];
+    }
+  }
+
+  /** Imports normalized Yotara CSV data and refreshes tasks, projects, and labels. */
+  async importData(
+    payload: YotaraImportPayload,
+    options: MutationOptions = {},
+  ): Promise<YotaraImportResult> {
+    try {
+      const tz = getUserTimezone();
+      const result = await firstValueFrom(this.taskApiService.importData$(payload, tz, options));
+      this.refreshState.refresh();
+      this.labelService.refresh();
+      this.projectService.refresh();
+      return result;
+    } catch (error) {
+      this.logService.error('Failed to import data', error, 'TaskService');
+      throw error;
     }
   }
 }

@@ -1,26 +1,87 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import type { Label, Project, ProjectSection, Task } from '../src/domain.ts';
+import {
+  isProjectColor,
+  isProjectKind,
+  type Label,
+  type Project,
+  type ProjectSection,
+  type RecurrenceRule,
+  type Task,
+} from '../src/domain.ts';
+import { pickLabelColorForName } from '../src/label-colors.ts';
+import { DEFAULT_LABEL_ICON, isLabelIcon } from '../src/label-icons.ts';
+import { nameKey } from '../src/name-key.ts';
 import {
   buildYotaraCsvExportRows,
+  createParseYotaraCsvImport,
+  formatImportWarnings,
   formatYotaraRecurrence,
   getYotaraCsvColumns,
+  parseCsvTable,
+  parseYotaraRecurrence,
+  YOTARA_IMPORT_MAX_CELL_CHARS,
+  YOTARA_IMPORT_MAX_COLUMNS,
+  YOTARA_IMPORT_MAX_PROJECTS,
+  YOTARA_IMPORT_MAX_TASKS,
+  YotaraCsvImportError,
 } from '../src/yotara-csv.ts';
 
-test('formatYotaraRecurrence formats interval, sorted weekdays, and endDate', () => {
-  assert.equal(formatYotaraRecurrence(undefined), '');
-  assert.equal(formatYotaraRecurrence({ frequency: 'daily', interval: 1 }), 'daily every 1');
-  assert.equal(formatYotaraRecurrence({ frequency: 'weekdays', interval: 1 }), 'weekdays every 1');
-  assert.equal(
-    formatYotaraRecurrence({
-      frequency: 'weekly',
-      interval: 2,
-      daysOfWeek: [5, 1, 3, 1],
-      endDate: '2026-12-31',
-    }),
-    'weekly every 2 on Mon,Wed,Fri until 2026-12-31',
+const parseYotaraCsvImport = createParseYotaraCsvImport({
+  nameKey,
+  pickLabelColorForName,
+  defaultLabelIcon: DEFAULT_LABEL_ICON,
+  isLabelIcon,
+  isProjectColor,
+  isProjectKind,
+});
+
+function serializeRowsForTest(
+  rows: ReturnType<typeof buildYotaraCsvExportRows>,
+  columns: ReturnType<typeof getYotaraCsvColumns>,
+): string {
+  const formulaPrefix = /^[=+\-@\t\r]/;
+  const plainSignedNumber = /^[+-]?\d+(?:\.\d+)?$/;
+  const escapeCell = (value: string): string => {
+    const safe = formulaPrefix.test(value) && !plainSignedNumber.test(value) ? `'${value}` : value;
+    if (safe.includes(',') || safe.includes('"') || safe.includes('\n') || safe.includes('\r')) {
+      return `"${safe.replace(/"/g, '""')}"`;
+    }
+    return safe;
+  };
+  const header = columns.map((c) => escapeCell(c.label)).join(',');
+  const body = rows.map((row) =>
+    columns.map((c) => escapeCell(String(row[c.key] ?? ''))).join(','),
   );
+  return '\uFEFF' + [header, ...body].join('\r\n');
+}
+
+test('formatYotaraRecurrence and parseYotaraRecurrence round-trip all frequencies', () => {
+  const rules: RecurrenceRule[] = [
+    { frequency: 'daily', interval: 1 },
+    { frequency: 'weekdays', interval: 1 },
+    { frequency: 'weekly', interval: 2, daysOfWeek: [5, 1, 3], endDate: '2026-12-31' },
+    { frequency: 'monthly', interval: 3, endDate: '2027-06-01' },
+    { frequency: 'yearly', interval: 1 },
+  ];
+
+  for (const rule of rules) {
+    const formatted = formatYotaraRecurrence(rule);
+    const parsed = parseYotaraRecurrence(formatted);
+    assert.deepEqual(parsed, {
+      ...rule,
+      ...(rule.daysOfWeek ? { daysOfWeek: [...rule.daysOfWeek].sort((a, b) => a - b) } : {}),
+    });
+  }
+});
+
+test('parseYotaraRecurrence returns undefined on invalid input', () => {
+  assert.equal(parseYotaraRecurrence(''), undefined);
+  assert.equal(parseYotaraRecurrence('hourly every 1'), undefined);
+  assert.equal(parseYotaraRecurrence('weekly every 0'), undefined);
+  assert.equal(parseYotaraRecurrence('weekly every 1 on Funday'), undefined);
+  assert.equal(parseYotaraRecurrence('daily every 1 until 2026-02-31'), undefined);
 });
 
 test('getYotaraCsvColumns toggles Description and Recurrence columns', () => {
@@ -47,7 +108,7 @@ test('getYotaraCsvColumns toggles Description and Recurrence columns', () => {
   );
 });
 
-test('buildYotaraCsvExportRows emits tasks, projects, sections, and labels with counts and consistent archive filtering', () => {
+test('export -> CSV -> parseYotaraCsvImport round-trips tasks, projects, sections, labels, formulas, and recurrences', () => {
   const projects: Project[] = [
     {
       id: 'proj-1',
@@ -56,28 +117,42 @@ test('buildYotaraCsvExportRows emits tasks, projects, sections, and labels with 
       color: 'teal',
       kind: 'project',
       targetDate: '2026-12-31',
-      sortOrder: 1,
+      sortOrder: 0,
       pinned: true,
       ownerId: 'user-1',
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-02T00:00:00.000Z',
-      taskCount: 2,
+      taskCount: 3,
       completedTaskCount: 1,
-      openTaskCount: 1,
+      openTaskCount: 2,
     },
     {
-      id: 'proj-archived',
-      name: 'Archived Project',
+      id: 'proj-done',
+      name: 'Done Project',
+      kind: 'project',
+      completedAt: '2026-03-01T00:00:00.000Z',
+      sortOrder: 1,
+      pinned: false,
+      ownerId: 'user-1',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-02T00:00:00.000Z',
+      taskCount: 0,
+      completedTaskCount: 0,
+      openTaskCount: 0,
+    },
+    {
+      id: 'proj-empty',
+      name: 'Empty Project',
       kind: 'ongoing',
-      archivedAt: '2026-02-01T00:00:00.000Z',
+      color: 'deep-ocean',
       sortOrder: 2,
       pinned: false,
       ownerId: 'user-1',
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-02T00:00:00.000Z',
-      taskCount: 1,
+      taskCount: 0,
       completedTaskCount: 0,
-      openTaskCount: 1,
+      openTaskCount: 0,
     },
   ];
 
@@ -94,13 +169,13 @@ test('buildYotaraCsvExportRows emits tasks, projects, sections, and labels with 
       updatedAt: '2026-01-01T00:00:00.000Z',
     },
     {
-      id: 'sec-arch',
-      projectId: 'proj-archived',
-      name: 'Old Section',
-      sortOrder: 0,
-      taskCount: 1,
+      id: 'sec-empty',
+      projectId: 'proj-1',
+      name: 'Empty Section',
+      sortOrder: 1,
+      taskCount: 0,
       completedTaskCount: 0,
-      openTaskCount: 1,
+      openTaskCount: 0,
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
     },
@@ -110,21 +185,32 @@ test('buildYotaraCsvExportRows emits tasks, projects, sections, and labels with 
     {
       id: 'lbl-1',
       name: 'urgent',
-      color: '#ff0000',
+      color: '#d44d3c',
       icon: 'flame',
       pinned: true,
       userId: 'user-1',
-      totalTaskCount: 3,
-      completedTaskCount: 1,
-      openTaskCount: 2,
+      totalTaskCount: 1,
+      completedTaskCount: 0,
+      openTaskCount: 1,
+    },
+    {
+      id: 'lbl-unused',
+      name: 'unused-tag',
+      color: '#82d7a9',
+      icon: 'tag',
+      pinned: false,
+      userId: 'user-1',
+      totalTaskCount: 0,
+      completedTaskCount: 0,
+      openTaskCount: 0,
     },
   ];
 
   const tasks: Task[] = [
     {
       id: 'task-1',
-      title: 'Draft spec',
-      description: 'Write details',
+      title: '=SUM(A1, B2) <3 <div> "quoted"',
+      description: '- Line 1\n- Line 2 with "quotes" and, commas',
       status: 'upcoming',
       priority: 'high',
       completed: false,
@@ -133,83 +219,235 @@ test('buildYotaraCsvExportRows emits tasks, projects, sections, and labels with 
       projectId: 'proj-1',
       sectionId: 'sec-1',
       labels: ['lbl-1'],
-      recurrenceRule: { frequency: 'weekly', interval: 1, daysOfWeek: [1, 3] },
+      recurrenceRule: {
+        frequency: 'weekly',
+        interval: 2,
+        daysOfWeek: [1, 3, 5],
+        endDate: '2027-01-01',
+      },
       simpleMode: false,
       order: 0,
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
     },
     {
-      id: 'task-2',
-      title: 'Done subtask',
+      id: 'task-sub',
+      title: '+follow up child',
       status: 'done',
       priority: 'low',
       completed: true,
       parentId: 'task-1',
+      projectId: 'proj-1',
+      sectionId: 'sec-1',
       order: 1,
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
     },
     {
-      id: 'task-in-archived-project',
-      title: 'Task inside archived project',
-      status: 'inbox',
+      id: 'task-arch',
+      title: '@archived note',
+      status: 'archived',
       priority: 'medium',
-      completed: false,
-      projectId: 'proj-archived',
-      sectionId: 'sec-arch',
+      completed: true,
+      archivedAt: '2026-02-10T12:00:00.000Z',
       order: 2,
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
     },
   ];
 
-  const allRows = buildYotaraCsvExportRows({ tasks, projects, sections, labels });
-  assert.equal(allRows.length, 8);
-  assert.deepEqual(
-    allRows.map((row) => row.type),
-    ['task', 'task', 'task', 'project', 'project', 'section', 'section', 'label'],
-  );
+  const rows = buildYotaraCsvExportRows({ tasks, projects, sections, labels });
+  const csv = serializeRowsForTest(rows, getYotaraCsvColumns());
+  const nowIso = '2026-12-15T10:00:00.000Z';
+  const parsed = parseYotaraCsvImport(csv, { nowIso });
 
-  const taskRow = allRows[0];
-  assert.ok(taskRow);
-  assert.equal(taskRow.project, 'Work');
-  assert.equal(taskRow.section, 'In Progress');
-  assert.equal(taskRow.dueTime, '09:30');
-  assert.equal(taskRow.labels, 'urgent');
-  assert.equal(taskRow.recurrence, 'weekly every 1 on Mon,Wed');
+  assert.equal(parsed.warnings.length, 0);
+  assert.equal(parsed.projects.length, 3);
+  assert.equal(parsed.sections.length, 2);
+  assert.equal(parsed.labels.length, 2);
+  assert.equal(parsed.tasks.length, 3);
+  assert.equal(parsed.subtaskCount, 1);
 
-  const workProjectRow = allRows[3];
-  assert.ok(workProjectRow);
-  assert.equal(workProjectRow.totalTasks, '2');
-  assert.equal(workProjectRow.completedTasks, '1');
-  assert.equal(workProjectRow.openTasks, '1');
+  const importedDoneProj = parsed.projects.find((p) => p.name === 'Done Project');
+  assert.ok(importedDoneProj);
+  assert.equal(importedDoneProj.completed, true);
+  assert.equal(importedDoneProj.completedAt, nowIso);
 
-  const labelRow = allRows[7];
-  assert.ok(labelRow);
-  assert.equal(labelRow.totalTasks, '3');
-  assert.equal(labelRow.completedTasks, '1');
-  assert.equal(labelRow.openTasks, '2');
-
-  const filteredRows = buildYotaraCsvExportRows({
-    tasks,
-    projects,
-    sections,
-    labels,
-    options: {
-      includeCompleted: false,
-      includeSubtasks: false,
-      includeDescriptions: false,
-      includeArchived: false,
-      includeRecurrence: false,
-    },
+  const importedTask1 = parsed.tasks.find((t) => t.sourceId === 'task-1');
+  assert.ok(importedTask1);
+  assert.equal(importedTask1.title, '=SUM(A1, B2) <3 <div> "quoted"');
+  assert.equal(importedTask1.description, '- Line 1\n- Line 2 with "quotes" and, commas');
+  assert.equal(importedTask1.dueDate, '2026-06-15');
+  assert.equal(importedTask1.dueTime, '09:30');
+  assert.equal(importedTask1.projectName, 'Work');
+  assert.equal(importedTask1.sectionName, 'In Progress');
+  assert.deepEqual(importedTask1.labels, ['urgent']);
+  assert.deepEqual(importedTask1.recurrenceRule, {
+    frequency: 'weekly',
+    interval: 2,
+    daysOfWeek: [1, 3, 5],
+    endDate: '2027-01-01',
   });
-  assert.deepEqual(
-    filteredRows.map((row) => `${row.type}:${row.title}`),
-    ['task:Draft spec', 'project:Work', 'section:In Progress', 'label:urgent'],
+
+  const importedChild = parsed.tasks.find((t) => t.sourceId === 'task-sub');
+  assert.ok(importedChild);
+  assert.equal(importedChild.title, '+follow up child');
+  assert.equal(importedChild.parentSourceId, 'task-1');
+
+  const importedArch = parsed.tasks.find((t) => t.sourceId === 'task-arch');
+  assert.ok(importedArch);
+  assert.equal(importedArch.title, '@archived note');
+  assert.equal(importedArch.status, 'archived');
+  assert.equal(importedArch.archivedAt, '2026-02-10T12:00:00.000Z');
+});
+
+test('parseYotaraCsvImport normalizes subtasks, duplicates, synthesized entities, and Status/Completed combinations', () => {
+  const nowIso = '2026-12-15T10:00:00.000Z';
+  const csv = [
+    'Type,ID,Title,Status,Priority,Completed,Due Date,Due Time,Project,Section,Labels,Parent Task ID,Archived At',
+    'task,t-root,Root Task,inbox,high,No,,,SynthProj,SynthSec,fresh-tag,,',
+    'task,t-child,Child Task,inbox,medium,No,,,,,,"t-root",',
+    'task,t-grand,Grandchild Task,inbox,low,No,,,,,,"t-child",',
+    'task,t-orphan,Orphan Task,inbox,medium,No,,,,,,"missing-parent",',
+    'task,t-root,Duplicate Root,inbox,low,No,,,,,,,',
+    'task,,No Title Task,inbox,low,No,,,,,,,',
+    'task,t-empty-title,"   ",inbox,low,No,,,,,,,',
+    'task,t-time-only,Time Without Date,inbox,badprio,No,,08:30,,,,,',
+    'task,t-arch-no,Archived With No,inbox,medium,No,,,,, , ,2026-01-01T00:00:00.000Z',
+    'task,t-arch-inferred,Archived Without Timestamp,archived,medium,Yes,,,,,,,',
+    'task,t-arch-unarchive,Unarchived Task,archived,medium,No,,,,,,,',
+    'task,t-comp-override,Completed Overrides Inbox,inbox,medium,Yes,,,,,,,',
+    'task,t-done-reopen,Done But Not Completed,done,medium,No,2026-12-20,,,,,,',
+  ].join('\n');
+
+  const parsed = parseYotaraCsvImport(csv, { nowIso });
+
+  // Duplicate t-root and blank-title row skipped
+  assert.equal(parsed.tasks.length, 11);
+
+  // Synthesized project, section, and label
+  assert.equal(parsed.projects.length, 1);
+  assert.equal(parsed.projects[0]?.name, 'SynthProj');
+  assert.equal(parsed.projects[0]?.kind, 'project');
+  assert.equal(parsed.projects[0]?.color, undefined);
+  assert.equal(parsed.sections.length, 1);
+  assert.equal(parsed.sections[0]?.name, 'SynthSec');
+  assert.equal(parsed.labels.length, 1);
+  assert.equal(parsed.labels[0]?.name, 'fresh-tag');
+  assert.equal(parsed.labels[0]?.color, pickLabelColorForName('fresh-tag'));
+  assert.equal(parsed.labels[0]?.icon, 'tag');
+
+  // Grandchild flattened to root and inherits root project/section
+  const grand = parsed.tasks.find((t) => t.sourceId === 't-grand');
+  assert.ok(grand);
+  assert.equal(grand.parentSourceId, 't-root');
+  assert.equal(grand.projectName, 'SynthProj');
+  assert.equal(grand.sectionName, 'SynthSec');
+
+  // Orphan promoted to top-level
+  const orphan = parsed.tasks.find((t) => t.sourceId === 't-orphan');
+  assert.ok(orphan);
+  assert.equal(orphan.parentSourceId, undefined);
+
+  // Blank ID synthesized cleanly
+  const blankIdTask = parsed.tasks.find((t) => t.title === 'No Title Task');
+  assert.ok(blankIdTask);
+  assert.ok(blankIdTask.sourceId.startsWith('synthetic-task-'));
+
+  // Due time without date dropped; invalid priority defaulted
+  const timeOnly = parsed.tasks.find((t) => t.sourceId === 't-time-only');
+  assert.ok(timeOnly);
+  assert.equal(timeOnly.dueTime, undefined);
+  assert.equal(timeOnly.priority, 'medium');
+
+  // Status x Completed x ArchivedAt matrix
+  const archNo = parsed.tasks.find((t) => t.sourceId === 't-arch-no');
+  assert.equal(archNo?.status, 'archived');
+  assert.equal(archNo?.completed, true);
+  assert.equal(archNo?.archivedAt, '2026-01-01T00:00:00.000Z');
+
+  const archInferred = parsed.tasks.find((t) => t.sourceId === 't-arch-inferred');
+  assert.equal(archInferred?.status, 'archived');
+  assert.equal(archInferred?.completed, true);
+  assert.equal(archInferred?.archivedAt, nowIso);
+
+  const archUnarchive = parsed.tasks.find((t) => t.sourceId === 't-arch-unarchive');
+  assert.equal(archUnarchive?.status, 'done');
+  assert.equal(archUnarchive?.completed, false);
+  assert.equal(archUnarchive?.archivedAt, undefined);
+
+  const compOverride = parsed.tasks.find((t) => t.sourceId === 't-comp-override');
+  assert.equal(compOverride?.status, 'done');
+  assert.equal(compOverride?.completed, true);
+
+  const doneReopen = parsed.tasks.find((t) => t.sourceId === 't-done-reopen');
+  assert.equal(doneReopen?.status, 'done');
+  assert.equal(doneReopen?.completed, false);
+
+  assert.ok(parsed.warnings.length > 0);
+});
+
+test('parseYotaraCsvImport enforces format detection, NUL guard, column cap, cell cap, and entity caps', () => {
+  assert.throws(
+    () => parseCsvTable('a,b\0c'),
+    (err: unknown) => err instanceof YotaraCsvImportError && /binary/i.test(err.message),
   );
-  const firstFiltered = filteredRows[0];
-  assert.ok(firstFiltered);
-  assert.equal(firstFiltered.description, '');
-  assert.equal(firstFiltered.recurrence, '');
+
+  assert.throws(
+    () => parseYotaraCsvImport('Name,Notes\nDo thing,Fast\n'),
+    (err: unknown) =>
+      err instanceof YotaraCsvImportError &&
+      err.message.includes("doesn't look like a Yotara export"),
+  );
+
+  const tooManyCols = Array.from({ length: YOTARA_IMPORT_MAX_COLUMNS + 1 }, (_, i) => `c${i}`).join(
+    ',',
+  );
+  assert.throws(
+    () => parseYotaraCsvImport(tooManyCols),
+    (err: unknown) => err instanceof YotaraCsvImportError && /100-column limit/.test(err.message),
+  );
+
+  const hugeCell = 'x'.repeat(YOTARA_IMPORT_MAX_CELL_CHARS + 1);
+  assert.throws(
+    () =>
+      parseYotaraCsvImport(
+        `Type,ID,Title,Description,Status,Priority,Completed\ntask,1,A,${hugeCell},inbox,low,No`,
+      ),
+    (err: unknown) => err instanceof YotaraCsvImportError && /100,000-character/.test(err.message),
+  );
+
+  const header = 'Type,ID,Title,Status,Priority,Completed';
+  const tooManyProjects = [
+    header,
+    ...Array.from(
+      { length: YOTARA_IMPORT_MAX_PROJECTS + 1 },
+      (_, i) => `project,p-${i},Proj ${i},,,`,
+    ),
+  ].join('\n');
+  assert.throws(
+    () => parseYotaraCsvImport(tooManyProjects),
+    (err: unknown) =>
+      err instanceof YotaraCsvImportError && /1,000-project limit/.test(err.message),
+  );
+
+  const tooManyTasks = [
+    header,
+    ...Array.from(
+      { length: YOTARA_IMPORT_MAX_TASKS + 1 },
+      (_, i) => `task,t-${i},Task ${i},inbox,low,No`,
+    ),
+  ].join('\n');
+  assert.throws(
+    () => parseYotaraCsvImport(tooManyTasks),
+    (err: unknown) => err instanceof YotaraCsvImportError && /10,000-task limit/.test(err.message),
+  );
+});
+
+test('formatImportWarnings caps displayed warnings at 25 with overflow summary', () => {
+  const warnings = Array.from({ length: 28 }, (_, i) => `Warning ${i + 1}`);
+  const capped = formatImportWarnings(warnings);
+  assert.equal(capped.length, 26);
+  assert.equal(capped[24], 'Warning 25');
+  assert.equal(capped[25], '+ 3 more warnings');
 });

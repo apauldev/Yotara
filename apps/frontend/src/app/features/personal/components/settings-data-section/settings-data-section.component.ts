@@ -10,10 +10,12 @@ import { LogService } from '../../../../core/services/log.service';
 import { ProjectService } from '../../../../core/services/project.service';
 import { TaskService } from '../../../../core/services/task.service';
 import { downloadCsv } from '../../../../shared/utils/export';
+import { ImportDataModalComponent } from '../import-data-modal/import-data-modal.component';
 
 @Component({
   selector: 'app-settings-data-section',
   standalone: true,
+  imports: [ImportDataModalComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="settings-section">
@@ -89,7 +91,17 @@ import { downloadCsv } from '../../../../shared/utils/export';
           larger datasets, use a database-level export.
         </p>
       </details>
+
+      <div class="settings-item">
+        <div class="settings-item-copy">
+          <strong>Import data</strong>
+          <span>Import tasks, projects, sections, and labels from a Yotara CSV file.</span>
+        </div>
+        <button type="button" class="import-button" (click)="isImportOpen.set(true)">Import</button>
+      </div>
     </div>
+
+    <app-import-data-modal [open]="isImportOpen()" (close)="isImportOpen.set(false)" />
   `,
   styles: [
     `
@@ -136,19 +148,29 @@ import { downloadCsv } from '../../../../shared/utils/export';
         line-height: 1.4;
       }
 
-      .export-button {
+      .export-button,
+      .import-button {
         flex: 0 0 auto;
         min-height: 2.5rem;
         padding: 0 1.1rem;
-        border: 0;
         border-radius: 0.7rem;
-        background: var(--primary-gradient);
-        color: hsl(var(--primary-foreground));
         font: inherit;
         font-size: 0.9rem;
         font-weight: 800;
         cursor: pointer;
         transition: opacity 0.15s ease;
+      }
+
+      .export-button {
+        border: 0;
+        background: var(--primary-gradient);
+        color: hsl(var(--primary-foreground));
+      }
+
+      .import-button {
+        border: 1px solid var(--outline-variant);
+        background: var(--surface-card);
+        color: var(--on-surface);
       }
 
       .export-button:hover:not(:disabled) {
@@ -282,7 +304,8 @@ import { downloadCsv } from '../../../../shared/utils/export';
           padding: 0.5rem;
         }
 
-        .export-button {
+        .export-button,
+        .import-button {
           align-self: flex-start;
         }
       }
@@ -290,6 +313,7 @@ import { downloadCsv } from '../../../../shared/utils/export';
   ],
 })
 export class SettingsDataSectionComponent {
+  readonly isImportOpen = signal(false);
   private readonly taskService = inject(TaskService);
   private readonly projectService = inject(ProjectService);
   private readonly labelService = inject(LabelService);

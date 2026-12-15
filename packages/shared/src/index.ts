@@ -1,3 +1,9 @@
+import { isProjectColor, isProjectKind } from './domain.js';
+import { pickLabelColorForName } from './label-colors.js';
+import { DEFAULT_LABEL_ICON, isLabelIcon } from './label-icons.js';
+import { nameKey } from './name-key.js';
+import { createParseYotaraCsvImport } from './yotara-csv.js';
+
 // Node entry: explicit .js extensions keep the emitted ESM runnable.
 export * from './auth.js';
 export * from './content-security-policy.js';
@@ -11,3 +17,12 @@ export * from './domain.js';
 export * from './yotara-csv.js';
 export type { ProjectKind } from './domain.js';
 export { PROJECT_KINDS, isProjectKind } from './domain.js';
+
+export const parseYotaraCsvImport = createParseYotaraCsvImport({
+  nameKey,
+  pickLabelColorForName,
+  defaultLabelIcon: DEFAULT_LABEL_ICON,
+  isLabelIcon,
+  isProjectColor,
+  isProjectKind,
+});

@@ -392,4 +392,32 @@ describe('TaskApiService', () => {
     expect(req.request.withCredentials).toBeTrue();
     req.flush(paginated([]));
   });
+
+  it('importData$ posts import payload with tz and optional skipErrorToast header', () => {
+    const payload = {
+      idempotencyKey: 'key-1',
+      projects: [],
+      sections: [],
+      labels: [],
+      tasks: [],
+    };
+    const response = {
+      created: { projects: 0, sections: 0, labels: 0, tasks: 0 },
+      matched: { projects: 0, sections: 0, labels: 0 },
+      warnings: [],
+    };
+
+    service.importData$(payload, 'UTC', { skipErrorToast: true }).subscribe((res) => {
+      expect(res).toEqual(response);
+    });
+
+    const req = http.expectOne(
+      (r) => r.url.endsWith('/tasks/import') && r.params.get('tz') === 'UTC',
+    );
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(payload);
+    expect(req.request.withCredentials).toBeTrue();
+    expect(req.request.headers.get('X-Skip-Error')).toBe('true');
+    req.flush(response);
+  });
 });

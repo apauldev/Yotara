@@ -487,4 +487,24 @@ describe('SettingsDataSectionComponent', () => {
       expect(checkboxes[1]!.nativeElement.checked).toBeTrue();
     });
   });
+
+  describe('import modal trigger', () => {
+    it('renders an Import button and opens the import modal when clicked', () => {
+      const importBtn = fixture.debugElement.query(By.css('.import-button'))?.nativeElement as
+        | HTMLButtonElement
+        | undefined;
+      expect(importBtn).toBeTruthy();
+      expect(importBtn?.textContent?.trim()).toBe('Import');
+      expect(comp.isImportOpen()).toBeFalse();
+
+      importBtn?.click();
+      fixture.detectChanges();
+
+      expect(comp.isImportOpen()).toBeTrue();
+      const modalTitle = fixture.nativeElement.querySelector(
+        'app-import-data-modal h2',
+      ) as HTMLElement | null;
+      expect(modalTitle?.textContent?.trim()).toBe('Import CSV data');
+    });
+  });
 });
