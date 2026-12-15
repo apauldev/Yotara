@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.101.0](https://github.com/apauldev/Yotara/compare/v0.100.1...v0.101.0) (2026-12-15)
+
+
+### Features
+
+* **export:** unify data export into a single CSV ([3766b9f](https://github.com/apauldev/Yotara/commit/3766b9f889cbb109b3d9aff58fa8f4d5870b39f7))
+* **import:** add Yotara-only CSV importer ([84fb8c1](https://github.com/apauldev/Yotara/commit/84fb8c196e5944a7b028297e970989cd29b1cc74))
+
+
+### Bug Fixes
+
+* **csv:** preserve literal apostrophes before formula prefixes ([31cb0ec](https://github.com/apauldev/Yotara/commit/31cb0ec8f8451f2dbb77e5abadb19660f4c05ffb))
+* **csv:** preserve non-empty task description whitespace on import ([a4bfb34](https://github.com/apauldev/Yotara/commit/a4bfb34b2539f6577aadea6ab14338900dc9fa95))
+* **import:** handle archived export filter, payload headroom, and semicolon labels ([773bb5a](https://github.com/apauldev/Yotara/commit/773bb5a8dc50390a17835a79004982e61a91d5ba))
+
 ## [0.100.1](https://github.com/apauldev/Yotara/compare/v0.100.0...v0.100.1) (2026-12-14)
 
 
