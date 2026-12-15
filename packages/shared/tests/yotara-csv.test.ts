@@ -451,3 +451,45 @@ test('formatImportWarnings caps displayed warnings at 25 with overflow summary',
   assert.equal(capped[24], 'Warning 25');
   assert.equal(capped[25], '+ 3 more warnings');
 });
+
+test('export -> parseYotaraCsvImport preserves semicolons and backslashes in label names', () => {
+  const labels: Label[] = [
+    {
+      id: 'lbl-semi',
+      name: 'Ops; urgent',
+      color: '#d44d3c',
+      icon: 'flame',
+      pinned: false,
+      userId: 'u1',
+    },
+    {
+      id: 'lbl-slash',
+      name: 'Team\\Core',
+      color: '#a5d3e1',
+      icon: 'tag',
+      pinned: false,
+      userId: 'u1',
+    },
+  ];
+  const tasks: Task[] = [
+    {
+      id: 'task-semi',
+      title: 'Verify escaping',
+      status: 'inbox',
+      priority: 'medium',
+      completed: false,
+      labels: ['lbl-semi', 'lbl-slash'],
+      order: 0,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    },
+  ];
+
+  const columns = getYotaraCsvColumns({ includeDescriptions: false, includeRecurrence: false });
+  const rows = buildYotaraCsvExportRows({ tasks, projects: [], sections: [], labels });
+  const csv = serializeRowsForTest(rows, columns);
+  const parsed = parseYotaraCsvImport(csv);
+
+  assert.equal(parsed.labels.length, 2);
+  assert.deepEqual(parsed.tasks[0]?.labels, ['Ops; urgent', 'Team\\Core']);
+});

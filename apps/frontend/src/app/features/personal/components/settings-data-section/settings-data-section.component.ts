@@ -340,13 +340,9 @@ export class SettingsDataSectionComponent {
 
     try {
       const includeArchived = this.includeArchived();
-      const projectsPromise = includeArchived
-        ? this.projectService.getProjectsByStatus('all')
-        : Promise.resolve(this.projectService.projects());
-
       const [allTasks, projects] = await Promise.all([
         this.taskService.fetchAllTasks(),
-        projectsPromise,
+        this.projectService.getProjectsByStatus('all'),
       ]);
 
       const includedProjects = projects.filter((project) => includeArchived || !project.archivedAt);

@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import {
   YOTARA_IMPORT_MAX_FILE_BYTES,
+  YOTARA_IMPORT_MAX_PAYLOAD_BYTES,
   YOTARA_IMPORT_MAX_WARNINGS,
   YotaraCsvImportError,
   formatImportWarnings,
@@ -687,6 +688,15 @@ export class ImportDataModalComponent implements OnChanges {
       labels: data.labels,
       tasks: data.tasks,
     };
+
+    const payloadBytes = new Blob([JSON.stringify(payload)]).size;
+    if (payloadBytes > YOTARA_IMPORT_MAX_PAYLOAD_BYTES) {
+      const maxPayloadMb = Math.round(YOTARA_IMPORT_MAX_PAYLOAD_BYTES / (1024 * 1024));
+      this.submitError.set(
+        `Normalized import payload exceeds the ${maxPayloadMb} MB request limit. Please split the CSV into smaller batches.`,
+      );
+      return;
+    }
 
     this.isSubmitting.set(true);
     this.submitError.set(null);

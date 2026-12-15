@@ -15,6 +15,7 @@ import type { LabelIcon } from './label-icons.js';
 export type YotaraCsvRecordType = 'task' | 'project' | 'section' | 'label';
 
 export const YOTARA_IMPORT_MAX_FILE_BYTES = 10 * 1024 * 1024;
+export const YOTARA_IMPORT_MAX_PAYLOAD_BYTES = 25 * 1024 * 1024;
 export const YOTARA_IMPORT_MAX_TASKS = 10_000;
 export const YOTARA_IMPORT_MAX_PROJECTS = 1_000;
 export const YOTARA_IMPORT_MAX_SECTIONS = 1_000;
@@ -367,6 +368,38 @@ function emptyCsvRow(type: YotaraCsvRecordType, id: string, title: string): Yota
   };
 }
 
+function formatTaskLabelToken(name: string): string {
+  return name.replace(/\\/g, '\\\\').replace(/;/g, '\\;');
+}
+
+function splitEscapedTaskLabels(raw: string): string[] {
+  const tokens: string[] = [];
+  let current = '';
+
+  for (let i = 0; i < raw.length; i += 1) {
+    const ch = raw.charAt(i);
+    if (ch === '\\' && i + 1 < raw.length) {
+      const next = raw.charAt(i + 1);
+      if (next === ';' || next === '\\') {
+        current += next;
+        i += 1;
+        continue;
+      }
+    }
+    if (ch === ';') {
+      const trimmed = current.trim();
+      if (trimmed) tokens.push(trimmed);
+      current = '';
+      continue;
+    }
+    current += ch;
+  }
+
+  const trimmed = current.trim();
+  if (trimmed) tokens.push(trimmed);
+  return tokens;
+}
+
 /**
  * Builds the normalized rows for Yotara's single unified CSV export:
  * tasks first, followed by project, section, and label definitions.
@@ -412,7 +445,9 @@ export function buildYotaraCsvExportRows(input: YotaraCsvExportInput): YotaraCsv
     dueTime: task.dueTime ?? '',
     project: task.projectId ? (projectNames.get(task.projectId) ?? '') : '',
     section: task.sectionId ? (sectionNames.get(task.sectionId) ?? '') : '',
-    labels: (task.labels ?? []).map((id) => labelNames.get(id) ?? id).join('; '),
+    labels: (task.labels ?? [])
+      .map((id) => formatTaskLabelToken(labelNames.get(id) ?? id))
+      .join('; '),
     parentTaskId: task.parentId ?? '',
     subtasks: task.subtaskCount !== undefined ? String(task.subtaskCount) : '',
     subtasksDone:
@@ -1153,8 +1188,7 @@ export function createParseYotaraCsvImport(deps: YotaraCsvImportDeps) {
       const taskLabelNames: string[] = [];
       const taskLabelKeys = new Set<string>();
       if (rawLabels) {
-        for (const token of rawLabels.split(';')) {
-          const labelName = token.trim();
+        for (const labelName of splitEscapedTaskLabels(rawLabels)) {
           if (!labelName) continue;
           const label = ensureLabel(labelName, row.rowNumber);
           const key = nameKey(label.name);

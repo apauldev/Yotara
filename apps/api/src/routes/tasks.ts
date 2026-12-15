@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import {
-  YOTARA_IMPORT_MAX_FILE_BYTES,
+  YOTARA_IMPORT_MAX_PAYLOAD_BYTES,
   type BatchUpdateTasksDto,
   type BatchUpdateTasksResponse,
   type CreateTaskDto,
@@ -398,7 +398,7 @@ export default async function taskRoutes(fastify: FastifyInstance) {
   }>(
     '/tasks/import',
     {
-      bodyLimit: YOTARA_IMPORT_MAX_FILE_BYTES,
+      bodyLimit: YOTARA_IMPORT_MAX_PAYLOAD_BYTES,
       schema: withJsonResponse({
         tags: ['tasks'],
         summary: 'Import normalized Yotara CSV data atomically',

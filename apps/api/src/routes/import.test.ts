@@ -679,3 +679,56 @@ test('POST /tasks/import rejects invalid payloads and rolls back atomically; acc
     await ctx.cleanup();
   }
 });
+
+test('POST /tasks/import accepts normalized JSON payloads larger than the 10 MB CSV file limit', async () => {
+  const ctx = await createAuthedApp();
+  try {
+    const email = `import-large-${randomUUID()}@example.com`;
+    const reg = await ctx.app.inject({
+      method: 'POST',
+      url: '/auth/sign-up/email',
+      payload: { name: 'Large', email, password: 'Password123!' },
+    });
+    assert.equal(reg.statusCode, 200);
+    const cookie = reg.headers['set-cookie'];
+    assert.ok(cookie);
+    const cookieHeader = (Array.isArray(cookie) ? cookie : [cookie])
+      .map((c) => c.split(';')[0])
+      .join('; ');
+
+    const chunkDescription = 'x'.repeat(95_000);
+    const largeTasks = Array.from({ length: 120 }, (_, i) => ({
+      sourceId: `big-${i}`,
+      title: `Large task ${i}`,
+      description: chunkDescription,
+      status: 'inbox' as const,
+      priority: 'low' as const,
+      completed: false,
+      labels: [],
+      simpleMode: false,
+      order: i,
+    }));
+
+    const payload = {
+      idempotencyKey: randomUUID(),
+      projects: [],
+      sections: [],
+      labels: [],
+      tasks: largeTasks,
+    };
+    const serializedBytes = Buffer.byteLength(JSON.stringify(payload), 'utf8');
+    assert.ok(serializedBytes > 10 * 1024 * 1024, `expected >10 MiB, got ${serializedBytes}`);
+
+    const res = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks/import',
+      headers: { cookie: cookieHeader },
+      payload,
+    });
+    assert.equal(res.statusCode, 200, res.body);
+    const result = res.json<YotaraImportResult>();
+    assert.equal(result.created.tasks, 120);
+  } finally {
+    await ctx.cleanup();
+  }
+});

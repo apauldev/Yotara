@@ -286,14 +286,31 @@ describe('SettingsDataSectionComponent', () => {
       expect(dataLines.find((l) => l.includes(',Subtask,'))).toBeUndefined();
     });
 
-    it('excludes archived items when toggle is off', async () => {
+    it('excludes archived items and tasks inside archived projects when toggle is off', async () => {
+      const archivedProject: Project = {
+        ...mockProjects[0]!,
+        id: 'proj-arch',
+        name: 'Old Archive',
+        archivedAt: '2026-02-01T00:00:00.000Z',
+      };
+      const taskInArchivedProject: Task = {
+        ...mockTasks[0]!,
+        id: 'task-in-arch-proj',
+        title: 'Task inside archived project',
+        projectId: 'proj-arch',
+      };
+      projectServiceMock.getProjectsByStatus.and.resolveTo([...mockProjects, archivedProject]);
+      taskServiceMock.fetchAllTasks.and.resolveTo([...mockTasks, taskInArchivedProject]);
+
       comp.includeArchived.set(false);
       await comp.exportData();
       const content = await lastBlobContent();
 
+      expect(projectServiceMock.getProjectsByStatus).toHaveBeenCalledWith('all');
       expect(content).toContain('Active task');
       expect(content).not.toContain('Archived task');
-      expect(projectServiceMock.getProjectsByStatus).not.toHaveBeenCalled();
+      expect(content).not.toContain('Old Archive');
+      expect(content).not.toContain('Task inside archived project');
     });
 
     it('omits the description column when toggle is off', async () => {
