@@ -16,6 +16,7 @@ import { nameKey } from '../src/name-key.ts';
 import {
   buildYotaraCsvExportRows,
   createParseYotaraCsvImport,
+  escapeCsvCell,
   formatImportWarnings,
   formatYotaraRecurrence,
   getYotaraCsvColumns,
@@ -41,18 +42,9 @@ function serializeRowsForTest(
   rows: ReturnType<typeof buildYotaraCsvExportRows>,
   columns: ReturnType<typeof getYotaraCsvColumns>,
 ): string {
-  const formulaPrefix = /^[=+\-@\t\r]/;
-  const plainSignedNumber = /^[+-]?\d+(?:\.\d+)?$/;
-  const escapeCell = (value: string): string => {
-    const safe = formulaPrefix.test(value) && !plainSignedNumber.test(value) ? `'${value}` : value;
-    if (safe.includes(',') || safe.includes('"') || safe.includes('\n') || safe.includes('\r')) {
-      return `"${safe.replace(/"/g, '""')}"`;
-    }
-    return safe;
-  };
-  const header = columns.map((c) => escapeCell(c.label)).join(',');
+  const header = columns.map((c) => escapeCsvCell(c.label)).join(',');
   const body = rows.map((row) =>
-    columns.map((c) => escapeCell(String(row[c.key] ?? ''))).join(','),
+    columns.map((c) => escapeCsvCell(String(row[c.key] ?? ''))).join(','),
   );
   return '\uFEFF' + [header, ...body].join('\r\n');
 }
@@ -492,4 +484,52 @@ test('export -> parseYotaraCsvImport preserves semicolons and backslashes in lab
 
   assert.equal(parsed.labels.length, 2);
   assert.deepEqual(parsed.tasks[0]?.labels, ['Ops; urgent', 'Team\\Core']);
+});
+
+test('export -> parseYotaraCsvImport preserves literal apostrophes before formula prefixes', () => {
+  const tasks: Task[] = [
+    {
+      id: 't-eq',
+      title: '=cmd',
+      description: "'=literal note",
+      status: 'inbox',
+      priority: 'low',
+      completed: false,
+      order: 0,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    },
+    {
+      id: 't-apo-eq',
+      title: "'=note",
+      description: "''+double",
+      status: 'inbox',
+      priority: 'low',
+      completed: false,
+      order: 1,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    },
+    {
+      id: 't-plain-apo',
+      title: "'tis regular",
+      status: 'inbox',
+      priority: 'low',
+      completed: false,
+      order: 2,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    },
+  ];
+
+  const columns = getYotaraCsvColumns({ includeDescriptions: true, includeRecurrence: false });
+  const rows = buildYotaraCsvExportRows({ tasks, projects: [], sections: [], labels: [] });
+  const csv = serializeRowsForTest(rows, columns);
+  const parsed = parseYotaraCsvImport(csv);
+
+  assert.equal(parsed.tasks[0]?.title, '=cmd');
+  assert.equal(parsed.tasks[0]?.description, "'=literal note");
+  assert.equal(parsed.tasks[1]?.title, "'=note");
+  assert.equal(parsed.tasks[1]?.description, "''+double");
+  assert.equal(parsed.tasks[2]?.title, "'tis regular");
 });

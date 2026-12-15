@@ -137,6 +137,27 @@ describe('downloadCsv', () => {
     expect(content).toContain(`'@SUM(A1)`);
   });
 
+  it('escapes leading apostrophes before formula prefixes without altering normal apostrophes', async () => {
+    const data: TestRow[] = [
+      { name: "'=note", age: 1 },
+      { name: "''+cmd", age: 2 },
+      { name: "'-5", age: 3 },
+      { name: "'@mention", age: 4 },
+      { name: "'tis fine", age: 5 },
+    ];
+    const columns: CsvColumn<TestRow>[] = [{ key: 'name', label: 'Name' }];
+
+    downloadCsv(data, columns, 'test.csv');
+    const content = await lastCsvContent();
+    const lines = content.trim().split('\n');
+
+    expect(lines[1]).toBe("''=note");
+    expect(lines[2]).toBe("'''+cmd");
+    expect(lines[3]).toBe("''-5");
+    expect(lines[4]).toBe("''@mention");
+    expect(lines[5]).toBe("'tis fine");
+  });
+
   it('preserves plain signed numbers without apostrophe prefix', async () => {
     const data: TestRow[] = [
       { name: '-5', age: -5 },

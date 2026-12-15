@@ -1,3 +1,5 @@
+import { escapeCsvCell } from '@yotara/shared';
+
 export interface CsvColumn<T> {
   key: keyof T;
   label: string;
@@ -5,12 +7,12 @@ export interface CsvColumn<T> {
 }
 
 export function downloadCsv<T>(data: T[], columns: CsvColumn<T>[], filename: string): void {
-  const header = columns.map((c) => escapeCsvValue(c.label)).join(',');
+  const header = columns.map((c) => escapeCsvCell(c.label)).join(',');
   const rows = data.map((row) =>
     columns
       .map((col) => {
         const value = col.format ? col.format(row) : String(row[col.key] ?? '');
-        return escapeCsvValue(value);
+        return escapeCsvCell(value);
       })
       .join(','),
   );
@@ -24,24 +26,4 @@ export function downloadCsv<T>(data: T[], columns: CsvColumn<T>[], filename: str
   anchor.download = filename;
   anchor.click();
   URL.revokeObjectURL(url);
-}
-
-// Spreadsheet apps evaluate cells beginning with these characters as formulas.
-// A leading apostrophe forces text without changing what the user sees.
-// Plain signed numeric literals cannot execute formulas and stay numeric.
-const CSV_FORMULA_PREFIX = /^[=+\-@\t\r]/;
-const PLAIN_SIGNED_NUMBER = /^[+-]?\d+(?:\.\d+)?$/;
-
-function escapeCsvValue(value: string): string {
-  const safeValue =
-    CSV_FORMULA_PREFIX.test(value) && !PLAIN_SIGNED_NUMBER.test(value) ? `'${value}` : value;
-  if (
-    safeValue.includes(',') ||
-    safeValue.includes('"') ||
-    safeValue.includes('\n') ||
-    safeValue.includes('\r')
-  ) {
-    return `"${safeValue.replace(/"/g, '""')}"`;
-  }
-  return safeValue;
 }

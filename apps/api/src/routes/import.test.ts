@@ -7,6 +7,7 @@ import test from 'node:test';
 import { eq } from 'drizzle-orm';
 import {
   buildYotaraCsvExportRows,
+  escapeCsvCell,
   getYotaraCsvColumns,
   parseYotaraCsvImport,
   type Label,
@@ -20,18 +21,9 @@ function serializeCsv(
   rows: ReturnType<typeof buildYotaraCsvExportRows>,
   columns: ReturnType<typeof getYotaraCsvColumns>,
 ): string {
-  const formulaPrefix = /^[=+\-@\t\r]/;
-  const plainSignedNumber = /^[+-]?\d+(?:\.\d+)?$/;
-  const escapeCell = (value: string): string => {
-    const safe = formulaPrefix.test(value) && !plainSignedNumber.test(value) ? `'${value}` : value;
-    if (safe.includes(',') || safe.includes('"') || safe.includes('\n') || safe.includes('\r')) {
-      return `"${safe.replace(/"/g, '""')}"`;
-    }
-    return safe;
-  };
-  const header = columns.map((c) => escapeCell(c.label)).join(',');
+  const header = columns.map((c) => escapeCsvCell(c.label)).join(',');
   const body = rows.map((row) =>
-    columns.map((c) => escapeCell(String(row[c.key] ?? ''))).join(','),
+    columns.map((c) => escapeCsvCell(String(row[c.key] ?? ''))).join(','),
   );
   return '\uFEFF' + [header, ...body].join('\r\n');
 }

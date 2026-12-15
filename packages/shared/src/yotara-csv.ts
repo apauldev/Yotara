@@ -181,7 +181,9 @@ const VALID_PRIORITIES = new Set<Priority>(['low', 'medium', 'high']);
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const HEX_COLOR_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
-const FORMULA_ESCAPE_PATTERN = /^'([=+\-@\t\r])/;
+const FORMULA_PREFIX_PATTERN = /^'*[=+\-@\t\r]/;
+const FORMULA_ESCAPE_PATTERN = /^'+[=+\-@\t\r]/;
+const PLAIN_SIGNED_NUMBER_PATTERN = /^[+-]?\d+(?:\.\d+)?$/;
 // Preserve \t, \n, and \r so multiline Markdown descriptions and TSV tabs survive.
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHAR_PATTERN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
@@ -619,9 +621,33 @@ export function parseCsvTable(rawText: string): string[][] {
   return rows;
 }
 
-function unescapeSec9Formula(value: string): string {
-  const match = FORMULA_ESCAPE_PATTERN.exec(value);
-  return match ? value.slice(1) : value;
+/**
+ * Neutralizes spreadsheet formula injection (SEC-9) while doubling any leading
+ * apostrophe before a formula trigger so literal `'=note` values round-trip cleanly.
+ */
+export function escapeSec9Formula(value: string): string {
+  return FORMULA_PREFIX_PATTERN.test(value) && !PLAIN_SIGNED_NUMBER_PATTERN.test(value)
+    ? `'${value}`
+    : value;
+}
+
+/** Formats a single CSV cell with SEC-9 formula escaping and RFC-4180 quoting. */
+export function escapeCsvCell(value: string): string {
+  const safeValue = escapeSec9Formula(value);
+  if (
+    safeValue.includes(',') ||
+    safeValue.includes('"') ||
+    safeValue.includes('\n') ||
+    safeValue.includes('\r')
+  ) {
+    return `"${safeValue.replace(/"/g, '""')}"`;
+  }
+  return safeValue;
+}
+
+/** Reverses a single SEC-9 leading-apostrophe escape added by `escapeSec9Formula`. */
+export function unescapeSec9Formula(value: string): string {
+  return FORMULA_ESCAPE_PATTERN.test(value) ? value.slice(1) : value;
 }
 
 function cleanSingleLine(value: string): string {
