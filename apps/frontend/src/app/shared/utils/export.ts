@@ -35,19 +35,13 @@ const PLAIN_SIGNED_NUMBER = /^[+-]?\d+(?:\.\d+)?$/;
 function escapeCsvValue(value: string): string {
   const safeValue =
     CSV_FORMULA_PREFIX.test(value) && !PLAIN_SIGNED_NUMBER.test(value) ? `'${value}` : value;
-  if (safeValue.includes(',') || safeValue.includes('"') || safeValue.includes('\n')) {
+  if (
+    safeValue.includes(',') ||
+    safeValue.includes('"') ||
+    safeValue.includes('\n') ||
+    safeValue.includes('\r')
+  ) {
     return `"${safeValue.replace(/"/g, '""')}"`;
   }
   return safeValue;
-}
-
-export function downloadJson<T>(data: T[], filename: string): void {
-  const json = JSON.stringify(data, null, 2);
-  const blob = new Blob([json], { type: 'application/json;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(url);
 }

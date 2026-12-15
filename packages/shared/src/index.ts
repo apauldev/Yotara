@@ -8,5 +8,6 @@ export * from './label-icons.js';
 export * from './name-key.js';
 export * from './utils/email.js';
 export * from './domain.js';
+export * from './yotara-csv.js';
 export type { ProjectKind } from './domain.js';
 export { PROJECT_KINDS, isProjectKind } from './domain.js';
