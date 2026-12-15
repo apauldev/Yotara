@@ -657,8 +657,8 @@ function cleanSingleLine(value: string): string {
 }
 
 function cleanMultiline(value: string): string | undefined {
-  const cleaned = unescapeSec9Formula(value.replace(CONTROL_CHAR_PATTERN, '')).trim();
-  return cleaned.length > 0 ? cleaned : undefined;
+  const cleaned = unescapeSec9Formula(value.replace(CONTROL_CHAR_PATTERN, ''));
+  return cleaned.trim().length > 0 ? cleaned : undefined;
 }
 
 function parseBooleanCell(raw: string): boolean | undefined {

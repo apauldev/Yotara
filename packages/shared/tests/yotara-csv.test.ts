@@ -533,3 +533,39 @@ test('export -> parseYotaraCsvImport preserves literal apostrophes before formul
   assert.equal(parsed.tasks[1]?.description, "''+double");
   assert.equal(parsed.tasks[2]?.title, "'tis regular");
 });
+
+test('export -> parseYotaraCsvImport preserves leading and trailing whitespace in task descriptions', () => {
+  const indentedMarkdown = '    const x = 1;\n\n  trailing line  ';
+  const tasks: Task[] = [
+    {
+      id: 't-indent',
+      title: 'Indented code',
+      description: indentedMarkdown,
+      status: 'inbox',
+      priority: 'medium',
+      completed: false,
+      order: 0,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    },
+    {
+      id: 't-blank-desc',
+      title: 'Blank description',
+      description: '   \n  ',
+      status: 'inbox',
+      priority: 'low',
+      completed: false,
+      order: 1,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    },
+  ];
+
+  const columns = getYotaraCsvColumns({ includeDescriptions: true, includeRecurrence: false });
+  const rows = buildYotaraCsvExportRows({ tasks, projects: [], sections: [], labels: [] });
+  const csv = serializeRowsForTest(rows, columns);
+  const parsed = parseYotaraCsvImport(csv);
+
+  assert.equal(parsed.tasks[0]?.description, indentedMarkdown);
+  assert.equal(parsed.tasks[1]?.description, undefined);
+});
