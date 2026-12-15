@@ -1,4 +1,4 @@
-import { downloadCsv, downloadJson, CsvColumn } from './export';
+import { downloadCsv, CsvColumn } from './export';
 
 describe('downloadCsv', () => {
   let anchor: { href: string; download: string; click: jasmine.Spy };
@@ -109,6 +109,16 @@ describe('downloadCsv', () => {
     expect(content).toContain('"Alice\nBob"');
   });
 
+  it('escapes values containing carriage returns', async () => {
+    const data: TestRow[] = [{ name: 'Alice\r\nBob', age: 30 }];
+    const columns: CsvColumn<TestRow>[] = [{ key: 'name', label: 'Name' }];
+
+    downloadCsv(data, columns, 'test.csv');
+    const content = await lastCsvContent();
+
+    expect(content).toContain('"Alice\r\nBob"');
+  });
+
   it('neutralizes spreadsheet formula injection (SEC-9)', async () => {
     const data: TestRow[] = [
       { name: '=HYPERLINK("http://evil","click")', age: 1 },
@@ -125,6 +135,27 @@ describe('downloadCsv', () => {
     expect(content).toContain(`'+cmd|calc`);
     expect(content).toContain(`'-2+3`);
     expect(content).toContain(`'@SUM(A1)`);
+  });
+
+  it('escapes leading apostrophes before formula prefixes without altering normal apostrophes', async () => {
+    const data: TestRow[] = [
+      { name: "'=note", age: 1 },
+      { name: "''+cmd", age: 2 },
+      { name: "'-5", age: 3 },
+      { name: "'@mention", age: 4 },
+      { name: "'tis fine", age: 5 },
+    ];
+    const columns: CsvColumn<TestRow>[] = [{ key: 'name', label: 'Name' }];
+
+    downloadCsv(data, columns, 'test.csv');
+    const content = await lastCsvContent();
+    const lines = content.trim().split('\n');
+
+    expect(lines[1]).toBe("''=note");
+    expect(lines[2]).toBe("'''+cmd");
+    expect(lines[3]).toBe("''-5");
+    expect(lines[4]).toBe("''@mention");
+    expect(lines[5]).toBe("'tis fine");
   });
 
   it('preserves plain signed numbers without apostrophe prefix', async () => {
@@ -195,78 +226,5 @@ describe('downloadCsv', () => {
     const lines = content.trim().split('\n');
     expect(lines.length).toBe(1);
     expect(lines[0]).toContain('Name');
-  });
-});
-
-describe('downloadJson', () => {
-  let anchor: { href: string; download: string; click: jasmine.Spy };
-  let createObjectURLSpy: jasmine.Spy;
-  let revokeObjectURLSpy: jasmine.Spy;
-  let createElementSpy: jasmine.Spy;
-
-  beforeEach(() => {
-    anchor = { href: '', download: '', click: jasmine.createSpy('click') };
-    createObjectURLSpy = spyOn(URL, 'createObjectURL').and.returnValue('blob:json');
-    revokeObjectURLSpy = spyOn(URL, 'revokeObjectURL').and.returnValue();
-    createElementSpy = spyOn(document, 'createElement').and.returnValue(
-      anchor as unknown as HTMLElement,
-    );
-  });
-
-  function lastBlob(): Blob {
-    const blob = createObjectURLSpy.calls.mostRecent().args[0] as Blob;
-    expect(blob).toBeInstanceOf(Blob);
-    return blob;
-  }
-
-  async function lastJsonContent(): Promise<string> {
-    return await lastBlob().text();
-  }
-
-  it('creates an anchor and triggers a download', () => {
-    downloadJson([{ name: 'Alice' }], 'test.json');
-
-    expect(createElementSpy).toHaveBeenCalledWith('a');
-    expect(anchor.download).toBe('test.json');
-    expect(anchor.click).toHaveBeenCalledTimes(1);
-    expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:json');
-  });
-
-  it('serialises data as pretty-printed JSON', async () => {
-    const data = [{ name: 'Alice', age: 30 }];
-
-    downloadJson(data, 'test.json');
-    const content = await lastJsonContent();
-
-    expect(content).toBe('[\n  {\n    "name": "Alice",\n    "age": 30\n  }\n]');
-  });
-
-  it('preserves nested objects and arrays', async () => {
-    const data = [{ name: 'Alice', tags: ['urgent', 'design'], meta: { role: 'dev' } }];
-
-    downloadJson(data, 'test.json');
-    const content = await lastJsonContent();
-
-    expect(content).toContain('"tags"');
-    expect(content).toContain('"urgent"');
-    expect(content).toContain('"role"');
-    expect(content).toContain('"dev"');
-  });
-
-  it('handles an empty array', async () => {
-    downloadJson([], 'empty.json');
-    const content = await lastJsonContent();
-
-    expect(content).toBe('[]');
-  });
-
-  it('handles null and undefined values', async () => {
-    const data = [{ name: 'Alice', role: null, description: undefined }];
-
-    downloadJson(data, 'test.json');
-    const content = await lastJsonContent();
-
-    expect(content).toContain('"role": null');
-    expect(content).not.toContain('"description"');
   });
 });

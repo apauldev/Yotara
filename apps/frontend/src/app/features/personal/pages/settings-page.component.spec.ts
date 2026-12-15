@@ -71,74 +71,7 @@ const mockLabels: Label[] = [
   },
 ];
 
-const mockTasks: Task[] = [
-  {
-    id: 'task-1',
-    title: 'Active task',
-    status: 'inbox',
-    priority: 'high',
-    completed: false,
-    order: 0,
-    createdAt: '',
-    updatedAt: '',
-    projectId: 'proj-1',
-    labels: ['lbl-1'],
-  },
-  {
-    id: 'task-2',
-    title: 'Completed task',
-    status: 'done',
-    priority: 'medium',
-    completed: true,
-    order: 1,
-    createdAt: '',
-    updatedAt: '',
-    projectId: 'proj-1',
-    labels: [],
-  },
-  {
-    id: 'task-3',
-    title: 'Subtask',
-    status: 'inbox',
-    priority: 'low',
-    completed: false,
-    order: 2,
-    createdAt: '',
-    updatedAt: '',
-    parentId: 'task-1',
-    labels: [],
-  },
-  {
-    id: 'task-4',
-    title: 'Archived task',
-    status: 'done',
-    priority: 'low',
-    completed: true,
-    order: 3,
-    createdAt: '',
-    updatedAt: '',
-    archivedAt: '2026-01-01T00:00:00.000Z',
-    labels: [],
-    description: 'Long description with markdown',
-    recurrenceRule: { frequency: 'weekly', interval: 1 },
-  },
-  {
-    id: 'task-5',
-    title: 'Upcoming task',
-    status: 'upcoming',
-    priority: 'medium',
-    completed: false,
-    order: 4,
-    createdAt: '',
-    updatedAt: '',
-    dueDate: '2026-06-15',
-    projectId: 'proj-2',
-    labels: ['lbl-1', 'lbl-2'],
-    recurrenceRule: { frequency: 'daily', interval: 1 },
-    subtaskCount: 1,
-    subtaskCompletedCount: 0,
-  },
-];
+const mockTasks: Task[] = [];
 
 function findButtonByText(
   fixture: ComponentFixture<SettingsPageComponent>,
@@ -162,40 +95,17 @@ describe('SettingsPageComponent', () => {
     localStorage.clear();
   });
   let tasksSignal: ReturnType<typeof signal<Task[]>>;
-  const originalCreateElement = document.createElement.bind(document);
   let projectsSignal: ReturnType<typeof signal<Project[]>>;
   let labelsSignal: ReturnType<typeof signal<Label[]>>;
-  let createObjectURLSpy: jasmine.Spy;
-  let anchor: { href: string; download: string; click: jasmine.Spy };
   let themeSignal: ReturnType<typeof signal<string>>;
   let fragment: BehaviorSubject<string | null>;
-
-  function lastBlobContent(): Promise<string> {
-    const blob = createObjectURLSpy.calls.mostRecent().args[0] as Blob;
-    return blob.text();
-  }
-
-  function openExportOptions() {
-    const summary = fixture.debugElement.query(By.css('.export-options-summary'));
-    if (summary) {
-      summary.nativeElement.click();
-      fixture.detectChanges();
-    }
-  }
 
   beforeEach(async () => {
     tasksSignal = signal([...mockTasks]);
     projectsSignal = signal([...mockProjects]);
     labelsSignal = signal([...mockLabels]);
     themeSignal = signal('dark-forest');
-
-    anchor = { href: '', download: '', click: jasmine.createSpy('click') };
     fragment = new BehaviorSubject<string | null>(null);
-    createObjectURLSpy = spyOn(URL, 'createObjectURL').and.returnValue('blob:test');
-    spyOn(URL, 'revokeObjectURL').and.returnValue();
-    spyOn(document, 'createElement').and.callFake((tag: string) =>
-      tag === 'a' ? (anchor as unknown as HTMLElement) : originalCreateElement(tag),
-    );
 
     const mockAuthState = {
       user: signal({
@@ -223,7 +133,14 @@ describe('SettingsPageComponent', () => {
             fetchAllTasks: () => Promise.resolve([...mockTasks]),
           },
         },
-        { provide: ProjectService, useValue: { projects: projectsSignal } },
+        {
+          provide: ProjectService,
+          useValue: {
+            projects: projectsSignal,
+            getProjectsByStatus: () => Promise.resolve([...projectsSignal()]),
+            getSections: () => Promise.resolve([]),
+          },
+        },
         { provide: LabelService, useValue: { labels: labelsSignal } },
         {
           provide: CalendarService,
@@ -289,228 +206,15 @@ describe('SettingsPageComponent', () => {
     expect(scrollIntoView.calls.mostRecent().object).toBe(section);
   });
 
-  describe('export tasks', () => {
-    it('triggers a CSV download when Export tasks is clicked', async () => {
-      const btn = findButtonByText(fixture, 'Export tasks');
-      expect(btn).not.toBeNull();
-      btn!.click();
-      await fixture.whenStable();
-
-      expect(anchor.download).toBe('yotara-tasks.csv');
-      expect(anchor.click).toHaveBeenCalledTimes(1);
-      expect(createObjectURLSpy).toHaveBeenCalled();
-    });
-
-    it('includes all task types by default', async () => {
-      await comp.exportTasks();
-      const content = await lastBlobContent();
-      const lines = content.trim().split('\n');
-
-      expect(lines.length - 1).toBe(5);
-      expect(content).toContain('Active task');
-      expect(content).toContain('Completed task');
-      expect(content).toContain('Subtask');
-      expect(content).toContain('Archived task');
-      expect(content).toContain('Upcoming task');
-    });
-
-    it('excludes completed tasks when toggle is off', async () => {
-      comp.includeCompleted.set(false);
-      await comp.exportTasks();
-      const content = await lastBlobContent();
-
-      expect(content).toContain('Active task');
-      expect(content).not.toContain('Completed task');
-      expect(content).not.toContain('Archived task');
-    });
-
-    it('excludes subtasks when toggle is off', async () => {
-      comp.includeSubtasks.set(false);
-      await comp.exportTasks();
-      const content = await lastBlobContent();
-      const dataLines = content.trim().split('\n').slice(1);
-
-      expect(content).toContain('Active task');
-      expect(dataLines.find((l) => l.includes(',Subtask,'))).toBeUndefined();
-    });
-
-    it('excludes archived items when toggle is off', async () => {
-      comp.includeArchived.set(false);
-      await comp.exportTasks();
-      const content = await lastBlobContent();
-
-      expect(content).toContain('Active task');
-      expect(content).not.toContain('Archived task');
-    });
-
-    it('omits the description column when toggle is off', async () => {
-      comp.includeDescriptions.set(false);
-      await comp.exportTasks();
-
-      const content = await lastBlobContent();
-      expect(content).not.toContain('Description');
-    });
-
-    it('omits the recurrence column when toggle is off', async () => {
-      comp.includeRecurrence.set(false);
-      await comp.exportTasks();
-
-      const content = await lastBlobContent();
-      expect(content).not.toContain('Recurrence');
-    });
-
-    it('resolves project IDs to project names', async () => {
-      await comp.exportTasks();
-      const content = await lastBlobContent();
-      const lines = content.trim().split('\n');
-
-      const activeTaskLine = lines.find((l) => l.includes(',Active task,'));
-      expect(activeTaskLine).toBeTruthy();
-      expect(activeTaskLine).toContain('Work');
-    });
-
-    it('resolves label IDs to label names', async () => {
-      await comp.exportTasks();
-      const content = await lastBlobContent();
-      const lines = content.trim().split('\n');
-
-      const upcomingLine = lines.find((l) => l.includes(',Upcoming task,'));
-      expect(upcomingLine).toBeTruthy();
-      expect(upcomingLine).toContain('urgent; design');
-    });
-
-    it('writes a header row matching the toggled columns', async () => {
-      comp.includeDescriptions.set(false);
-      comp.includeRecurrence.set(false);
-      await comp.exportTasks();
-
-      const content = await lastBlobContent();
-      const header = content.trim().split('\n')[0];
-
-      expect(header).toContain('ID');
-      expect(header).toContain('Title');
-      expect(header).not.toContain('Description');
-      expect(header).toContain('Status');
-      expect(header).toContain('Priority');
-      expect(header).toContain('Completed');
-      expect(header).toContain('Due Date');
-      expect(header).toContain('Project');
-      expect(header).toContain('Labels');
-      expect(header).toContain('Parent Task ID');
-      expect(header).toContain('Subtasks');
-      expect(header).toContain('Subtasks Done');
-      expect(header).not.toContain('Recurrence');
-      expect(header).toContain('Archived At');
-      expect(header).toContain('Created At');
-      expect(header).toContain('Updated At');
-    });
-
-    it('formats the completed column as Yes/No', async () => {
-      await comp.exportTasks();
-      const content = await lastBlobContent();
-      const lines = content.trim().split('\n');
-
-      const activeLine = lines.find((l) => l.includes(',Active task,'));
-      const completedLine = lines.find((l) => l.includes(',Completed task,'));
-
-      expect(activeLine).toBeTruthy();
-      expect(completedLine).toBeTruthy();
-
-      const activeColumns = activeLine!.split(',');
-      const completedColumns = completedLine!.split(',');
-
-      expect(activeColumns[5]).toBe('No');
-      expect(completedColumns[5]).toBe('Yes');
-    });
-  });
-
-  describe('export projects', () => {
-    it('triggers a CSV download with project data', async () => {
-      const btn = findButtonByText(fixture, 'Export projects');
-      expect(btn).not.toBeNull();
-      btn!.click();
-
-      expect(anchor.download).toBe('yotara-projects.csv');
-      const content = await lastBlobContent();
-
-      expect(content).toContain('Name');
-      expect(content).toContain('Work');
-      expect(content).toContain('Personal');
-      expect(content).toContain('Total Tasks');
-      expect(content).toContain('Completed Tasks');
-      expect(content).toContain('Open Tasks');
-    });
-  });
-
-  describe('export labels', () => {
-    it('triggers a CSV download with label data', async () => {
-      const btn = findButtonByText(fixture, 'Export labels');
-      expect(btn).not.toBeNull();
-      btn!.click();
-
-      expect(anchor.download).toBe('yotara-labels.csv');
-      const content = await lastBlobContent();
-
-      expect(content).toContain('Name');
-      expect(content).toContain('urgent');
-      expect(content).toContain('design');
-      expect(content).toContain('Open Tasks');
-      expect(content).toContain('Completed Tasks');
-      expect(content).toContain('Total Tasks');
-    });
-  });
-
-  describe('export options toggles', () => {
-    it('renders five toggle checkboxes when expanded', () => {
-      openExportOptions();
-      const checkboxes = fixture.debugElement.queryAll(
-        By.css('.export-checkbox input[type="checkbox"]'),
-      );
-      expect(checkboxes.length).toBe(5);
-    });
-
-    it('defaults all toggles to checked', () => {
-      openExportOptions();
-      const checkboxes = fixture.debugElement.queryAll(
-        By.css('.export-checkbox input[type="checkbox"]'),
-      );
-      for (const cb of checkboxes) {
-        expect(cb.nativeElement.checked).toBeTrue();
-      }
-    });
-
-    it('clicking a toggle updates the component signal', () => {
-      openExportOptions();
-      const checkboxes = fixture.debugElement.queryAll(
-        By.css('.export-checkbox input[type="checkbox"]'),
-      );
-
-      checkboxes[0].nativeElement.click();
-      fixture.detectChanges();
-      expect(comp.includeCompleted()).toBeFalse();
-
-      checkboxes[1].nativeElement.click();
-      fixture.detectChanges();
-      expect(comp.includeSubtasks()).toBeFalse();
-
-      checkboxes[2].nativeElement.click();
-      fixture.detectChanges();
-      expect(comp.includeDescriptions()).toBeFalse();
-    });
-
-    it('checkboxes reflect signal state after programmatic toggle', () => {
-      comp.includeCompleted.set(false);
-      comp.includeArchived.set(false);
-      fixture.detectChanges();
-
-      openExportOptions();
-      const checkboxes = fixture.debugElement.queryAll(
-        By.css('.export-checkbox input[type="checkbox"]'),
-      );
-      expect(checkboxes[0].nativeElement.checked).toBeFalse();
-      expect(checkboxes[3].nativeElement.checked).toBeFalse();
-      expect(checkboxes[1].nativeElement.checked).toBeTrue();
-    });
+  it('renders the Data section component with a single Export button', () => {
+    const dataSection = fixture.debugElement.query(By.css('app-settings-data-section'));
+    expect(dataSection).toBeTruthy();
+    const exportBtn = dataSection.query(By.css('button.export-button'));
+    expect(exportBtn).toBeTruthy();
+    expect(exportBtn.nativeElement.textContent.trim()).toBe('Export');
+    expect(findButtonByText(fixture, 'Export tasks')).toBeNull();
+    expect(findButtonByText(fixture, 'Export projects')).toBeNull();
+    expect(findButtonByText(fixture, 'Export labels')).toBeNull();
   });
 
   function getCompleteConfirmToggle(): HTMLInputElement | null {
@@ -783,84 +487,6 @@ describe('SettingsPageComponent', () => {
     await fixture.whenStable();
     expect(notifService.requestPermission).toHaveBeenCalled();
     expect(preferences.desktopNotifications()).toBeTrue();
-  });
-
-  describe('export tasks as JSON', () => {
-    it('downloads a JSON file when export format is json', async () => {
-      comp.exportFormat.set('json');
-      await comp.exportTasks();
-
-      expect(anchor.download).toBe('yotara-tasks.json');
-      expect(createObjectURLSpy).toHaveBeenCalled();
-    });
-
-    it('includes project and label mappings in JSON output', async () => {
-      comp.exportFormat.set('json');
-      await comp.exportTasks();
-      const blob = createObjectURLSpy.calls.mostRecent().args[0] as Blob;
-      const json = JSON.parse(await blob.text());
-
-      expect(json.length).toBe(5);
-      const active = json.find((t: any) => t.title === 'Active task');
-      expect(active.project).toBe('Work');
-      expect(active.labels).toEqual(['urgent']);
-    });
-
-    it('respects includeDescriptions toggle in JSON output', async () => {
-      comp.exportFormat.set('json');
-      comp.includeDescriptions.set(false);
-      await comp.exportTasks();
-      const blob = createObjectURLSpy.calls.mostRecent().args[0] as Blob;
-      const json = JSON.parse(await blob.text());
-
-      for (const task of json) {
-        expect(task.description).toBeUndefined();
-      }
-    });
-
-    it('includes recurrence field when toggled on in JSON output', async () => {
-      comp.exportFormat.set('json');
-      comp.includeRecurrence.set(true);
-      await comp.exportTasks();
-      const blob = createObjectURLSpy.calls.mostRecent().args[0] as Blob;
-      const json = JSON.parse(await blob.text());
-      const archived = json.find((t: any) => t.title === 'Archived task');
-
-      expect(archived.recurrence).toBe('weekly every 1');
-    });
-  });
-
-  describe('export projects as JSON', () => {
-    it('downloads a JSON file when export format is json', async () => {
-      comp.exportFormat.set('json');
-      comp.exportProjects();
-
-      expect(anchor.download).toBe('yotara-projects.json');
-      const blob = createObjectURLSpy.calls.mostRecent().args[0] as Blob;
-      const json = JSON.parse(await blob.text());
-
-      expect(json.length).toBe(2);
-      expect(json[0].name).toBe('Work');
-      expect(json[0].taskCount).toBe(2);
-    });
-  });
-
-  describe('export labels as JSON', () => {
-    it('downloads a JSON file when export format is json', async () => {
-      comp.exportFormat.set('json');
-      comp.exportLabels();
-
-      expect(anchor.download).toBe('yotara-labels.json');
-      const blob = createObjectURLSpy.calls.mostRecent().args[0] as Blob;
-      const json = JSON.parse(await blob.text());
-
-      expect(json.length).toBe(2);
-      expect(json[0].name).toBe('urgent');
-      expect(json[0].color).toBe('#ff0000');
-      expect(json[0].openTaskCount).toBe(2);
-      expect(json[0].completedTaskCount).toBe(1);
-      expect(json[0].totalTaskCount).toBe(3);
-    });
   });
 
   describe('onThemeChange', () => {

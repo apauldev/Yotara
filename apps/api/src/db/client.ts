@@ -252,6 +252,18 @@ const SQLITE_BOOTSTRAP_SQL = `
 
   CREATE INDEX IF NOT EXISTS idx_calendar_events_source
     ON calendar_events(source_id);
+
+  CREATE TABLE IF NOT EXISTS import_runs (
+    id TEXT PRIMARY KEY NOT NULL,
+    user_id TEXT NOT NULL,
+    idempotency_key TEXT NOT NULL,
+    result_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
+  );
+
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_import_runs_user_key
+    ON import_runs(user_id, idempotency_key);
 `;
 
 function normalizeTextTimestamp(value: unknown, fallback: string): string {

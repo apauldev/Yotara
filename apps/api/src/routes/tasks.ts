@@ -1,12 +1,15 @@
 import type { FastifyInstance } from 'fastify';
-import type {
-  BatchUpdateTasksDto,
-  BatchUpdateTasksResponse,
-  CreateTaskDto,
-  PaginatedResponse,
-  Task,
-  TaskStatus,
-  UpdateTaskDto,
+import {
+  YOTARA_IMPORT_MAX_PAYLOAD_BYTES,
+  type BatchUpdateTasksDto,
+  type BatchUpdateTasksResponse,
+  type CreateTaskDto,
+  type PaginatedResponse,
+  type Task,
+  type TaskStatus,
+  type UpdateTaskDto,
+  type YotaraImportPayload,
+  type YotaraImportResult,
 } from '@yotara/shared';
 import {
   authCookieSecurity,
@@ -17,6 +20,8 @@ import {
 import { UnauthorizedError, BadRequestError } from '../lib/app-error.js';
 import { sendBadRequest, sendNotFound } from '../lib/api-errors.js';
 import requireAuthenticatedUser from '../plugins/auth-required.js';
+import { createUserRateLimit } from '../plugins/user-rate-limit.js';
+import { findImportRun, importYotaraDataForOwner } from '../services/import-service.js';
 import { resolveProjectIdForTaskWrite } from '../services/project-service.js';
 import {
   clearCompletedTasksForOwner,
@@ -42,6 +47,89 @@ const MAX_PAGE_SIZE = 3000;
 const MAX_LABEL_FILTER_IDS = 10;
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const IMPORT_PAYLOAD_KEYS = new Set(['idempotencyKey', 'projects', 'sections', 'labels', 'tasks']);
+const IMPORT_PROJECT_KEYS = new Set([
+  'sourceId',
+  'name',
+  'description',
+  'color',
+  'kind',
+  'targetDate',
+  'completed',
+  'completedAt',
+  'archivedAt',
+  'pinned',
+  'sortOrder',
+]);
+const IMPORT_SECTION_KEYS = new Set([
+  'sourceId',
+  'projectSourceId',
+  'projectName',
+  'name',
+  'sortOrder',
+]);
+const IMPORT_LABEL_KEYS = new Set(['name', 'color', 'icon', 'pinned']);
+const IMPORT_TASK_KEYS = new Set([
+  'sourceId',
+  'title',
+  'description',
+  'status',
+  'priority',
+  'completed',
+  'dueDate',
+  'dueTime',
+  'projectName',
+  'sectionName',
+  'labels',
+  'parentSourceId',
+  'recurrenceRule',
+  'simpleMode',
+  'order',
+  'archivedAt',
+]);
+
+function assertAllowedKeys(record: unknown, allowed: ReadonlySet<string>, context: string): void {
+  if (record === null || typeof record !== 'object' || Array.isArray(record)) {
+    return;
+  }
+  for (const key of Object.keys(record)) {
+    if (!allowed.has(key)) {
+      throw new BadRequestError(`Unknown property "${key}" in ${context}`);
+    }
+  }
+}
+
+function assertNoUnknownImportProperties(body: unknown): void {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    return;
+  }
+  assertAllowedKeys(body, IMPORT_PAYLOAD_KEYS, 'import payload');
+  const obj = body as Record<string, unknown>;
+  if (Array.isArray(obj['projects'])) {
+    obj['projects'].forEach((item, idx) =>
+      assertAllowedKeys(item, IMPORT_PROJECT_KEYS, `projects[${idx}]`),
+    );
+  }
+  if (Array.isArray(obj['sections'])) {
+    obj['sections'].forEach((item, idx) =>
+      assertAllowedKeys(item, IMPORT_SECTION_KEYS, `sections[${idx}]`),
+    );
+  }
+  if (Array.isArray(obj['labels'])) {
+    obj['labels'].forEach((item, idx) =>
+      assertAllowedKeys(item, IMPORT_LABEL_KEYS, `labels[${idx}]`),
+    );
+  }
+  if (Array.isArray(obj['tasks'])) {
+    obj['tasks'].forEach((item, idx) => assertAllowedKeys(item, IMPORT_TASK_KEYS, `tasks[${idx}]`));
+  }
+}
+
+const importRateLimit = createUserRateLimit(
+  Number(process.env['IMPORT_RATE_LIMIT_MAX'] ?? 10),
+  Number(process.env['IMPORT_RATE_LIMIT_WINDOW_MINUTES'] ?? 15) * 60 * 1000,
+);
 
 /**
  * Parses the comma-separated labelIds query parameter. Any malformed id or an
@@ -300,6 +388,61 @@ export default async function taskRoutes(fastify: FastifyInstance) {
       task.subtaskCompletedCount = subtasks.filter((s) => s.completed).length;
 
       return task;
+    },
+  );
+
+  fastify.post<{
+    Body: YotaraImportPayload;
+    Querystring: { tz?: string };
+    Reply: YotaraImportResult | { message: string };
+  }>(
+    '/tasks/import',
+    {
+      bodyLimit: YOTARA_IMPORT_MAX_PAYLOAD_BYTES,
+      schema: withJsonResponse({
+        tags: ['tasks'],
+        summary: 'Import normalized Yotara CSV data atomically',
+        security: authCookieSecurity,
+        querystring: {
+          type: 'object',
+          properties: {
+            tz: { type: 'string' },
+          },
+        },
+        body: { $ref: 'YotaraImportPayload#' },
+        response: {
+          200: {
+            description: 'Import summary with created/matched counts and warnings',
+            $ref: 'YotaraImportResult#',
+          },
+          400: errorResponseSchema('Invalid import payload', 'Bad request'),
+          401: errorResponseSchema('Authentication required', 'Unauthorized'),
+          429: errorResponseSchema('Too many import attempts', 'Too Many Requests'),
+        },
+      }),
+      // Fastify strips unknown properties by default; reject them loudly so
+      // callers/tests see 400 instead of silently dropped fields.
+      preValidation: async (request) => {
+        assertNoUnknownImportProperties(request.body);
+      },
+    },
+    async (request, reply) => {
+      if (!request.userId) {
+        throw new UnauthorizedError();
+      }
+
+      const userId = request.userId;
+      const existingRun = findImportRun(userId, request.body.idempotencyKey);
+      if (existingRun) {
+        return existingRun;
+      }
+
+      await importRateLimit(request, reply);
+      if (reply.sent) {
+        return;
+      }
+
+      return importYotaraDataForOwner(userId, request.body, request.query.tz);
     },
   );
 
