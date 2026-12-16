@@ -214,9 +214,9 @@ const HEX_COLOR_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 const FORMULA_PREFIX_PATTERN = /^'*[=+\-@\t\r]/;
 const FORMULA_ESCAPE_PATTERN = /^'+[=+\-@\t\r]/;
 const PLAIN_SIGNED_NUMBER_PATTERN = /^[+-]?\d+(?:\.\d+)?$/;
-// Preserve \t, \n, and \r so multiline Markdown descriptions and TSV tabs survive.
+// Strip C0/DEL control chars (keeping \t, \n, \r) and invisible zero-width joiners/BOM.
 // eslint-disable-next-line no-control-regex
-const CONTROL_CHAR_PATTERN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
+const CONTROL_CHAR_PATTERN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200D\uFEFF]/g;
 
 export const YOTARA_EXPORT_FILENAME = 'yotara-export.csv';
 
@@ -555,7 +555,7 @@ export function parseCsvTable(rawText: string, options: ParseCsvTableOptions = {
     throw new YotaraCsvImportError('File contains binary data and cannot be parsed as CSV.');
   }
 
-  const text = rawText.startsWith('\uFEFF') ? rawText.slice(1) : rawText;
+  const { text } = stripExcelSepDirective(rawText);
   if (text.trim().length === 0) {
     return [];
   }
@@ -657,20 +657,41 @@ export function parseCsvTable(rawText: string, options: ParseCsvTableOptions = {
 }
 
 const CSV_DELIMITER_CANDIDATES: readonly CsvDelimiter[] = [',', ';', '\t'];
+const EXCEL_SEP_DIRECTIVE_PATTERN = /^sep=([,;\t])(?:\r\n|\r|\n|$)/i;
 
 function isCsvDelimiter(value: string): value is CsvDelimiter {
   return value === ',' || value === ';' || value === '\t';
 }
 
+function stripExcelSepDirective(rawText: string): {
+  text: string;
+  sepDelimiter?: CsvDelimiter;
+} {
+  const withoutBom = rawText.startsWith('\uFEFF') ? rawText.slice(1) : rawText;
+  const match = EXCEL_SEP_DIRECTIVE_PATTERN.exec(withoutBom);
+  if (!match) {
+    return { text: withoutBom };
+  }
+  const candidate = match[1] ?? '';
+  return {
+    text: withoutBom.slice(match[0].length),
+    sepDelimiter: isCsvDelimiter(candidate) ? candidate : undefined,
+  };
+}
+
 /**
  * Sniffs the column delimiter (` , ` ; ` or tab) from the first few logical
  * rows of a CSV document, ignoring delimiter characters inside quotes.
+ * Honors an Excel `sep=<char>` directive on line 1 when present.
  * The candidate appearing in the most sampled rows wins; ties break on
  * total occurrences, then on candidate order (comma first). Files with no
  * delimiter at all (single column) fall back to comma.
  */
 export function detectCsvDelimiter(rawText: string): CsvDelimiter {
-  const text = rawText.startsWith('\uFEFF') ? rawText.slice(1) : rawText;
+  const { text, sepDelimiter } = stripExcelSepDirective(rawText);
+  if (sepDelimiter) {
+    return sepDelimiter;
+  }
   const maxSampleChars = 4096;
   const maxSampleRows = 5;
 
@@ -782,7 +803,7 @@ export function unescapeSec9Formula(value: string): string {
 
 function cleanSingleLine(value: string): string {
   return unescapeSec9Formula(value.replace(CONTROL_CHAR_PATTERN, ''))
-    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/[\r\n\t\u00A0]+/g, ' ')
     .trim();
 }
 
@@ -792,7 +813,7 @@ function cleanMultiline(value: string): string | undefined {
 }
 
 function parseBooleanCell(raw: string): boolean | undefined {
-  const normalized = raw.trim().toLowerCase();
+  const normalized = raw.replace(CONTROL_CHAR_PATTERN, '').trim().toLowerCase();
   if (!normalized) return undefined;
   if (normalized === 'yes' || normalized === 'true' || normalized === '1') return true;
   if (normalized === 'no' || normalized === 'false' || normalized === '0') return false;
@@ -806,7 +827,7 @@ function parseIntegerCell(raw: string, fallback: number): number {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
-function normalizeDateCell(raw: string): string | undefined {
+function normalizeDateCell(raw: string, regionalOrder?: CsvDateOrder | 'auto'): string | undefined {
   const trimmed = raw.trim();
   if (!trimmed) return undefined;
   if (isValidCalendarDate(trimmed)) {
@@ -815,6 +836,9 @@ function normalizeDateCell(raw: string): string | undefined {
   if (/^\d{4}-\d{2}-\d{2}T/.test(trimmed)) {
     const candidate = trimmed.slice(0, 10);
     return isValidCalendarDate(candidate) ? candidate : undefined;
+  }
+  if (regionalOrder) {
+    return parseCsvDateValue(trimmed, { dateOrder: regionalOrder })?.date;
   }
   return undefined;
 }
@@ -1004,8 +1028,113 @@ export function parseCsvDateValue(
     return finish(year, month, day, time, zone);
   }
 
+  const expandTwoDigitYear = (raw: string): number => {
+    const n = Number(raw);
+    return raw.length === 2 ? n + (n <= 69 ? 2000 : 1900) : n;
+  };
+  const dmyMonthMatch =
+    /^(\d{1,2})[-\s]+([A-Za-z]+)[-\s,]+(\d{2}|\d{4})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*([AaPp][Mm])?\s*([Zz]|[+-]\d{2}:?\d{2})?)?$/.exec(
+      trimmed,
+    );
+  if (dmyMonthMatch) {
+    const month = ENGLISH_MONTHS[dmyMonthMatch[2]?.toLowerCase() ?? ''];
+    if (month) {
+      const time =
+        dmyMonthMatch[5] !== undefined
+          ? parseTimeParts(dmyMonthMatch[4], dmyMonthMatch[5], dmyMonthMatch[6], dmyMonthMatch[7])
+          : undefined;
+      if (dmyMonthMatch[5] !== undefined && !time) {
+        return undefined;
+      }
+      return finish(
+        expandTwoDigitYear(dmyMonthMatch[3]),
+        month,
+        Number(dmyMonthMatch[1]),
+        time,
+        dmyMonthMatch[8],
+      );
+    }
+  }
+
+  const mdyMonthMatch =
+    /^([A-Za-z]+)[-\s]+(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*|[-\s]+)(\d{2}|\d{4})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*([AaPp][Mm])?\s*([Zz]|[+-]\d{2}:?\d{2})?)?$/.exec(
+      trimmed,
+    );
+  if (mdyMonthMatch) {
+    const month = ENGLISH_MONTHS[mdyMonthMatch[1]?.toLowerCase() ?? ''];
+    if (month) {
+      const time =
+        mdyMonthMatch[5] !== undefined
+          ? parseTimeParts(mdyMonthMatch[4], mdyMonthMatch[5], mdyMonthMatch[6], mdyMonthMatch[7])
+          : undefined;
+      if (mdyMonthMatch[5] !== undefined && !time) {
+        return undefined;
+      }
+      return finish(
+        expandTwoDigitYear(mdyMonthMatch[3]),
+        month,
+        Number(mdyMonthMatch[2]),
+        time,
+        mdyMonthMatch[8],
+      );
+    }
+  }
+
+  const excelSerialMatch = /^(\d{5})(?:\.(\d+))?$/.exec(trimmed);
+  if (excelSerialMatch) {
+    const serialDays = Number(excelSerialMatch[1]);
+    // Restrict to 1970-01-01..2100-01-01 so random small/year numbers are never coerced.
+    if (serialDays >= 25569 && serialDays <= 73050) {
+      const dateObj = new Date(Date.UTC(1899, 11, 30) + serialDays * 86_400_000);
+      const fraction = excelSerialMatch[2] ? Number(`0.${excelSerialMatch[2]}`) : 0;
+      let time: ParsedTimeParts | undefined;
+      if (fraction > 0) {
+        const totalMinutes = Math.round(fraction * 1440) % 1440;
+        time = {
+          hour: Math.floor(totalMinutes / 60),
+          minute: totalMinutes % 60,
+          second: 0,
+        };
+      }
+      return finish(
+        dateObj.getUTCFullYear(),
+        dateObj.getUTCMonth() + 1,
+        dateObj.getUTCDate(),
+        time,
+        undefined,
+      );
+    }
+  }
+
   return undefined;
 }
+
+const ENGLISH_MONTHS: Readonly<Record<string, number>> = {
+  jan: 1,
+  january: 1,
+  feb: 2,
+  february: 2,
+  mar: 3,
+  march: 3,
+  apr: 4,
+  april: 4,
+  may: 5,
+  jun: 6,
+  june: 6,
+  jul: 7,
+  july: 7,
+  aug: 8,
+  august: 8,
+  sep: 9,
+  sept: 9,
+  september: 9,
+  oct: 10,
+  october: 10,
+  nov: 11,
+  november: 11,
+  dec: 12,
+  december: 12,
+};
 
 const REGIONAL_DATE_PREFIX_PATTERN = /^(\d{1,2})[-./](\d{1,2})[-./](\d{2}|\d{4})(?![-./]\d)/;
 
@@ -1205,10 +1334,14 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
 
   return function normalizeCsvImportRows(
     groups: CsvImportRowGroups,
-    options: Pick<ParseYotaraCsvOptions, 'nowIso'> & { warnOnSynthesizedEntities?: boolean } = {},
+    options: Pick<ParseYotaraCsvOptions, 'nowIso'> & {
+      warnOnSynthesizedEntities?: boolean;
+      dateOrder?: CsvDateOrder | 'auto';
+    } = {},
   ): ParsedYotaraCsvImport {
     const nowIso = options.nowIso ?? new Date().toISOString();
     const warnOnSynthesizedEntities = options.warnOnSynthesizedEntities ?? true;
+    const dateOrder = options.dateOrder;
     // Collect through the aggregator so warnings come back as grouped
     // reason lines (capped like the display lists) instead of one string
     // per affected row.
@@ -1278,7 +1411,7 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
       const rawTarget = cleanSingleLine(row.get('due date'));
       let targetDate: string | null = null;
       if (rawTarget && kind !== 'ongoing') {
-        const parsedTarget = normalizeDateCell(rawTarget);
+        const parsedTarget = normalizeDateCell(rawTarget, dateOrder);
         if (parsedTarget) {
           targetDate = parsedTarget;
         } else {
@@ -1515,7 +1648,7 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
       const rawDueDate = cleanSingleLine(row.get('due date'));
       let dueDate: string | undefined;
       if (rawDueDate) {
-        dueDate = normalizeDateCell(rawDueDate);
+        dueDate = normalizeDateCell(rawDueDate, dateOrder);
         if (!dueDate) {
           warnings.push(`Row ${row.rowNumber}: invalid Due Date "${rawDueDate}" dropped.`);
         }
@@ -1899,7 +2032,16 @@ export function createParseYotaraCsvImport(deps: YotaraCsvImportDeps) {
       }
     }
 
-    const parsed = normalizeCsvImportRows(groups, { nowIso: options.nowIso });
+    const dateValues = [
+      ...groups.projects.map((row) => cleanSingleLine(row.get('due date'))),
+      ...groups.tasks.map((row) => cleanSingleLine(row.get('due date'))),
+    ].filter(Boolean);
+    const inferredDateOrder = inferCsvDateOrder(dateValues) ?? 'auto';
+
+    const parsed = normalizeCsvImportRows(groups, {
+      nowIso: options.nowIso,
+      dateOrder: inferredDateOrder,
+    });
     const typeWarningAggregator = new ImportWarningAggregator();
     for (const warning of typeWarnings) {
       typeWarningAggregator.addMessage(warning);

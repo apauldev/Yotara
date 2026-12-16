@@ -879,3 +879,38 @@ test('parseYotaraCsvImport summarizes synthesized entities so they never crowd o
   );
   assert.ok(parsed.warnings.length <= 5);
 });
+
+test('detectCsvDelimiter and parseCsvTable strip Excel sep= directives', () => {
+  const raw = '\uFEFFsep=;\r\nTitle;Notes\r\n"Alpha, beta";ok\r\n';
+  const delimiter = detectCsvDelimiter(raw);
+  assert.equal(delimiter, ';');
+  assert.deepEqual(parseCsvTable(raw, { delimiter }), [
+    ['Title', 'Notes'],
+    ['Alpha, beta', 'ok'],
+  ]);
+});
+
+test('parseCsvDateValue accepts Excel month names and bounded 5-digit serial dates', () => {
+  assert.deepEqual(parseCsvDateValue('15-Jun-2026'), { date: '2026-06-15' });
+  assert.deepEqual(parseCsvDateValue('Jun 16, 2026'), { date: '2026-06-16' });
+  assert.deepEqual(parseCsvDateValue('15-Jun-26'), { date: '2026-06-15' });
+  assert.deepEqual(parseCsvDateValue('46188'), { date: '2026-06-15' });
+  assert.deepEqual(parseCsvDateValue('46188.625'), { date: '2026-06-15', time: '15:00' });
+  assert.equal(parseCsvDateValue('12345'), undefined);
+  assert.equal(parseCsvDateValue('99999'), undefined);
+  assert.equal(parseCsvDateValue('31-Feb-2026'), undefined);
+});
+
+test('parseYotaraCsvImport preserves regional dates when native exports are re-saved in Excel', () => {
+  const csv = [
+    '\uFEFFType,ID,Title,Status,Priority,Completed,Due Date,Due Time,Project',
+    'TASK,t-1,First task,today,high,FALSE,06/25/2026,09:30,Work',
+    'task,t-2,Second task,done,medium,TRUE,6/5/2026,,Work',
+  ].join('\r\n');
+
+  const parsed = parseYotaraCsvImport(csv);
+  assert.equal(parsed.tasks[0]?.dueDate, '2026-06-25');
+  assert.equal(parsed.tasks[0]?.dueTime, '09:30');
+  assert.equal(parsed.tasks[1]?.dueDate, '2026-06-05');
+  assert.equal(parsed.tasks[1]?.completed, true);
+});

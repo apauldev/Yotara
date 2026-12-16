@@ -35,12 +35,27 @@ export interface CsvMapperDeps extends YotaraCsvImportDeps {
   YotaraCsvImportError: new (message: string) => Error;
 }
 
+const INVISIBLE_CSV_CHAR_PATTERN = /[\u200B-\u200D\uFEFF]/g;
+
+function cleanCsvToken(value: string): string {
+  return value
+    .replace(INVISIBLE_CSV_CHAR_PATTERN, '')
+    .replace(/\u00A0+/g, ' ')
+    .trim();
+}
+
 /**
- * Decodes CSV bytes as UTF-8, falling back to windows-1252 when the bytes
- * are not valid UTF-8 (common for European Excel exports saved with a
- * `;` delimiter). BOM handling stays with the table parser.
+ * Decodes CSV bytes with BOM-aware UTF-16 LE/BE detection first, then
+ * strict UTF-8 with windows-1252 fallback (common for European Excel
+ * exports saved with a `;` delimiter).
  */
 export function decodeCsvBytes(bytes: Uint8Array): string {
+  if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+    return new TextDecoder('utf-16le').decode(bytes.subarray(2));
+  }
+  if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+    return new TextDecoder('utf-16be').decode(bytes.subarray(2));
+  }
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
@@ -50,8 +65,7 @@ export function decodeCsvBytes(bytes: Uint8Array): string {
 
 /** Header matching key: lowercase, accent-stripped, punctuation removed. */
 export function normalizeCsvHeaderKey(header: string): string {
-  return header
-    .trim()
+  return cleanCsvToken(header)
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -66,7 +80,7 @@ export function normalizeCsvHeaderKey(header: string): string {
 export function disambiguateCsvHeaders(rawHeaders: readonly string[]): string[] {
   const used = new Set<string>();
   return rawHeaders.map((raw, index) => {
-    const trimmed = String(raw ?? '').trim();
+    const trimmed = cleanCsvToken(String(raw ?? ''));
     const base = trimmed || `Column ${index + 1}`;
     if (!used.has(base)) {
       used.add(base);
@@ -179,7 +193,7 @@ const REQUIRED_NATIVE_HEADERS = ['type', 'id', 'title', 'status', 'priority', 'c
 /** True when the headers are Yotara's native export set (fast path, no mapper). */
 export function isNativeYotaraCsvHeaders(headers: readonly string[]): boolean {
   const normalized = new Set(
-    headers.map((header) => header.trim().toLowerCase().replace(/\s+/g, ' ')),
+    headers.map((header) => cleanCsvToken(header).toLowerCase().replace(/\s+/g, ' ')),
   );
   return REQUIRED_NATIVE_HEADERS.every((required) => normalized.has(required));
 }
@@ -189,6 +203,10 @@ export function isNativeYotaraCsvHeaders(headers: readonly string[]): boolean {
 // ---------------------------------------------------------------------------
 
 const GENERIC_PRIORITY_VALUES: Record<string, Priority> = {
+  p1: 'high',
+  p2: 'medium',
+  p3: 'low',
+  p4: 'low',
   low: 'low',
   baja: 'low',
   bajo: 'low',
@@ -322,6 +340,33 @@ function hasValidOptionalTimeAndZone(
   return true;
 }
 
+const COMPLETED_MONTH_NAMES: Readonly<Record<string, number>> = {
+  jan: 1,
+  january: 1,
+  feb: 2,
+  february: 2,
+  mar: 3,
+  march: 3,
+  apr: 4,
+  april: 4,
+  may: 5,
+  jun: 6,
+  june: 6,
+  jul: 7,
+  july: 7,
+  aug: 8,
+  august: 8,
+  sep: 9,
+  sept: 9,
+  september: 9,
+  oct: 10,
+  october: 10,
+  nov: 11,
+  november: 11,
+  dec: 12,
+  december: 12,
+};
+
 function looksLikeCompletedDateValue(trimmed: string): boolean {
   const iso = ISO_COMPLETED_DATE_RE.exec(trimmed);
   if (iso) {
@@ -330,6 +375,34 @@ function looksLikeCompletedDateValue(trimmed: string): boolean {
       isValidMonthDay(year, Number(iso[2]), Number(iso[3])) &&
       hasValidOptionalTimeAndZone(iso[4], iso[5], iso[6], iso[7], iso[8])
     );
+  }
+  const dmyMonth =
+    /^(\d{1,2})[-\s]+([A-Za-z]+)[-\s,]+(\d{2}|\d{4})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*([AaPp][Mm])?\s*([Zz]|[+-]\d{2}:?\d{2})?)?$/.exec(
+      trimmed,
+    );
+  if (dmyMonth) {
+    const month = COMPLETED_MONTH_NAMES[dmyMonth[2]?.toLowerCase() ?? ''];
+    if (month) {
+      const year = dmyMonth[3].length === 2 ? 2000 + Number(dmyMonth[3]) : Number(dmyMonth[3]);
+      return (
+        isValidMonthDay(year, month, Number(dmyMonth[1])) &&
+        hasValidOptionalTimeAndZone(dmyMonth[4], dmyMonth[5], dmyMonth[6], dmyMonth[7], dmyMonth[8])
+      );
+    }
+  }
+  const mdyMonth =
+    /^([A-Za-z]+)[-\s]+(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*|[-\s]+)(\d{2}|\d{4})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*([AaPp][Mm])?\s*([Zz]|[+-]\d{2}:?\d{2})?)?$/.exec(
+      trimmed,
+    );
+  if (mdyMonth) {
+    const month = COMPLETED_MONTH_NAMES[mdyMonth[1]?.toLowerCase() ?? ''];
+    if (month) {
+      const year = mdyMonth[3].length === 2 ? 2000 + Number(mdyMonth[3]) : Number(mdyMonth[3]);
+      return (
+        isValidMonthDay(year, month, Number(mdyMonth[2])) &&
+        hasValidOptionalTimeAndZone(mdyMonth[4], mdyMonth[5], mdyMonth[6], mdyMonth[7], mdyMonth[8])
+      );
+    }
   }
   const reg = REGIONAL_COMPLETED_DATE_RE.exec(trimmed);
   if (!reg) {
@@ -374,7 +447,7 @@ export function resolveCsvMappedValue(
   raw: string,
   valueMap?: CsvImportValueMap,
 ): string | undefined {
-  const trimmed = raw.trim();
+  const trimmed = cleanCsvToken(raw);
   if (!trimmed) {
     return undefined;
   }
@@ -1033,11 +1106,13 @@ function splitEscapedSemicolonLabels(cell: string): string[] {
   return tokens;
 }
 
+const EMPTY_LABEL_SENTINELS = new Set(['n/a', 'na', 'null', 'nil', 'none', '-', '—']);
+
 function splitExternalLabels(
   cell: string,
   separator: CsvImportMappingConfig['labelSeparator'],
 ): string[] {
-  const trimmed = cell.trim();
+  const trimmed = cleanCsvToken(cell);
   if (!trimmed) {
     return [];
   }
@@ -1078,8 +1153,8 @@ function splitExternalLabels(
   const seen = new Set<string>();
   const labels: string[] = [];
   for (const part of parts) {
-    const token = part.trim().replace(/^[@#]/, '');
-    if (!token) {
+    const token = cleanCsvToken(part).replace(/^[@#]/, '');
+    if (!token || EMPTY_LABEL_SENTINELS.has(token.toLowerCase())) {
       continue;
     }
     const key = normalizeValueKey(token);
@@ -1221,14 +1296,15 @@ export function createCompileExternalCsvImport(deps: CsvMapperDeps) {
           case 'status':
           case 'priority':
           case 'completed': {
-            if (!cell.trim()) {
+            const cleanedCell = cleanCsvToken(cell);
+            if (!cleanedCell) {
               break;
             }
-            const resolved = resolveCsvMappedValue(target, cell, config.valueMap);
+            const resolved = resolveCsvMappedValue(target, cleanedCell, config.valueMap);
             if (resolved === undefined) {
               warnings.add(
                 rowNumber,
-                `invalid ${VALUE_FIELD_LABELS[target]} "${cell.trim()}" ignored.`,
+                `invalid ${VALUE_FIELD_LABELS[target]} "${cleanedCell}" ignored.`,
               );
             } else if (resolved !== '') {
               record[target] = resolved;
@@ -1281,15 +1357,13 @@ export function createCompileExternalCsvImport(deps: CsvMapperDeps) {
       // preset rows (e.g. TickTick `Is All Day = true`) keep their calendar
       // date without shifting UTC midnight across timezones or emitting dueTime.
       let parsedTime: string | undefined;
-      const dueDateCell = cellAt(row, dueDateSource);
-      if (dueDateCell.trim()) {
+      const dueDateCell = cleanCsvToken(cellAt(row, dueDateSource));
+      if (dueDateCell) {
         const dateInput = isAllDayRow
-          ? dueDateCell
-              .trim()
-              .replace(
-                /[T ]\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:\s*[AaPp][Mm])?(?:\s*(?:[Zz]|[+-]\d{2}:?\d{2}))?$/,
-                '',
-              )
+          ? dueDateCell.replace(
+              /[T ]\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:\s*[AaPp][Mm])?(?:\s*(?:[Zz]|[+-]\d{2}:?\d{2}))?$/,
+              '',
+            )
           : dueDateCell;
         const parsed = deps.parseCsvDateValue(dateInput, {
           dateOrder,
@@ -1299,21 +1373,18 @@ export function createCompileExternalCsvImport(deps: CsvMapperDeps) {
           record.dueDate = parsed.date;
           parsedTime = isAllDayRow ? undefined : parsed.time;
         } else {
-          warnings.add(rowNumber, `invalid Due Date "${dueDateCell.trim()}" dropped.`);
+          warnings.add(rowNumber, `invalid Due Date "${dueDateCell}" dropped.`);
         }
       }
-      const dueTimeCell = cellAt(row, sourceByTarget.get('dueTime'));
-      if (dueTimeCell.trim() && !isAllDayRow) {
+      const dueTimeCell = cleanCsvToken(cellAt(row, sourceByTarget.get('dueTime')));
+      if (dueTimeCell && !isAllDayRow) {
         const parsedTimeOfDay = parseDueTimeCell(dueTimeCell);
         if (parsedTimeOfDay && record.dueDate) {
           record.dueTime = parsedTimeOfDay;
         } else if (parsedTimeOfDay) {
-          warnings.add(
-            rowNumber,
-            `Due Time "${dueTimeCell.trim()}" dropped without a valid Due Date.`,
-          );
+          warnings.add(rowNumber, `Due Time "${dueTimeCell}" dropped without a valid Due Date.`);
         } else {
-          warnings.add(rowNumber, `invalid Due Time "${dueTimeCell.trim()}" dropped.`);
+          warnings.add(rowNumber, `invalid Due Time "${dueTimeCell}" dropped.`);
         }
       }
       if (!record.dueTime && record.dueDate && parsedTime && !isAllDayRow) {

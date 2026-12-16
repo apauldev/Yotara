@@ -521,3 +521,53 @@ test('external compile suppresses entity synthesis noise so real errors remain v
   assert.ok(parsed.warnings.some((w) => w.includes('exceeded 50 labels')));
   assert.ok(!parsed.warnings.some((w) => w.includes('synthesized')));
 });
+
+test('decodeCsvBytes decodes UTF-16 LE and BE BOM exports cleanly', () => {
+  const sample = 'Title\tProject\n🚀 Launch\tWork\n';
+  const le = new Uint8Array(2 + sample.length * 2);
+  le[0] = 0xff;
+  le[1] = 0xfe;
+  const be = new Uint8Array(2 + sample.length * 2);
+  be[0] = 0xfe;
+  be[1] = 0xff;
+  for (let i = 0; i < sample.length; i += 1) {
+    const code = sample.charCodeAt(i);
+    le[2 + i * 2] = code & 0xff;
+    le[2 + i * 2 + 1] = (code >> 8) & 0xff;
+    be[2 + i * 2] = (code >> 8) & 0xff;
+    be[2 + i * 2 + 1] = code & 0xff;
+  }
+
+  assert.equal(decodeCsvBytes(le), sample);
+  assert.equal(decodeCsvBytes(be), sample);
+});
+
+test('strips zero-width spaces, skips sentinel labels, and resolves P1-P4 and month-name completed dates', () => {
+  const rawHeaders = ['Title\u00A0', '\u200BStatus', 'Priority', 'Labels', 'Completed At'];
+  const headers = disambiguateCsvHeaders(rawHeaders);
+  assert.deepEqual(headers, ['Title', 'Status', 'Priority', 'Labels', 'Completed At']);
+
+  const parsed = compile(
+    table(headers, [
+      ['Review\u00A0spec', '\u200Btoday', 'P1', 'ops,\u200Burgent, N/A, -', ''],
+      ['Low P4 task', 'done', 'P4', 'none', 'Jun 16, 2026'],
+      ['Completed dash', '', 'P2', '', '15-Jun-2026'],
+    ]),
+    { columnMap: autoMapCsvColumns(headers) },
+    { timeZone: 'UTC', nowIso: '2026-12-15T10:00:00.000Z' },
+  );
+
+  assert.equal(parsed.tasks[0]?.title, 'Review spec');
+  assert.equal(parsed.tasks[0]?.status, 'today');
+  assert.equal(parsed.tasks[0]?.priority, 'high');
+  assert.equal(parsed.tasks[0]?.completed, false);
+  assert.deepEqual(parsed.tasks[0]?.labels, ['ops', 'urgent']);
+  assert.equal(parsed.tasks[1]?.priority, 'low');
+  assert.equal(parsed.tasks[1]?.completed, true);
+  assert.equal(parsed.tasks[1]?.status, 'done');
+  assert.deepEqual(parsed.tasks[1]?.labels, []);
+  assert.equal(parsed.tasks[2]?.priority, 'medium');
+  assert.equal(parsed.tasks[2]?.completed, true);
+  assert.equal(parsed.tasks[2]?.status, 'done');
+  assert.deepEqual(parsed.warnings, []);
+});
