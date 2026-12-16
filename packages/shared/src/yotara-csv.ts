@@ -994,110 +994,57 @@ export function parseCsvDateValue(
     return instantToParsedDate(instantMs, options.timeZone);
   };
 
-  const isoMatch =
-    /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*([AaPp][Mm])?\s*([Zz]|[+-]\d{2}:?\d{2})?)?$/.exec(
-      trimmed,
-    );
-  if (isoMatch) {
-    const [, yearRaw, monthRaw, dayRaw, hourRaw, minuteRaw, secondRaw, ampm, zone] = isoMatch;
-    const time =
-      minuteRaw !== undefined ? parseTimeParts(hourRaw, minuteRaw, secondRaw, ampm) : undefined;
-    if (minuteRaw !== undefined && !time) {
+  const splitDateAndTime = (
+    input: string,
+  ): { dateText: string; time?: ParsedTimeParts; zone?: string } | undefined => {
+    const colonIdx = input.indexOf(':');
+    if (colonIdx < 0) {
+      return { dateText: input };
+    }
+    let hourStart = colonIdx;
+    while (hourStart > 0 && colonIdx - hourStart < 2 && /\d/.test(input[hourStart - 1] ?? '')) {
+      hourStart -= 1;
+    }
+    const hourLen = colonIdx - hourStart;
+    if (hourLen === 0 || hourStart === 0) {
       return undefined;
     }
-    return finish(Number(yearRaw), Number(monthRaw), Number(dayRaw), time, zone);
-  }
-
-  const regionalMatch =
-    /^(\d{1,2})([-./])(\d{1,2})\2(\d{2}|\d{4})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*([AaPp][Mm])?\s*([Zz]|[+-]\d{2}:?\d{2})?)?$/.exec(
-      trimmed,
-    );
-  if (regionalMatch) {
-    const [, firstRaw, , secondComponentRaw, yearRaw, hourRaw, minuteRaw, secondsRaw, ampm, zone] =
-      regionalMatch;
-    const first = Number(firstRaw);
-    const second = Number(secondComponentRaw);
-    let month: number;
-    let day: number;
-    if (options.dateOrder === 'MDY' || options.dateOrder === 'DMY') {
-      month = options.dateOrder === 'MDY' ? first : second;
-      day = options.dateOrder === 'MDY' ? second : first;
-    } else if (first > 12 && second <= 12) {
-      day = first;
-      month = second;
-    } else if (first <= 12 && second > 12) {
-      month = first;
-      day = second;
-    } else if (options.ambiguousAuto === 'reject') {
-      return undefined;
-    } else {
-      // MDY evidence, or a genuinely ambiguous value: default to MDY.
-      month = first;
-      day = second;
-    }
-    let year = Number(yearRaw);
-    if (yearRaw.length === 2) {
-      year += year <= 69 ? 2000 : 1900;
-    }
-    const time =
-      minuteRaw !== undefined ? parseTimeParts(hourRaw, minuteRaw, secondsRaw, ampm) : undefined;
-    if (minuteRaw !== undefined && !time) {
+    const sep = input[hourStart - 1];
+    if (sep !== 'T' && sep !== ' ') {
       return undefined;
     }
-    return finish(year, month, day, time, zone);
-  }
-
-  const expandTwoDigitYear = (raw: string): number => {
-    const n = Number(raw);
-    return raw.length === 2 ? n + (n <= 69 ? 2000 : 1900) : n;
+    const dateText = input.slice(0, hourStart - 1).trimEnd();
+    if (!dateText) {
+      return undefined;
+    }
+    const timeTail = input.slice(hourStart);
+    const timeHead = /^(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?/.exec(timeTail);
+    if (!timeHead) {
+      return undefined;
+    }
+    let remainder = timeTail.slice(timeHead[0].length).trim();
+    let ampm: string | undefined;
+    const ampmPrefix = remainder.slice(0, 2).toLowerCase();
+    if (ampmPrefix === 'am' || ampmPrefix === 'pm') {
+      const nextCh = remainder[2];
+      if (nextCh === undefined || /[\szZ+-]/.test(nextCh)) {
+        ampm = remainder.slice(0, 2);
+        remainder = remainder.slice(2).trim();
+      }
+    }
+    let zone: string | undefined;
+    if (remainder) {
+      if (!/^(?:[Zz]|[+-]\d{2}:?\d{2})$/.test(remainder)) {
+        return undefined;
+      }
+      zone = remainder;
+    }
+    const time = parseTimeParts(timeHead[1], timeHead[2], timeHead[3], ampm);
+    if (!time) {
+      return undefined;
+    }
+    return { dateText, time, zone };
   };
-  const dmyMonthMatch =
-    /^(\d{1,2})(?:st|nd|rd|th)?[-/\s]+([A-Za-z]+)[-/\s,]+(\d{4}|\d{2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*([AaPp][Mm])?\s*([Zz]|[+-]\d{2}:?\d{2})?)?$/i.exec(
-      trimmed,
-    );
-  if (dmyMonthMatch) {
-    const month = ENGLISH_MONTHS[dmyMonthMatch[2]?.toLowerCase() ?? ''];
-    if (month) {
-      const time =
-        dmyMonthMatch[5] !== undefined
-          ? parseTimeParts(dmyMonthMatch[4], dmyMonthMatch[5], dmyMonthMatch[6], dmyMonthMatch[7])
-          : undefined;
-      if (dmyMonthMatch[5] !== undefined && !time) {
-        return undefined;
-      }
-      return finish(
-        expandTwoDigitYear(dmyMonthMatch[3]),
-        month,
-        Number(dmyMonthMatch[1]),
-        time,
-        dmyMonthMatch[8],
-      );
-    }
-  }
-
-  const mdyMonthMatch =
-    /^([A-Za-z]+)[-/\s]+(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*|[-/\s]+)(\d{4}|\d{2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*([AaPp][Mm])?\s*([Zz]|[+-]\d{2}:?\d{2})?)?$/i.exec(
-      trimmed,
-    );
-  if (mdyMonthMatch) {
-    const month = ENGLISH_MONTHS[mdyMonthMatch[1]?.toLowerCase() ?? ''];
-    if (month) {
-      const time =
-        mdyMonthMatch[5] !== undefined
-          ? parseTimeParts(mdyMonthMatch[4], mdyMonthMatch[5], mdyMonthMatch[6], mdyMonthMatch[7])
-          : undefined;
-      if (mdyMonthMatch[5] !== undefined && !time) {
-        return undefined;
-      }
-      return finish(
-        expandTwoDigitYear(mdyMonthMatch[3]),
-        month,
-        Number(mdyMonthMatch[2]),
-        time,
-        mdyMonthMatch[8],
-      );
-    }
-  }
 
   const excelSerialMatch = /^(\d{5})(?:\.(\d+))?$/.exec(trimmed);
   if (excelSerialMatch) {
@@ -1125,6 +1072,83 @@ export function parseCsvDateValue(
         dateObj.getUTCDate(),
         time,
         undefined,
+      );
+    }
+  }
+
+  const split = splitDateAndTime(trimmed);
+  if (!split) {
+    return undefined;
+  }
+  const { dateText, time, zone } = split;
+
+  const isoMatch = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(dateText);
+  if (isoMatch) {
+    const [, yearRaw, monthRaw, dayRaw] = isoMatch;
+    return finish(Number(yearRaw), Number(monthRaw), Number(dayRaw), time, zone);
+  }
+
+  const regionalMatch = /^(\d{1,2})([-./])(\d{1,2})\2(\d{2}|\d{4})$/.exec(dateText);
+  if (regionalMatch) {
+    const [, firstRaw, , secondComponentRaw, yearRaw] = regionalMatch;
+    const first = Number(firstRaw);
+    const second = Number(secondComponentRaw);
+    let month: number;
+    let day: number;
+    if (options.dateOrder === 'MDY' || options.dateOrder === 'DMY') {
+      month = options.dateOrder === 'MDY' ? first : second;
+      day = options.dateOrder === 'MDY' ? second : first;
+    } else if (first > 12 && second <= 12) {
+      day = first;
+      month = second;
+    } else if (first <= 12 && second > 12) {
+      month = first;
+      day = second;
+    } else if (options.ambiguousAuto === 'reject') {
+      return undefined;
+    } else {
+      // MDY evidence, or a genuinely ambiguous value: default to MDY.
+      month = first;
+      day = second;
+    }
+    let year = Number(yearRaw);
+    if (yearRaw.length === 2) {
+      year += year <= 69 ? 2000 : 1900;
+    }
+    return finish(year, month, day, time, zone);
+  }
+
+  const expandTwoDigitYear = (rawYear: string): number => {
+    const n = Number(rawYear);
+    return rawYear.length === 2 ? n + (n <= 69 ? 2000 : 1900) : n;
+  };
+  const collapsedDate = dateText.replace(/\s+/g, ' ');
+  const dmyMonthMatch =
+    /^(\d{1,2})(?:st|nd|rd|th)?[-/ ]([A-Za-z]+)(?:, ?|[-/ ])(\d{4}|\d{2})$/i.exec(collapsedDate);
+  if (dmyMonthMatch) {
+    const month = ENGLISH_MONTHS[dmyMonthMatch[2]?.toLowerCase() ?? ''];
+    if (month) {
+      return finish(
+        expandTwoDigitYear(dmyMonthMatch[3]),
+        month,
+        Number(dmyMonthMatch[1]),
+        time,
+        zone,
+      );
+    }
+  }
+
+  const mdyMonthMatch =
+    /^([A-Za-z]+)[-/ ](\d{1,2})(?:st|nd|rd|th)?(?:, ?|[-/ ])(\d{4}|\d{2})$/i.exec(collapsedDate);
+  if (mdyMonthMatch) {
+    const month = ENGLISH_MONTHS[mdyMonthMatch[1]?.toLowerCase() ?? ''];
+    if (month) {
+      return finish(
+        expandTwoDigitYear(mdyMonthMatch[3]),
+        month,
+        Number(mdyMonthMatch[2]),
+        time,
+        zone,
       );
     }
   }

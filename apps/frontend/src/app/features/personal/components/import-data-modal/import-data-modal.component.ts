@@ -764,7 +764,8 @@ export class ImportDataModalComponent implements OnChanges {
       const headers = table[0] ?? [];
       this.selectedFileName.set(file.name);
 
-      if (isNativeYotaraCsvHeaders(headers)) {
+      const dataRows = table.slice(1);
+      if (isNativeYotaraCsvHeaders(headers, dataRows)) {
         const parsed = parseYotaraCsvImport(text, { delimiter: detectedDelimiter });
         this.parsed.set(parsed);
         this.isExternalImport.set(false);
@@ -774,7 +775,6 @@ export class ImportDataModalComponent implements OnChanges {
         return;
       }
 
-      const dataRows = table.slice(1);
       if (dataRows.every((row) => row.every((cell) => !cell.trim()))) {
         throw new YotaraCsvImportError('CSV file contains headers only and has no rows to import.');
       }

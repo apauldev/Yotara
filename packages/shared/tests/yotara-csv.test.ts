@@ -906,6 +906,12 @@ test('parseCsvDateValue accepts Excel month names, case-insensitive ordinals, sl
   assert.equal(parseCsvDateValue('12345'), undefined);
   assert.equal(parseCsvDateValue('99999'), undefined);
   assert.equal(parseCsvDateValue('31-Feb-2026'), undefined);
+
+  // Pathological whitespace repetition stays linear-time (no polynomial backtracking).
+  const padded = ' '.repeat(10_000);
+  assert.equal(parseCsvDateValue(`2026-06-15 12:30${padded}!`), undefined);
+  assert.equal(parseCsvDateValue(`15-Jun-2026${padded}!`), undefined);
+  assert.equal(parseCsvDateValue(`Jun 16,${padded}2026${padded}!`), undefined);
 });
 
 test('parseYotaraCsvImport preserves regional dates when unambiguous, drops ambiguous <=12 dates, and aligns sep= row numbers', () => {

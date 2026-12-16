@@ -505,4 +505,16 @@ describe('ImportDataModalComponent', () => {
     ) as HTMLSelectElement | null;
     expect(weirdSelect).not.toBeNull();
   });
+
+  it('routes CSVs sharing the native headers but using external Type/Status values into the mapper', async () => {
+    const csv = [
+      'Type,ID,Title,Status,Priority,Completed',
+      'Bug,BUG-1,Fix login,In Progress,Urgent,No',
+    ].join('\n');
+    await component.processFile(new File([csv], 'tracker.csv', { type: 'text/csv' }));
+    fixture.detectChanges();
+
+    expect(component.step()).toBe('map');
+    expect(component.isExternalImport()).toBe(true);
+  });
 });

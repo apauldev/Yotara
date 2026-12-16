@@ -197,13 +197,68 @@ export interface CsvImportTable {
 }
 
 const REQUIRED_NATIVE_HEADERS = ['type', 'id', 'title', 'status', 'priority', 'completed'];
+const NATIVE_ROW_TYPES = new Set(['project', 'section', 'label', 'task']);
+const NATIVE_TASK_STATUSES = new Set(['inbox', 'today', 'upcoming', 'done', 'archived']);
+const NATIVE_TASK_PRIORITIES = new Set(['low', 'medium', 'high']);
 
-/** True when the headers are Yotara's native export set (fast path, no mapper). */
-export function isNativeYotaraCsvHeaders(headers: readonly string[]): boolean {
-  const normalized = new Set(
-    headers.map((header) => cleanCsvToken(header).toLowerCase().replace(/\s+/g, ' ')),
-  );
-  return REQUIRED_NATIVE_HEADERS.every((required) => normalized.has(required));
+/**
+ * True when the file looks like Yotara's native export set (fast path, no
+ * mapper). When sample data rows are provided, also verifies `Type` and
+ * task `Status`/`Priority` values use Yotara's vocabulary so external CSVs
+ * sharing these six common column names route to the mapper UI instead.
+ */
+export function isNativeYotaraCsvHeaders(
+  headers: readonly string[],
+  rows?: readonly (readonly string[])[],
+): boolean {
+  const indexByHeader = new Map<string, number>();
+  headers.forEach((header, index) => {
+    const key = cleanCsvToken(header).toLowerCase().replace(/\s+/g, ' ');
+    if (key && !indexByHeader.has(key)) {
+      indexByHeader.set(key, index);
+    }
+  });
+  const typeIdx = indexByHeader.get('type');
+  const statusIdx = indexByHeader.get('status');
+  const priorityIdx = indexByHeader.get('priority');
+  if (
+    !REQUIRED_NATIVE_HEADERS.every((required) => indexByHeader.has(required)) ||
+    typeIdx === undefined ||
+    statusIdx === undefined ||
+    priorityIdx === undefined
+  ) {
+    return false;
+  }
+  if (!rows || rows.length === 0) {
+    return true;
+  }
+
+  let sawNonEmptyRow = false;
+  let sawValidType = false;
+  for (const row of rows.slice(0, 100)) {
+    if (row.some((cell) => cleanCsvToken(cell) !== '')) {
+      sawNonEmptyRow = true;
+    }
+    const typeVal = cleanCsvToken(row[typeIdx] ?? '').toLowerCase();
+    if (typeVal) {
+      if (!NATIVE_ROW_TYPES.has(typeVal)) {
+        return false;
+      }
+      sawValidType = true;
+    }
+    if (!typeVal || typeVal === 'task') {
+      const statusVal = cleanCsvToken(row[statusIdx] ?? '').toLowerCase();
+      if (statusVal && !NATIVE_TASK_STATUSES.has(statusVal)) {
+        return false;
+      }
+      const priorityVal = cleanCsvToken(row[priorityIdx] ?? '').toLowerCase();
+      if (priorityVal && !NATIVE_TASK_PRIORITIES.has(priorityVal)) {
+        return false;
+      }
+    }
+  }
+
+  return !sawNonEmptyRow || sawValidType;
 }
 
 // ---------------------------------------------------------------------------
@@ -1180,6 +1235,27 @@ export function createCompileExternalCsvImport(deps: CsvMapperDeps) {
     const preset = config.presetId ? getCsvImportPreset(config.presetId) : undefined;
     const presetContext: CsvImportPresetRowContext = { sectionName: null, indentStack: [] };
 
+    // Reserve all caller-supplied IDs upfront so fallback IDs generated for
+    // blank rows can never collide with an explicit ID later in the file.
+    const idSource = sourceByTarget.get('id');
+    const usedTaskIds = new Set<string>();
+    for (const row of table.rows) {
+      const suppliedId = cleanCsvToken(cellAt(row, idSource));
+      if (suppliedId) {
+        usedTaskIds.add(suppliedId);
+      }
+    }
+    let fallbackIdSeq = 0;
+    const mintFallbackTaskId = (rowNumber: number): string => {
+      let candidate = `external-task-${rowNumber}`;
+      while (usedTaskIds.has(candidate)) {
+        fallbackIdSeq += 1;
+        candidate = `external-task-${rowNumber}-${fallbackIdSeq}`;
+      }
+      usedTaskIds.add(candidate);
+      return candidate;
+    };
+
     interface PendingTask {
       rowNumber: number;
       record: Partial<Record<CsvImportTargetField, string>>;
@@ -1297,9 +1373,9 @@ export function createCompileExternalCsvImport(deps: CsvMapperDeps) {
       }
 
       if (!record.id?.trim()) {
-        record.id = `external-task-${rowNumber}`;
+        record.id = mintFallbackTaskId(rowNumber);
       } else {
-        record.id = record.id.trim();
+        record.id = cleanCsvToken(record.id);
       }
 
       if (preset?.transformRow && normalizedRow) {

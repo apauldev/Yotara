@@ -603,3 +603,44 @@ test('preserves ZWJ emojis/ZWNJ, drops ambiguous auto dates, aligns sep= row num
   // rowNumberOffset: 1 aligns row 0 with file line 3 ("sep=" on line 1, headers on line 2)
   assert.deepEqual(parsed.warnings, ['Row 3: invalid Due Date "03/04/2026" dropped.']);
 });
+
+test('isNativeYotaraCsvHeaders rejects external files sharing native column names with non-Yotara values', () => {
+  const nativeHeaders = ['Type', 'ID', 'Title', 'Status', 'Priority', 'Completed'];
+  assert.equal(
+    isNativeYotaraCsvHeaders(nativeHeaders, [
+      ['PROJECT', 'p-1', 'Work', 'active', 'medium', 'FALSE'],
+      ['TASK', 't-1', 'Do thing', 'today', 'high', 'FALSE'],
+    ]),
+    true,
+  );
+  // External CSV using non-Yotara Type (Story/Bug) or non-Yotara Status (In Progress)
+  assert.equal(
+    isNativeYotaraCsvHeaders(nativeHeaders, [['Bug', '1', 'Fix crash', 'inbox', 'high', 'No']]),
+    false,
+  );
+  assert.equal(
+    isNativeYotaraCsvHeaders(nativeHeaders, [
+      ['task', '1', 'Build UI', 'In Progress', 'Urgent', 'No'],
+    ]),
+    false,
+  );
+});
+
+test('reserves supplied task IDs so generated fallback IDs never collide and drop rows', () => {
+  const headers = ['ID', 'Title'];
+  const parsed = compile(
+    table(headers, [
+      ['', 'Generated fallback row'],
+      ['external-task-2', 'Explicit colliding row'],
+    ]),
+    { columnMap: autoMapCsvColumns(headers) },
+    { timeZone: 'UTC', nowIso: '2026-12-15T10:00:00.000Z' },
+  );
+
+  assert.equal(parsed.tasks.length, 2);
+  assert.equal(parsed.tasks[0]?.title, 'Generated fallback row');
+  assert.equal(parsed.tasks[1]?.sourceId, 'external-task-2');
+  assert.equal(parsed.tasks[1]?.title, 'Explicit colliding row');
+  assert.notEqual(parsed.tasks[0]?.sourceId, parsed.tasks[1]?.sourceId);
+  assert.deepEqual(parsed.warnings, []);
+});
