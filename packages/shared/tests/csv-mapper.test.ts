@@ -5,14 +5,14 @@ import {
   autoMapCsvColumns,
   buildPresetCsvMapping,
   createCompileExternalCsvImport,
+  createIsCsvValueAutoResolved,
   createParseExternalRecurrence,
+  createResolveCsvMappedValue,
   decodeCsvBytes,
   detectCsvImportPreset,
   disambiguateCsvHeaders,
-  isCsvValueAutoResolved,
   isNativeYotaraCsvHeaders,
   normalizeCsvHeaderKey,
-  resolveCsvMappedValue,
   type CsvImportTable,
   type CsvMapperDeps,
 } from '../src/csv-mapper.ts';
@@ -53,6 +53,8 @@ const mapperDeps: CsvMapperDeps = {
 
 const compile = createCompileExternalCsvImport(mapperDeps);
 const parseExternalRecurrence = createParseExternalRecurrence(mapperDeps);
+const resolveCsvMappedValue = createResolveCsvMappedValue(mapperDeps);
+const isCsvValueAutoResolved = createIsCsvValueAutoResolved(mapperDeps);
 
 function table(headers: string[], rows: string[][]): CsvImportTable {
   return { headers, rows };
@@ -570,4 +572,34 @@ test('strips zero-width spaces, skips sentinel labels, and resolves P1-P4 and mo
   assert.equal(parsed.tasks[2]?.completed, true);
   assert.equal(parsed.tasks[2]?.status, 'done');
   assert.deepEqual(parsed.warnings, []);
+});
+
+test('preserves ZWJ emojis/ZWNJ, drops ambiguous auto dates, aligns sep= row numbers, and resolves Completed serials', () => {
+  assert.equal(resolveCsvMappedValue('completed', '46188'), 'Yes');
+  assert.equal(resolveCsvMappedValue('completed', 'Jun 16TH, 2026'), 'Yes');
+  assert.equal(isCsvValueAutoResolved('completed', '15/Jun/2026'), true);
+
+  const headers = ['Title', 'Description', 'Labels', 'Due Date', 'Completed At', 'Parent Task ID'];
+  const parsed = compile(
+    {
+      ...table(headers, [
+        ['👩‍💻 report', 'می‌خواهم\u200B ok 👨‍👩‍👧', '👩‍💻', '03/04/2026', '46188', 'n/a'],
+        ['Second row', 'desc', '', '2026-06-15', '', '-'],
+      ]),
+      rowNumberOffset: 1,
+    },
+    { columnMap: autoMapCsvColumns(headers), dateOrder: 'auto' },
+    { timeZone: 'UTC', nowIso: '2026-12-15T10:00:00.000Z' },
+  );
+
+  // ZWJ emojis and ZWNJ preserved; ZWSP stripped; sentinel parents cleared silently
+  assert.equal(parsed.tasks[0]?.title, '👩‍💻 report');
+  assert.equal(parsed.tasks[0]?.description, 'می‌خواهم ok 👨‍👩‍👧');
+  assert.deepEqual(parsed.tasks[0]?.labels, ['👩‍💻']);
+  assert.equal(parsed.tasks[0]?.parentSourceId, undefined);
+  assert.equal(parsed.tasks[1]?.parentSourceId, undefined);
+  assert.equal(parsed.tasks[0]?.completed, true);
+  assert.equal(parsed.tasks[0]?.dueDate, undefined);
+  // rowNumberOffset: 1 aligns row 0 with file line 3 ("sep=" on line 1, headers on line 2)
+  assert.deepEqual(parsed.warnings, ['Row 3: invalid Due Date "03/04/2026" dropped.']);
 });

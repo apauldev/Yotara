@@ -27,6 +27,7 @@ import {
   disambiguateCsvHeaders,
   formatImportWarnings,
   getCsvImportPreset,
+  hasExcelSepDirective,
   isNativeYotaraCsvHeaders,
   parseCsvTable,
   parseYotaraCsvImport,
@@ -927,7 +928,11 @@ export class ImportDataModalComponent implements OnChanges {
 
     try {
       const parsed = compileExternalCsvImport(
-        { headers: this.tableHeaders(), rows: this.tableRows() },
+        {
+          headers: this.tableHeaders(),
+          rows: this.tableRows(),
+          rowNumberOffset: hasExcelSepDirective(this.sourceText()) ? 1 : 0,
+        },
         config,
         { timeZone: getUserTimezone() },
       );

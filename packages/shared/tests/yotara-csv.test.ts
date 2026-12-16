@@ -880,37 +880,81 @@ test('parseYotaraCsvImport summarizes synthesized entities so they never crowd o
   assert.ok(parsed.warnings.length <= 5);
 });
 
-test('detectCsvDelimiter and parseCsvTable strip Excel sep= directives', () => {
+test('detectCsvDelimiter and parseCsvTable strip Excel sep= directives and honor sep= by default', () => {
   const raw = '\uFEFFsep=;\r\nTitle;Notes\r\n"Alpha, beta";ok\r\n';
   const delimiter = detectCsvDelimiter(raw);
   assert.equal(delimiter, ';');
-  assert.deepEqual(parseCsvTable(raw, { delimiter }), [
+  assert.deepEqual(parseCsvTable(raw), [
     ['Title', 'Notes'],
     ['Alpha, beta', 'ok'],
   ]);
+  assert.deepEqual(parseCsvTable(raw, { delimiter: ',' }), [['Title;Notes'], ['Alpha, beta;ok']]);
 });
 
-test('parseCsvDateValue accepts Excel month names and bounded 5-digit serial dates', () => {
+test('parseCsvDateValue accepts Excel month names, case-insensitive ordinals, slashes, and safe serial rounding', () => {
   assert.deepEqual(parseCsvDateValue('15-Jun-2026'), { date: '2026-06-15' });
+  assert.deepEqual(parseCsvDateValue('15/Jun/2026'), { date: '2026-06-15' });
   assert.deepEqual(parseCsvDateValue('Jun 16, 2026'), { date: '2026-06-16' });
+  assert.deepEqual(parseCsvDateValue('Jun 16TH, 2026'), { date: '2026-06-16' });
   assert.deepEqual(parseCsvDateValue('15-Jun-26'), { date: '2026-06-15' });
   assert.deepEqual(parseCsvDateValue('46188'), { date: '2026-06-15' });
   assert.deepEqual(parseCsvDateValue('46188.625'), { date: '2026-06-15', time: '15:00' });
+  assert.deepEqual(parseCsvDateValue('46188.99999'), { date: '2026-06-16' });
+  assert.deepEqual(parseCsvDateValue('46188.0001'), { date: '2026-06-15' });
+  assert.deepEqual(parseCsvDateValue('73051'), { date: '2100-01-01' });
+  assert.equal(parseCsvDateValue('73052'), undefined);
   assert.equal(parseCsvDateValue('12345'), undefined);
   assert.equal(parseCsvDateValue('99999'), undefined);
   assert.equal(parseCsvDateValue('31-Feb-2026'), undefined);
 });
 
-test('parseYotaraCsvImport preserves regional dates when native exports are re-saved in Excel', () => {
+test('parseYotaraCsvImport preserves regional dates when unambiguous, drops ambiguous <=12 dates, and aligns sep= row numbers', () => {
   const csv = [
-    '\uFEFFType,ID,Title,Status,Priority,Completed,Due Date,Due Time,Project',
-    'TASK,t-1,First task,today,high,FALSE,06/25/2026,09:30,Work',
-    'task,t-2,Second task,done,medium,TRUE,6/5/2026,,Work',
+    '\uFEFFsep=;',
+    'Type;ID;Title;Status;Priority;Completed;Due Date;Due Time;Project',
+    'TASK;t-1;First task;today;high;FALSE;06/25/2026;09:30;Work',
+    'task;t-2;Second task;done;medium;TRUE;6/5/2026;;Work',
   ].join('\r\n');
 
-  const parsed = parseYotaraCsvImport(csv);
+  const parsed = parseYotaraCsvImport(csv, { delimiter: 'auto' });
   assert.equal(parsed.tasks[0]?.dueDate, '2026-06-25');
   assert.equal(parsed.tasks[0]?.dueTime, '09:30');
   assert.equal(parsed.tasks[1]?.dueDate, '2026-06-05');
   assert.equal(parsed.tasks[1]?.completed, true);
+
+  const ambiguousCsv = [
+    'sep=;',
+    'Type;ID;Title;Status;Priority;Completed;Due Date',
+    'task;t-1;Ambiguous <=12;upcoming;medium;No;03/04/2026',
+    'task;t-2;Ambiguous 2;upcoming;medium;No;05/06/2026',
+  ].join('\n');
+  const ambiguous = parseYotaraCsvImport(ambiguousCsv, { delimiter: 'auto' });
+  assert.equal(ambiguous.tasks[0]?.dueDate, undefined);
+  assert.equal(ambiguous.tasks[1]?.dueDate, undefined);
+  assert.ok(ambiguous.warnings.includes('Row 3: invalid Due Date "03/04/2026" dropped.'));
+  assert.ok(ambiguous.warnings.includes('Row 4: invalid Due Date "05/06/2026" dropped.'));
+});
+
+test('parseYotaraCsvImport pins synthesized-entity summaries even with 30+ other warnings and avoids premature overflow', () => {
+  const header = 'Type,ID,Title,Status,Priority,Completed,Project';
+  const rows30 = Array.from(
+    { length: 30 },
+    (_, i) => `task,t-${i},Task ${i},inbox,bad-${i},No,${i === 0 ? 'MissingProj' : ''}`,
+  );
+  const parsed = parseYotaraCsvImport([header, ...rows30].join('\n'));
+  assert.ok(
+    parsed.warnings.includes(
+      'synthesized missing project "MissingProj" referenced without a project row.',
+    ),
+  );
+  assert.ok(parsed.warnings[parsed.warnings.length - 1]?.startsWith('+ '));
+
+  // Exactly 25 lines total (24 body + 1 summary) should NOT trigger an overflow line.
+  const rows24 = Array.from(
+    { length: 24 },
+    (_, i) => `task,t-${i},Task ${i},inbox,bad-${i},No,${i === 0 ? 'MissingProj' : ''}`,
+  );
+  const exactFit = parseYotaraCsvImport([header, ...rows24].join('\n'));
+  assert.equal(exactFit.warnings.length, 25);
+  assert.ok(!exactFit.warnings.some((w) => w.startsWith('+ ')));
 });

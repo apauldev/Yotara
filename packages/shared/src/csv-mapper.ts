@@ -35,7 +35,9 @@ export interface CsvMapperDeps extends YotaraCsvImportDeps {
   YotaraCsvImportError: new (message: string) => Error;
 }
 
-const INVISIBLE_CSV_CHAR_PATTERN = /[\u200B-\u200D\uFEFF]/g;
+// Strip zero-width spaces and BOMs from tokens; preserve ZWNJ/ZWJ, which
+// are meaningful in emoji sequences and scripts such as Persian.
+const INVISIBLE_CSV_CHAR_PATTERN = /[\u200B\uFEFF]/g;
 
 function cleanCsvToken(value: string): string {
   return value
@@ -186,6 +188,12 @@ export interface CsvImportMappingConfig {
 export interface CsvImportTable {
   headers: readonly string[];
   rows: readonly (readonly string[])[];
+  /**
+   * Extra lines stripped before the header row (e.g. an Excel `sep=`
+   * directive). Warning row numbers are offset by this so they match
+   * line numbers in the source file. Defaults to 0.
+   */
+  rowNumberOffset?: number;
 }
 
 const REQUIRED_NATIVE_HEADERS = ['type', 'id', 'title', 'status', 'priority', 'completed'];
@@ -300,123 +308,6 @@ const GENERIC_COMPLETED_VALUES: Record<string, string> = {
   '0': 'No',
 };
 
-const ISO_COMPLETED_DATE_RE =
-  /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*([AaPp][Mm])?\s*([Zz]|[+-]\d{2}:?\d{2})?)?$/;
-const REGIONAL_COMPLETED_DATE_RE =
-  /^(\d{1,2})([-./])(\d{1,2})\2(\d{2}|\d{4})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*([AaPp][Mm])?\s*([Zz]|[+-]\d{2}:?\d{2})?)?$/;
-
-function isValidMonthDay(year: number, month: number, day: number): boolean {
-  if (month < 1 || month > 12 || day < 1) {
-    return false;
-  }
-  const maxDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  return day <= maxDay;
-}
-
-function hasValidOptionalTimeAndZone(
-  hourRaw: string | undefined,
-  minuteRaw: string | undefined,
-  secondRaw: string | undefined,
-  ampm: string | undefined,
-  zone: string | undefined,
-): boolean {
-  if (minuteRaw !== undefined) {
-    const hour = Number(hourRaw);
-    const minute = Number(minuteRaw);
-    const second = secondRaw ? Number(secondRaw) : 0;
-    if (ampm) {
-      if (hour < 1 || hour > 12) return false;
-    } else if (hour > 23) {
-      return false;
-    }
-    if (minute > 59 || second > 59) return false;
-  }
-  if (zone && zone.toLowerCase() !== 'z') {
-    const digits = zone.slice(1).replace(':', '');
-    if (Number(digits.slice(0, 2)) > 23 || Number(digits.slice(2, 4)) > 59) {
-      return false;
-    }
-  }
-  return true;
-}
-
-const COMPLETED_MONTH_NAMES: Readonly<Record<string, number>> = {
-  jan: 1,
-  january: 1,
-  feb: 2,
-  february: 2,
-  mar: 3,
-  march: 3,
-  apr: 4,
-  april: 4,
-  may: 5,
-  jun: 6,
-  june: 6,
-  jul: 7,
-  july: 7,
-  aug: 8,
-  august: 8,
-  sep: 9,
-  sept: 9,
-  september: 9,
-  oct: 10,
-  october: 10,
-  nov: 11,
-  november: 11,
-  dec: 12,
-  december: 12,
-};
-
-function looksLikeCompletedDateValue(trimmed: string): boolean {
-  const iso = ISO_COMPLETED_DATE_RE.exec(trimmed);
-  if (iso) {
-    const year = Number(iso[1]);
-    return (
-      isValidMonthDay(year, Number(iso[2]), Number(iso[3])) &&
-      hasValidOptionalTimeAndZone(iso[4], iso[5], iso[6], iso[7], iso[8])
-    );
-  }
-  const dmyMonth =
-    /^(\d{1,2})[-\s]+([A-Za-z]+)[-\s,]+(\d{2}|\d{4})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*([AaPp][Mm])?\s*([Zz]|[+-]\d{2}:?\d{2})?)?$/.exec(
-      trimmed,
-    );
-  if (dmyMonth) {
-    const month = COMPLETED_MONTH_NAMES[dmyMonth[2]?.toLowerCase() ?? ''];
-    if (month) {
-      const year = dmyMonth[3].length === 2 ? 2000 + Number(dmyMonth[3]) : Number(dmyMonth[3]);
-      return (
-        isValidMonthDay(year, month, Number(dmyMonth[1])) &&
-        hasValidOptionalTimeAndZone(dmyMonth[4], dmyMonth[5], dmyMonth[6], dmyMonth[7], dmyMonth[8])
-      );
-    }
-  }
-  const mdyMonth =
-    /^([A-Za-z]+)[-\s]+(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*|[-\s]+)(\d{2}|\d{4})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*([AaPp][Mm])?\s*([Zz]|[+-]\d{2}:?\d{2})?)?$/.exec(
-      trimmed,
-    );
-  if (mdyMonth) {
-    const month = COMPLETED_MONTH_NAMES[mdyMonth[1]?.toLowerCase() ?? ''];
-    if (month) {
-      const year = mdyMonth[3].length === 2 ? 2000 + Number(mdyMonth[3]) : Number(mdyMonth[3]);
-      return (
-        isValidMonthDay(year, month, Number(mdyMonth[2])) &&
-        hasValidOptionalTimeAndZone(mdyMonth[4], mdyMonth[5], mdyMonth[6], mdyMonth[7], mdyMonth[8])
-      );
-    }
-  }
-  const reg = REGIONAL_COMPLETED_DATE_RE.exec(trimmed);
-  if (!reg) {
-    return false;
-  }
-  const first = Number(reg[1]);
-  const second = Number(reg[3]);
-  const year = reg[4].length === 2 ? 2000 + Number(reg[4]) : Number(reg[4]);
-  return (
-    (isValidMonthDay(year, first, second) || isValidMonthDay(year, second, first)) &&
-    hasValidOptionalTimeAndZone(reg[5], reg[6], reg[7], reg[8], reg[9])
-  );
-}
-
 function lookupValueMap(
   map: Readonly<Record<string, string>> | undefined,
   rawTrimmed: string,
@@ -437,48 +328,56 @@ function lookupValueMap(
 }
 
 /**
- * Resolves one raw status/priority/completed cell to its canonical token:
- * explicit value-map entry first (empty string = explicitly ignored),
- * then the language-agnostic generic vocabulary. `undefined` means the
- * value is unrecognized and the normalizer's default should apply.
+ * Builds the resolver for one raw status/priority/completed cell to its
+ * canonical token: explicit value-map entry first (empty string = explicitly
+ * ignored), then the language-agnostic generic vocabulary (plus parsed
+ * date/timestamp completion values via `deps.parseCsvDateValue`).
  */
-export function resolveCsvMappedValue(
-  field: CsvValueField,
-  raw: string,
-  valueMap?: CsvImportValueMap,
-): string | undefined {
-  const trimmed = cleanCsvToken(raw);
-  if (!trimmed) {
-    return undefined;
-  }
-  const mapped = lookupValueMap(valueMap?.[field], trimmed);
-  if (mapped !== undefined) {
-    return mapped;
-  }
-  const key = normalizeValueKey(trimmed);
-  if (field === 'priority') {
-    return GENERIC_PRIORITY_VALUES[key] ?? GENERIC_PRIORITY_VALUES[trimmed.toLowerCase()];
-  }
-  if (field === 'status') {
-    return GENERIC_STATUS_VALUES[key] ?? GENERIC_STATUS_VALUES[trimmed.toLowerCase()];
-  }
-  const completed =
-    GENERIC_COMPLETED_VALUES[key] ?? GENERIC_COMPLETED_VALUES[trimmed.toLowerCase()];
-  if (completed !== undefined) {
-    return completed;
-  }
-  // External tools (Asana "Completed At", Linear "Completed") store timestamps
-  // rather than Yes/No booleans; non-empty valid dates mean the task was completed.
-  return looksLikeCompletedDateValue(trimmed) ? 'Yes' : undefined;
+export function createResolveCsvMappedValue(deps: Pick<CsvMapperDeps, 'parseCsvDateValue'>) {
+  return function resolveCsvMappedValue(
+    field: CsvValueField,
+    raw: string,
+    valueMap?: CsvImportValueMap,
+  ): string | undefined {
+    const trimmed = cleanCsvToken(raw);
+    if (!trimmed) {
+      return undefined;
+    }
+    const mapped = lookupValueMap(valueMap?.[field], trimmed);
+    if (mapped !== undefined) {
+      return mapped;
+    }
+    const key = normalizeValueKey(trimmed);
+    if (field === 'priority') {
+      return GENERIC_PRIORITY_VALUES[key] ?? GENERIC_PRIORITY_VALUES[trimmed.toLowerCase()];
+    }
+    if (field === 'status') {
+      return GENERIC_STATUS_VALUES[key] ?? GENERIC_STATUS_VALUES[trimmed.toLowerCase()];
+    }
+    const completed =
+      GENERIC_COMPLETED_VALUES[key] ?? GENERIC_COMPLETED_VALUES[trimmed.toLowerCase()];
+    if (completed !== undefined) {
+      return completed;
+    }
+    // External tools (Asana "Completed At", Linear "Completed") store dates,
+    // timestamps, or Excel serials rather than Yes/No booleans.
+    return deps.parseCsvDateValue(trimmed, { dateOrder: 'MDY' }) ||
+      deps.parseCsvDateValue(trimmed, { dateOrder: 'DMY' })
+      ? 'Yes'
+      : undefined;
+  };
 }
 
-/** Whether this value needs no user decision (preset/generic resolution covers it). */
-export function isCsvValueAutoResolved(
-  field: CsvValueField,
-  raw: string,
-  valueMap?: CsvImportValueMap,
-): boolean {
-  return resolveCsvMappedValue(field, raw, valueMap) !== undefined;
+/** Builds the predicate deciding whether a value needs no user mapping UI. */
+export function createIsCsvValueAutoResolved(deps: Pick<CsvMapperDeps, 'parseCsvDateValue'>) {
+  const resolveValue = createResolveCsvMappedValue(deps);
+  return function isCsvValueAutoResolved(
+    field: CsvValueField,
+    raw: string,
+    valueMap?: CsvImportValueMap,
+  ): boolean {
+    return resolveValue(field, raw, valueMap) !== undefined;
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -1221,6 +1120,7 @@ const VALUE_FIELD_LABELS: Record<CsvValueField, string> = {
  */
 export function createCompileExternalCsvImport(deps: CsvMapperDeps) {
   const normalizeCsvImportRows = deps.normalizeCsvImportRows;
+  const resolveCsvMappedValue = createResolveCsvMappedValue(deps);
 
   return function compileExternalCsvImport(
     table: CsvImportTable,
@@ -1287,7 +1187,7 @@ export function createCompileExternalCsvImport(deps: CsvMapperDeps) {
     const pendingTasks: PendingTask[] = [];
 
     table.rows.forEach((row, rowIndex) => {
-      const rowNumber = rowIndex + 2;
+      const rowNumber = rowIndex + 2 + (table.rowNumberOffset ?? 0);
       const record: Partial<Record<CsvImportTargetField, string>> = {};
 
       for (const [target, sourceHeader] of sourceByTarget) {
@@ -1367,6 +1267,7 @@ export function createCompileExternalCsvImport(deps: CsvMapperDeps) {
           : dueDateCell;
         const parsed = deps.parseCsvDateValue(dateInput, {
           dateOrder,
+          ambiguousAuto: 'reject',
           ...(isAllDayRow ? {} : { timeZone: options.timeZone }),
         });
         if (parsed) {
@@ -1436,7 +1337,7 @@ export function createCompileExternalCsvImport(deps: CsvMapperDeps) {
       }
       byTitle.set(titleKey, [...(byTitle.get(titleKey) ?? []), task]);
     }
-    const EMPTY_PARENT_REF_SENTINELS = new Set(['null', 'nil', 'none']);
+    const EMPTY_PARENT_REF_SENTINELS = new Set(['null', 'nil', 'none', 'n/a', 'na', '-']);
     for (const task of pendingTasks) {
       const parentRef = task.record.parentTaskId?.trim();
       if (!parentRef || knownIds.has(parentRef)) {

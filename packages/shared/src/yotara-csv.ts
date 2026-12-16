@@ -167,6 +167,12 @@ export interface ParseCsvDateOptions {
   dateOrder?: CsvDateOrder | 'auto';
   /** IANA zone used to localize zoned timestamps; defaults to the runtime zone. */
   timeZone?: string;
+  /**
+   * Under `dateOrder: 'auto'`, controls numeric regional dates whose month/day
+   * components are both <= 12: `'mdy'` falls back to MDY (default), while
+   * `'reject'` returns `undefined` so ambiguous imports warn instead of guessing.
+   */
+  ambiguousAuto?: 'mdy' | 'reject';
 }
 
 export interface ParsedCsvDateValue {
@@ -214,9 +220,11 @@ const HEX_COLOR_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 const FORMULA_PREFIX_PATTERN = /^'*[=+\-@\t\r]/;
 const FORMULA_ESCAPE_PATTERN = /^'+[=+\-@\t\r]/;
 const PLAIN_SIGNED_NUMBER_PATTERN = /^[+-]?\d+(?:\.\d+)?$/;
-// Strip C0/DEL control chars (keeping \t, \n, \r) and invisible zero-width joiners/BOM.
+// Strip C0/DEL control chars (keeping \t, \n, \r), zero-width spaces, and BOMs.
+// ZWNJ/ZWJ (\u200C/\u200D) are deliberately preserved: they are meaningful in
+// emoji sequences and scripts such as Persian, so free text must keep them.
 // eslint-disable-next-line no-control-regex
-const CONTROL_CHAR_PATTERN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200D\uFEFF]/g;
+const CONTROL_CHAR_PATTERN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B\uFEFF]/g;
 
 export const YOTARA_EXPORT_FILENAME = 'yotara-export.csv';
 
@@ -546,16 +554,17 @@ export function buildYotaraCsvExportRows(input: YotaraCsvExportInput): YotaraCsv
  * enforcing column count and per-cell length bounds.
  */
 export function parseCsvTable(rawText: string, options: ParseCsvTableOptions = {}): string[][] {
-  const delimiter = options.delimiter ?? ',';
-  if (delimiter !== ',' && delimiter !== ';' && delimiter !== '\t') {
-    throw new YotaraCsvImportError('Invalid CSV delimiter; expected ",", ";", or tab.');
-  }
-
   if (rawText.includes('\0')) {
     throw new YotaraCsvImportError('File contains binary data and cannot be parsed as CSV.');
   }
 
-  const { text } = stripExcelSepDirective(rawText);
+  // An Excel `sep=` directive declares the delimiter when the caller did
+  // not pass an explicit one; an explicit option always wins.
+  const { text, sepDelimiter } = stripExcelSepDirective(rawText);
+  const delimiter = options.delimiter ?? sepDelimiter ?? ',';
+  if (delimiter !== ',' && delimiter !== ';' && delimiter !== '\t') {
+    throw new YotaraCsvImportError('Invalid CSV delimiter; expected ",", ";", or tab.');
+  }
   if (text.trim().length === 0) {
     return [];
   }
@@ -677,6 +686,11 @@ function stripExcelSepDirective(rawText: string): {
     text: withoutBom.slice(match[0].length),
     sepDelimiter: isCsvDelimiter(candidate) ? candidate : undefined,
   };
+}
+
+/** True when the document opens with an Excel `sep=<char>` directive line. */
+export function hasExcelSepDirective(rawText: string): boolean {
+  return stripExcelSepDirective(rawText).sepDelimiter !== undefined;
 }
 
 /**
@@ -838,7 +852,7 @@ function normalizeDateCell(raw: string, regionalOrder?: CsvDateOrder | 'auto'): 
     return isValidCalendarDate(candidate) ? candidate : undefined;
   }
   if (regionalOrder) {
-    return parseCsvDateValue(trimmed, { dateOrder: regionalOrder })?.date;
+    return parseCsvDateValue(trimmed, { dateOrder: regionalOrder, ambiguousAuto: 'reject' })?.date;
   }
   return undefined;
 }
@@ -1011,6 +1025,11 @@ export function parseCsvDateValue(
     } else if (first > 12 && second <= 12) {
       day = first;
       month = second;
+    } else if (first <= 12 && second > 12) {
+      month = first;
+      day = second;
+    } else if (options.ambiguousAuto === 'reject') {
+      return undefined;
     } else {
       // MDY evidence, or a genuinely ambiguous value: default to MDY.
       month = first;
@@ -1033,7 +1052,7 @@ export function parseCsvDateValue(
     return raw.length === 2 ? n + (n <= 69 ? 2000 : 1900) : n;
   };
   const dmyMonthMatch =
-    /^(\d{1,2})[-\s]+([A-Za-z]+)[-\s,]+(\d{2}|\d{4})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*([AaPp][Mm])?\s*([Zz]|[+-]\d{2}:?\d{2})?)?$/.exec(
+    /^(\d{1,2})(?:st|nd|rd|th)?[-/\s]+([A-Za-z]+)[-/\s,]+(\d{4}|\d{2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*([AaPp][Mm])?\s*([Zz]|[+-]\d{2}:?\d{2})?)?$/i.exec(
       trimmed,
     );
   if (dmyMonthMatch) {
@@ -1057,7 +1076,7 @@ export function parseCsvDateValue(
   }
 
   const mdyMonthMatch =
-    /^([A-Za-z]+)[-\s]+(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*|[-\s]+)(\d{2}|\d{4})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*([AaPp][Mm])?\s*([Zz]|[+-]\d{2}:?\d{2})?)?$/.exec(
+    /^([A-Za-z]+)[-/\s]+(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*|[-/\s]+)(\d{4}|\d{2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*([AaPp][Mm])?\s*([Zz]|[+-]\d{2}:?\d{2})?)?$/i.exec(
       trimmed,
     );
   if (mdyMonthMatch) {
@@ -1082,14 +1101,18 @@ export function parseCsvDateValue(
 
   const excelSerialMatch = /^(\d{5})(?:\.(\d+))?$/.exec(trimmed);
   if (excelSerialMatch) {
-    const serialDays = Number(excelSerialMatch[1]);
+    let serialDays = Number(excelSerialMatch[1]);
     // Restrict to 1970-01-01..2100-01-01 so random small/year numbers are never coerced.
-    if (serialDays >= 25569 && serialDays <= 73050) {
-      const dateObj = new Date(Date.UTC(1899, 11, 30) + serialDays * 86_400_000);
+    if (serialDays >= 25569 && serialDays <= 73051) {
       const fraction = excelSerialMatch[2] ? Number(`0.${excelSerialMatch[2]}`) : 0;
+      let totalMinutes = fraction > 0 ? Math.round(fraction * 1440) : 0;
+      if (totalMinutes >= 1440) {
+        serialDays += 1;
+        totalMinutes -= 1440;
+      }
+      const dateObj = new Date(Date.UTC(1899, 11, 30) + serialDays * 86_400_000);
       let time: ParsedTimeParts | undefined;
-      if (fraction > 0) {
-        const totalMinutes = Math.round(fraction * 1440) % 1440;
+      if (totalMinutes > 0) {
         time = {
           hour: Math.floor(totalMinutes / 60),
           minute: totalMinutes % 60,
@@ -1920,6 +1943,10 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
       subtaskCount += 1;
     }
 
+    // Synthesized-entity summaries are assembled separately and pinned
+    // ahead of the overflow line below, so the display cap applied to
+    // per-row warnings can never crowd them out.
+    const synthesizedSummaryLines: string[] = [];
     if (warnOnSynthesizedEntities) {
       const addSynthesizedSummary = (
         singular: string,
@@ -1929,12 +1956,12 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
       ) => {
         if (names.length === 0) return;
         if (names.length === 1) {
-          warningAggregator.addUnrowed(`synthesized missing ${singular} ${names[0]} ${suffix}.`);
+          synthesizedSummaryLines.push(`synthesized missing ${singular} ${names[0]} ${suffix}.`);
           return;
         }
         const shown = names.slice(0, 3).join(', ');
         const overflow = names.length > 3 ? ` (+${names.length - 3} more)` : '';
-        warningAggregator.addUnrowed(
+        synthesizedSummaryLines.push(
           `synthesized ${names.length} missing ${plural} ${suffix}: ${shown}${overflow}.`,
         );
       };
@@ -1958,13 +1985,25 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
       );
     }
 
+    const allBodyWarnings = warningAggregator.toArray(Number.POSITIVE_INFINITY);
+    const available = Math.max(0, YOTARA_IMPORT_MAX_WARNINGS - synthesizedSummaryLines.length);
+    const shownBodyWarnings = allBodyWarnings.slice(0, available);
+    const hiddenBodyCount = allBodyWarnings.length - shownBodyWarnings.length;
+    const finalWarnings = [
+      ...shownBodyWarnings,
+      ...synthesizedSummaryLines,
+      ...(hiddenBodyCount > 0
+        ? [`+ ${hiddenBodyCount} more ${hiddenBodyCount === 1 ? 'warning' : 'warnings'}`]
+        : []),
+    ];
+
     return {
       projects,
       sections,
       labels,
       tasks: provisionalTasks.map((entry) => entry.task),
       subtaskCount,
-      warnings: warningAggregator.toArray(),
+      warnings: finalWarnings,
     };
   };
 }
@@ -2004,8 +2043,11 @@ export function createParseYotaraCsvImport(deps: YotaraCsvImportDeps) {
       }
     }
 
+    // A stripped `sep=` directive occupied file line 1, so warning row
+    // numbers shift by one to stay aligned with the source file.
+    const rowNumberOffset = hasExcelSepDirective(csvText) ? 1 : 0;
     const rawRows: CsvImportSourceRow[] = table.slice(1).map((cells, idx) => ({
-      rowNumber: idx + 2,
+      rowNumber: idx + 2 + rowNumberOffset,
       get: (headerLower: string) => {
         const colIdx = columnIndex.get(headerLower);
         return colIdx === undefined ? '' : (cells[colIdx] ?? '');

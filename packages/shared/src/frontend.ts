@@ -4,7 +4,9 @@ import { DEFAULT_LABEL_ICON, isLabelIcon } from './label-icons';
 import { nameKey } from './name-key';
 import {
   createCompileExternalCsvImport,
+  createIsCsvValueAutoResolved,
   createParseExternalRecurrence,
+  createResolveCsvMappedValue,
   type CsvMapperDeps,
 } from './csv-mapper';
 import {
@@ -59,3 +61,5 @@ const csvMapperDeps: CsvMapperDeps = {
 
 export const compileExternalCsvImport = createCompileExternalCsvImport(csvMapperDeps);
 export const parseExternalRecurrence = createParseExternalRecurrence(csvMapperDeps);
+export const resolveCsvMappedValue = createResolveCsvMappedValue(csvMapperDeps);
+export const isCsvValueAutoResolved = createIsCsvValueAutoResolved(csvMapperDeps);
