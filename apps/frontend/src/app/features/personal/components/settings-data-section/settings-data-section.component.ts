@@ -95,7 +95,10 @@ import { ImportDataModalComponent } from '../import-data-modal/import-data-modal
       <div class="settings-item">
         <div class="settings-item-copy">
           <strong>Import data</strong>
-          <span>Import tasks, projects, sections, and labels from a Yotara CSV file.</span>
+          <span>
+            Import from a Yotara CSV, or another app's export (Todoist, TickTick, and more) — you'll
+            map the columns first.
+          </span>
         </div>
         <button type="button" class="import-button" (click)="isImportOpen.set(true)">Import</button>
       </div>

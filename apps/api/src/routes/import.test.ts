@@ -6,9 +6,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { eq } from 'drizzle-orm';
 import {
+  autoMapCsvColumns,
+  buildPresetCsvMapping,
   buildYotaraCsvExportRows,
+  compileExternalCsvImport,
+  detectCsvDelimiter,
+  detectCsvImportPreset,
+  disambiguateCsvHeaders,
   escapeCsvCell,
   getYotaraCsvColumns,
+  parseCsvTable,
   parseYotaraCsvImport,
   type Label,
   type Project,
@@ -720,6 +727,158 @@ test('POST /tasks/import accepts normalized JSON payloads larger than the 10 MB 
     assert.equal(res.statusCode, 200, res.body);
     const result = res.json<YotaraImportResult>();
     assert.equal(result.created.tasks, 120);
+  } finally {
+    await ctx.cleanup();
+  }
+});
+
+test('POST /tasks/import persists compiled Todoist, TickTick, and parent-by-title mapper payloads', async () => {
+  const ctx = await createAuthedApp();
+  try {
+    const email = `ext-${randomUUID()}@example.com`;
+    const reg = await ctx.app.inject({
+      method: 'POST',
+      url: '/auth/sign-up/email',
+      payload: { name: 'Ext', email, password: 'Password123!' },
+    });
+    assert.equal(reg.statusCode, 200);
+    const cookie = reg.headers['set-cookie'];
+    assert.ok(cookie);
+    const cookieHeader = (Array.isArray(cookie) ? cookie : [cookie])
+      .map((c) => c.split(';')[0])
+      .join('; ');
+
+    // 1. Semicolon-delimited Todoist CSV with skipped indent level + @label + note row
+    const todoistCsv = [
+      'TYPE;CONTENT;DESCRIPTION;PRIORITY;INDENT;DATE',
+      'section;Errands;;;;',
+      'task;Buy milk @home;2%;1;1;2026-06-10',
+      'task;Check expiry;;3;3;',
+      'note;Ignored note;;;;',
+    ].join('\n');
+    const todoistDelimiter = detectCsvDelimiter(todoistCsv);
+    const todoistTable = parseCsvTable(todoistCsv, { delimiter: todoistDelimiter });
+    const todoistHeaders = disambiguateCsvHeaders(todoistTable[0] ?? []);
+    const todoistPreset = detectCsvImportPreset(todoistHeaders);
+    assert.ok(todoistPreset);
+    assert.equal(todoistPreset.id, 'todoist');
+    const todoistCompiled = compileExternalCsvImport(
+      { headers: todoistHeaders, rows: todoistTable.slice(1) },
+      { ...buildPresetCsvMapping(todoistPreset, todoistHeaders), defaultProject: 'Personal' },
+      { timeZone: 'America/New_York' },
+    );
+
+    const todoistRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks/import?tz=America%2FNew_York',
+      headers: { cookie: cookieHeader },
+      payload: {
+        idempotencyKey: randomUUID(),
+        projects: todoistCompiled.projects,
+        sections: todoistCompiled.sections,
+        labels: todoistCompiled.labels,
+        tasks: todoistCompiled.tasks,
+      },
+    });
+    assert.equal(todoistRes.statusCode, 200, todoistRes.body);
+    const todoistResult = todoistRes.json<YotaraImportResult>();
+    assert.equal(todoistResult.created.tasks, 2);
+    assert.equal(todoistResult.created.projects, 1);
+    assert.equal(todoistResult.created.sections, 1);
+    assert.equal(todoistResult.created.labels, 1);
+
+    // 2. TickTick CSV with Is All Day UTC midnight + timed UTC + RRULE + subtask
+    const tickTickCsv = [
+      'Folder Name,List Name,Title,Tags,Content,Due Date,Repeat,Priority,Status,Is All Day,Column Name,taskId,parentId',
+      ',Work,Quarterly report,finance,Check Q2,2026-06-06T00:00:00+0000,FREQ=WEEKLY;BYDAY=MO;INTERVAL=1,5,0,true,Doing,tt-1,',
+      ',Work,Draft slides,,Bullet points,2026-06-06T18:30:00+0000,,3,0,false,Doing,tt-2,tt-1',
+    ].join('\n');
+    const ttTable = parseCsvTable(tickTickCsv);
+    const ttHeaders = disambiguateCsvHeaders(ttTable[0] ?? []);
+    const ttPreset = detectCsvImportPreset(ttHeaders);
+    assert.ok(ttPreset);
+    assert.equal(ttPreset.id, 'ticktick');
+    const ttCompiled = compileExternalCsvImport(
+      { headers: ttHeaders, rows: ttTable.slice(1) },
+      buildPresetCsvMapping(ttPreset, ttHeaders),
+      { timeZone: 'America/New_York' },
+    );
+
+    const ttRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks/import?tz=America%2FNew_York',
+      headers: { cookie: cookieHeader },
+      payload: {
+        idempotencyKey: randomUUID(),
+        projects: ttCompiled.projects,
+        sections: ttCompiled.sections,
+        labels: ttCompiled.labels,
+        tasks: ttCompiled.tasks,
+      },
+    });
+    assert.equal(ttRes.statusCode, 200, ttRes.body);
+    const ttResult = ttRes.json<YotaraImportResult>();
+    assert.equal(ttResult.created.tasks, 2);
+
+    // 3. Generic parent-by-title payload on a fresh user (rate limit = 2 per user)
+    const email2 = `ext2-${randomUUID()}@example.com`;
+    const reg2 = await ctx.app.inject({
+      method: 'POST',
+      url: '/auth/sign-up/email',
+      payload: { name: 'Ext2', email: email2, password: 'Password123!' },
+    });
+    assert.equal(reg2.statusCode, 200);
+    const cookie2 = reg2.headers['set-cookie'];
+    assert.ok(cookie2);
+    const cookieHeader2 = (Array.isArray(cookie2) ? cookie2 : [cookie2])
+      .map((c) => c.split(';')[0])
+      .join('; ');
+
+    const genericHeaders = ['Name', 'Parent task', 'Project'];
+    const genericCompiled = compileExternalCsvImport(
+      {
+        headers: genericHeaders,
+        rows: [
+          ['Alpha', '', 'Roadmap'],
+          ['Child of Alpha', 'Alpha', 'Roadmap'],
+          ['Orphan', 'Missing Parent', 'Roadmap'],
+        ],
+      },
+      { columnMap: autoMapCsvColumns(genericHeaders) },
+    );
+    const genericRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks/import',
+      headers: { cookie: cookieHeader2 },
+      payload: {
+        idempotencyKey: randomUUID(),
+        projects: genericCompiled.projects,
+        sections: genericCompiled.sections,
+        labels: genericCompiled.labels,
+        tasks: genericCompiled.tasks,
+      },
+    });
+    assert.equal(genericRes.statusCode, 200, genericRes.body);
+    assert.equal(genericRes.json<YotaraImportResult>().created.tasks, 3);
+
+    // Verify stored TickTick all-day vs timed task dates/times via GET /tasks
+    const tasksRes = await ctx.app.inject({
+      method: 'GET',
+      url: '/tasks?includeSubtasks=true',
+      headers: { cookie: cookieHeader },
+    });
+    assert.equal(tasksRes.statusCode, 200);
+    const listBody = tasksRes.json<{ data?: Task[] }>();
+    const savedTasks = listBody.data ?? [];
+    const report = savedTasks.find((t) => t.title === 'Quarterly report');
+    const slides = savedTasks.find((t) => t.title === 'Draft slides');
+    assert.ok(report);
+    assert.ok(slides);
+    assert.equal(report.dueDate, '2026-06-06');
+    assert.equal(report.dueTime ?? undefined, undefined);
+    assert.equal(slides.dueDate, '2026-06-06');
+    assert.equal(slides.dueTime, '14:30');
+    assert.equal(slides.parentId, report.id);
   } finally {
     await ctx.cleanup();
   }

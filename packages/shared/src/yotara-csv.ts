@@ -148,8 +148,38 @@ export interface ParsedYotaraCsvImport {
   warnings: string[];
 }
 
+export type CsvDelimiter = ',' | ';' | '\t';
+
+export interface ParseCsvTableOptions {
+  delimiter?: CsvDelimiter;
+}
+
+/**
+ * How numeric regional dates (e.g. `03/04/2026`) are read: `MDY` = month
+ * first, `DMY` = day first. `auto` uses per-value evidence (a component
+ * greater than 12 can only be a day) and falls back to `MDY` when a value
+ * is genuinely ambiguous; callers that care should resolve `auto` first
+ * with {@link inferCsvDateOrder} or an explicit user choice.
+ */
+export type CsvDateOrder = 'MDY' | 'DMY';
+
+export interface ParseCsvDateOptions {
+  dateOrder?: CsvDateOrder | 'auto';
+  /** IANA zone used to localize zoned timestamps; defaults to the runtime zone. */
+  timeZone?: string;
+}
+
+export interface ParsedCsvDateValue {
+  /** ISO calendar date, `YYYY-MM-DD`. */
+  date: string;
+  /** Wall-clock time in the resolved zone, `HH:MM`, when the source carried one. */
+  time?: string;
+}
+
 export interface ParseYotaraCsvOptions {
   nowIso?: string;
+  /** Column delimiter; `auto` detects from the sampled rows. Defaults to `,`. */
+  delimiter?: CsvDelimiter | 'auto';
 }
 
 export interface YotaraCsvImportDeps {
@@ -191,7 +221,7 @@ const CONTROL_CHAR_PATTERN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 export const YOTARA_EXPORT_FILENAME = 'yotara-export.csv';
 
 const NOT_YOTARA_CSV_MESSAGE =
-  "This doesn't look like a Yotara export — custom CSV mapping for other apps is coming next.";
+  "This doesn't look like a Yotara export. If it came from another app, use the import mapper instead.";
 
 export class YotaraCsvImportError extends Error {
   constructor(message: string) {
@@ -515,7 +545,12 @@ export function buildYotaraCsvExportRows(input: YotaraCsvExportInput): YotaraCsv
  * Parses an RFC-4180 CSV document into a 2D array of string cells while
  * enforcing column count and per-cell length bounds.
  */
-export function parseCsvTable(rawText: string): string[][] {
+export function parseCsvTable(rawText: string, options: ParseCsvTableOptions = {}): string[][] {
+  const delimiter = options.delimiter ?? ',';
+  if (delimiter !== ',' && delimiter !== ';' && delimiter !== '\t') {
+    throw new YotaraCsvImportError('Invalid CSV delimiter; expected ",", ";", or tab.');
+  }
+
   if (rawText.includes('\0')) {
     throw new YotaraCsvImportError('File contains binary data and cannot be parsed as CSV.');
   }
@@ -533,7 +568,7 @@ export function parseCsvTable(rawText: string): string[][] {
   const pushCell = () => {
     if (row.length + 1 > YOTARA_IMPORT_MAX_COLUMNS) {
       throw new YotaraCsvImportError(
-        `${NOT_YOTARA_CSV_MESSAGE} (exceeded ${YOTARA_IMPORT_MAX_COLUMNS}-column limit)`,
+        `CSV file exceeds the ${YOTARA_IMPORT_MAX_COLUMNS}-column limit.`,
       );
     }
     row.push(cell);
@@ -584,7 +619,7 @@ export function parseCsvTable(rawText: string): string[][] {
       continue;
     }
 
-    if (ch === ',') {
+    if (ch === delimiter) {
       pushCell();
       continue;
     }
@@ -619,6 +654,101 @@ export function parseCsvTable(rawText: string): string[][] {
   }
 
   return rows;
+}
+
+const CSV_DELIMITER_CANDIDATES: readonly CsvDelimiter[] = [',', ';', '\t'];
+
+function isCsvDelimiter(value: string): value is CsvDelimiter {
+  return value === ',' || value === ';' || value === '\t';
+}
+
+/**
+ * Sniffs the column delimiter (` , ` ; ` or tab) from the first few logical
+ * rows of a CSV document, ignoring delimiter characters inside quotes.
+ * The candidate appearing in the most sampled rows wins; ties break on
+ * total occurrences, then on candidate order (comma first). Files with no
+ * delimiter at all (single column) fall back to comma.
+ */
+export function detectCsvDelimiter(rawText: string): CsvDelimiter {
+  const text = rawText.startsWith('\uFEFF') ? rawText.slice(1) : rawText;
+  const maxSampleChars = 4096;
+  const maxSampleRows = 5;
+
+  const rowCounts: Array<Record<CsvDelimiter, number>> = [];
+  let current: Record<CsvDelimiter, number> = { ',': 0, ';': 0, '\t': 0 };
+  let inQuotes = false;
+  let atFieldStart = true;
+
+  const finishRow = () => {
+    rowCounts.push(current);
+    current = { ',': 0, ';': 0, '\t': 0 };
+    atFieldStart = true;
+  };
+
+  const sampleLength = Math.min(text.length, maxSampleChars);
+  for (let i = 0; i < sampleLength && rowCounts.length < maxSampleRows; i += 1) {
+    const ch = text[i] ?? '';
+
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          i += 1;
+        } else {
+          inQuotes = false;
+        }
+      }
+      continue;
+    }
+
+    if (ch === '"' && atFieldStart) {
+      inQuotes = true;
+      continue;
+    }
+
+    if (isCsvDelimiter(ch)) {
+      current[ch] += 1;
+      atFieldStart = true;
+      continue;
+    }
+
+    if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') {
+        i += 1;
+      }
+      finishRow();
+      continue;
+    }
+
+    atFieldStart = false;
+  }
+
+  if (
+    rowCounts.length < maxSampleRows &&
+    (current[','] > 0 || current[';'] > 0 || current['\t'] > 0)
+  ) {
+    finishRow();
+  }
+
+  let best: CsvDelimiter = ',';
+  let bestCoverage = 0;
+  let bestTotal = 0;
+  for (const candidate of CSV_DELIMITER_CANDIDATES) {
+    let coverage = 0;
+    let total = 0;
+    for (const counts of rowCounts) {
+      total += counts[candidate];
+      if (counts[candidate] > 0) {
+        coverage += 1;
+      }
+    }
+    if (coverage > bestCoverage || (coverage === bestCoverage && total > bestTotal)) {
+      best = candidate;
+      bestCoverage = coverage;
+      bestTotal = total;
+    }
+  }
+
+  return best;
 }
 
 /**
@@ -689,6 +819,225 @@ function normalizeDateCell(raw: string): string | undefined {
   return undefined;
 }
 
+function pad2(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+function to24Hour(hour: number, ampm: string | undefined): number | undefined {
+  if (ampm) {
+    const marker = ampm.toLowerCase();
+    if (hour < 1 || hour > 12) {
+      return undefined;
+    }
+    if (marker === 'pm') {
+      return hour === 12 ? 12 : hour + 12;
+    }
+    return hour === 12 ? 0 : hour;
+  }
+  return hour <= 23 ? hour : undefined;
+}
+
+interface ParsedTimeParts {
+  hour: number;
+  minute: number;
+  second: number;
+}
+
+function parseTimeParts(
+  hourRaw: string | undefined,
+  minuteRaw: string,
+  secondRaw: string | undefined,
+  ampm: string | undefined,
+): ParsedTimeParts | undefined {
+  const hour24 = to24Hour(Number(hourRaw ?? '0'), ampm);
+  const minute = Number(minuteRaw);
+  const second = secondRaw ? Number(secondRaw) : 0;
+  if (hour24 === undefined || minute > 59 || second > 59) {
+    return undefined;
+  }
+  return { hour: hour24, minute, second };
+}
+
+function formatTimeParts(parts: ParsedTimeParts): string {
+  return `${pad2(parts.hour)}:${pad2(parts.minute)}`;
+}
+
+/**
+ * Converts an instant to a calendar date + wall-clock time in `timeZone`
+ * (runtime zone when omitted). Returns `undefined` for an invalid zone.
+ */
+function instantToParsedDate(instantMs: number, timeZone?: string): ParsedCsvDateValue | undefined {
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = new Intl.DateTimeFormat('en-US', {
+      ...(timeZone ? { timeZone } : {}),
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(new Date(instantMs));
+  } catch {
+    return undefined;
+  }
+
+  const values = new Map(parts.map((part) => [part.type, part.value]));
+  const year = values.get('year');
+  const month = values.get('month');
+  const day = values.get('day');
+  const minute = values.get('minute');
+  let hour = values.get('hour');
+  if (!year || !month || !day || !hour || !minute) {
+    return undefined;
+  }
+  // Some engines report midnight as hour 24 with hour12: false.
+  if (hour === '24') {
+    hour = '00';
+  }
+  const date = `${year}-${month}-${day}`;
+  return isValidCalendarDate(date) ? { date, time: `${hour}:${minute}` } : undefined;
+}
+
+/**
+ * Parses the date (and optional time) forms external CSV exports use:
+ * ISO dates/timestamps (`YYYY-MM-DD`, `YYYY/MM/DD`, `…T09:30:00Z`,
+ * `…T09:30:00.000+0000`, `… 09:30 +02:00`) and numeric regional dates
+ * (`03/04/2026`, `03.04.2026`, `2026-04-03 9:30 PM`). Fractional seconds
+ * are accepted and truncated. Natural-language phrases ("next Friday",
+ * "morgen") are intentionally unsupported — callers surface them as
+ * dropped-date warnings. Zoned timestamps are converted into
+ * `options.timeZone`; naive timestamps keep their wall-clock time.
+ */
+export function parseCsvDateValue(
+  raw: string,
+  options: ParseCsvDateOptions = {},
+): ParsedCsvDateValue | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+
+  const finish = (
+    year: number,
+    month: number,
+    day: number,
+    time: ParsedTimeParts | undefined,
+    zone: string | undefined,
+  ): ParsedCsvDateValue | undefined => {
+    const date = `${String(year).padStart(4, '0')}-${pad2(month)}-${pad2(day)}`;
+    if (!isValidCalendarDate(date)) {
+      return undefined;
+    }
+    if (!time) {
+      return { date };
+    }
+    if (!zone) {
+      return { date, time: formatTimeParts(time) };
+    }
+    const offsetMinutes = (() => {
+      if (zone.toLowerCase() === 'z') {
+        return 0;
+      }
+      const sign = zone.startsWith('-') ? -1 : 1;
+      const digits = zone.slice(1).replace(':', '');
+      const offsetHours = Number(digits.slice(0, 2));
+      const offsetMins = Number(digits.slice(2, 4));
+      if (offsetHours > 23 || offsetMins > 59) {
+        return Number.NaN;
+      }
+      return sign * (offsetHours * 60 + offsetMins);
+    })();
+    if (!Number.isFinite(offsetMinutes)) {
+      return undefined;
+    }
+    const instantMs =
+      Date.UTC(year, month - 1, day, time.hour, time.minute, time.second) - offsetMinutes * 60_000;
+    return instantToParsedDate(instantMs, options.timeZone);
+  };
+
+  const isoMatch =
+    /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*([AaPp][Mm])?\s*([Zz]|[+-]\d{2}:?\d{2})?)?$/.exec(
+      trimmed,
+    );
+  if (isoMatch) {
+    const [, yearRaw, monthRaw, dayRaw, hourRaw, minuteRaw, secondRaw, ampm, zone] = isoMatch;
+    const time =
+      minuteRaw !== undefined ? parseTimeParts(hourRaw, minuteRaw, secondRaw, ampm) : undefined;
+    if (minuteRaw !== undefined && !time) {
+      return undefined;
+    }
+    return finish(Number(yearRaw), Number(monthRaw), Number(dayRaw), time, zone);
+  }
+
+  const regionalMatch =
+    /^(\d{1,2})([-./])(\d{1,2})\2(\d{2}|\d{4})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*([AaPp][Mm])?\s*([Zz]|[+-]\d{2}:?\d{2})?)?$/.exec(
+      trimmed,
+    );
+  if (regionalMatch) {
+    const [, firstRaw, , secondComponentRaw, yearRaw, hourRaw, minuteRaw, secondsRaw, ampm, zone] =
+      regionalMatch;
+    const first = Number(firstRaw);
+    const second = Number(secondComponentRaw);
+    let month: number;
+    let day: number;
+    if (options.dateOrder === 'MDY' || options.dateOrder === 'DMY') {
+      month = options.dateOrder === 'MDY' ? first : second;
+      day = options.dateOrder === 'MDY' ? second : first;
+    } else if (first > 12 && second <= 12) {
+      day = first;
+      month = second;
+    } else {
+      // MDY evidence, or a genuinely ambiguous value: default to MDY.
+      month = first;
+      day = second;
+    }
+    let year = Number(yearRaw);
+    if (yearRaw.length === 2) {
+      year += year <= 69 ? 2000 : 1900;
+    }
+    const time =
+      minuteRaw !== undefined ? parseTimeParts(hourRaw, minuteRaw, secondsRaw, ampm) : undefined;
+    if (minuteRaw !== undefined && !time) {
+      return undefined;
+    }
+    return finish(year, month, day, time, zone);
+  }
+
+  return undefined;
+}
+
+const REGIONAL_DATE_PREFIX_PATTERN = /^(\d{1,2})[-./](\d{1,2})[-./](\d{2}|\d{4})(?![-./]\d)/;
+
+/**
+ * Infers the date order of numeric regional dates from sample values: a
+ * first component above 12 can only be a day (DMY), a second component
+ * above 12 can only be a day (MDY). Returns `undefined` when no sample
+ * decides the order (all values ≤ 12 or no regional dates) or when
+ * samples contradict each other — the caller should then ask the user
+ * or fall back deliberately rather than guessing silently.
+ */
+export function inferCsvDateOrder(values: Iterable<string>): CsvDateOrder | undefined {
+  let evidence: CsvDateOrder | undefined;
+  for (const value of values) {
+    const match = REGIONAL_DATE_PREFIX_PATTERN.exec(value.trim());
+    if (!match) {
+      continue;
+    }
+    const first = Number(match[1]);
+    const second = Number(match[2]);
+    const valueEvidence: CsvDateOrder | undefined =
+      first > 12 && second <= 12 ? 'DMY' : second > 12 && first <= 12 ? 'MDY' : undefined;
+    if (valueEvidence && evidence && valueEvidence !== evidence) {
+      return undefined;
+    }
+    if (valueEvidence) {
+      evidence = valueEvidence;
+    }
+  }
+  return evidence;
+}
+
 function normalizeIsoTimestampCell(raw: string): string | undefined {
   const trimmed = raw.trim();
   if (!trimmed) return undefined;
@@ -725,18 +1074,126 @@ export function formatImportWarnings(
   ];
 }
 
-interface RawIndexedRow {
-  rowNumber: number;
-  get: (headerLower: string) => string;
+/**
+ * Collects per-row import warnings and collapses repeats of the same
+ * reason into one line listing the affected rows, so a file with
+ * thousands of identical problems (e.g. natural-language dates an
+ * importer cannot parse) produces a readable preview instead of
+ * thousands of near-identical strings. Reasons are the warning text
+ * without any `Row N:` prefix.
+ */
+export class ImportWarningAggregator {
+  private readonly groups = new Map<
+    string,
+    { reason: string; rows: number[]; unrowedCount: number }
+  >();
+
+  add(rowNumber: number, reason: string): this {
+    const group = this.groupFor(reason);
+    group.rows.push(rowNumber);
+    return this;
+  }
+
+  addUnrowed(reason: string): this {
+    this.groupFor(reason).unrowedCount += 1;
+    return this;
+  }
+
+  /** Accepts an already-formatted warning, e.g. `Row 12: invalid Due Date …`. */
+  addMessage(message: string): this {
+    const match = /^Row (\d+):\s*(.*)$/s.exec(message);
+    if (match) {
+      return this.add(Number(match[1]), match[2] ?? message);
+    }
+    return this.addUnrowed(message);
+  }
+
+  get size(): number {
+    let total = 0;
+    for (const group of this.groups.values()) {
+      total += group.rows.length + group.unrowedCount;
+    }
+    return total;
+  }
+
+  toArray(limit = YOTARA_IMPORT_MAX_WARNINGS): string[] {
+    const rendered: string[] = [];
+    for (const group of this.groups.values()) {
+      rendered.push(renderWarningGroup(group));
+    }
+    return formatImportWarnings(rendered, limit);
+  }
+
+  private groupFor(reason: string): { reason: string; rows: number[]; unrowedCount: number } {
+    let group = this.groups.get(reason);
+    if (!group) {
+      group = { reason, rows: [], unrowedCount: 0 };
+      this.groups.set(reason, group);
+    }
+    return group;
+  }
+}
+
+function renderWarningGroup(group: {
+  reason: string;
+  rows: number[];
+  unrowedCount: number;
+}): string {
+  const total = group.rows.length + group.unrowedCount;
+  if (group.rows.length === 0) {
+    return total > 1 ? `${group.reason} (x${total})` : group.reason;
+  }
+  if (group.rows.length === 1 && group.unrowedCount === 0) {
+    return `Row ${group.rows[0]}: ${group.reason}`;
+  }
+  const shown = group.rows.slice(0, 3).join(', ');
+  const overflow = group.rows.length > 3 ? ` (+${group.rows.length - 3} more)` : '';
+  const unrowedSuffix = group.unrowedCount > 0 ? ` (x${group.unrowedCount} unrowed)` : '';
+  return `Rows ${shown}${overflow}: ${group.reason}${unrowedSuffix}`;
 }
 
 /**
- * Parses and normalizes a `yotara-export.csv` string into validated import
- * entities ready for preview and `POST /tasks/import`.
- * Builds the parser for a unified Yotara CSV export using injected shared helpers
- * so both Node ESM and bundler entry points resolve sibling modules cleanly.
+ * One source row for the CSV import normalizer, addressed by canonical
+ * (lowercase) field name: `title`, `project`, `due date`, `parent task id`,
+ * and so on. Missing fields read as `''`. The native Yotara parser builds
+ * these from a parsed table; external-format mappers build them from
+ * their own column/value mapping, then share this exact normalization —
+ * cleaning, synthesis, 1-level subtask flattening, and entity caps.
+ *
+ * Canonical formats are the caller's responsibility: `due date` is an ISO
+ * calendar date (`YYYY-MM-DD`) and `due time` is `HH:MM` (24-hour), so
+ * external mappers must pre-parse source dates with
+ * `parseCsvDateValue(..., { dateOrder, timeZone })` and split the result
+ * across those two fields before building rows. (A full ISO timestamp
+ * supplied as `due date` is truncated to its date part and its time is
+ * dropped — populate `due time` explicitly when the source carries one.)
+ * Likewise `archived at` is an ISO timestamp, booleans are `Yes`/`No`,
+ * and task `labels` are `;`-separated with `\;` escaping.
  */
-export function createParseYotaraCsvImport(deps: YotaraCsvImportDeps) {
+export interface CsvImportSourceRow {
+  rowNumber: number;
+  get: (field: string) => string;
+}
+
+/** Source rows already grouped by record type, ready for normalization. */
+export interface CsvImportRowGroups {
+  projects: CsvImportSourceRow[];
+  sections: CsvImportSourceRow[];
+  labels: CsvImportSourceRow[];
+  tasks: CsvImportSourceRow[];
+}
+
+/**
+ * Builds the shared normalization core: grouped canonical source rows in,
+ * validated `ParsedYotaraCsvImport` out (entity synthesis from task
+ * references, Status/Completed/Archived resolution, hierarchy flattening
+ * and orphan promotion so payloads satisfy the server's strict checks,
+ * and entity caps). Dates arrive canonical (`YYYY-MM-DD` + separate
+ * `HH:MM` due time — see {@link CsvImportSourceRow}); this core
+ * deliberately does not re-parse regional formats. Injected helpers keep
+ * Node ESM and bundler entry points resolving sibling modules cleanly.
+ */
+export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
   const {
     nameKey,
     pickLabelColorForName,
@@ -746,62 +1203,27 @@ export function createParseYotaraCsvImport(deps: YotaraCsvImportDeps) {
     isProjectKind,
   } = deps;
 
-  return function parseYotaraCsvImport(
-    csvText: string,
-    options: ParseYotaraCsvOptions = {},
+  return function normalizeCsvImportRows(
+    groups: CsvImportRowGroups,
+    options: Pick<ParseYotaraCsvOptions, 'nowIso'> = {},
   ): ParsedYotaraCsvImport {
-    const table = parseCsvTable(csvText);
-    if (table.length === 0) {
-      throw new YotaraCsvImportError('CSV file is empty.');
-    }
-
-    const headerRow = table[0] ?? [];
-    const columnIndex = new Map<string, number>();
-    for (let i = 0; i < headerRow.length; i += 1) {
-      const normalizedHeader = cleanSingleLine(headerRow[i] ?? '').toLowerCase();
-      if (normalizedHeader && !columnIndex.has(normalizedHeader)) {
-        columnIndex.set(normalizedHeader, i);
-      }
-    }
-
-    for (const required of REQUIRED_YOTARA_HEADERS) {
-      if (!columnIndex.has(required)) {
-        throw new YotaraCsvImportError(NOT_YOTARA_CSV_MESSAGE);
-      }
-    }
-
     const nowIso = options.nowIso ?? new Date().toISOString();
-    const warnings: string[] = [];
-
-    const rawRows: RawIndexedRow[] = table.slice(1).map((cells, idx) => ({
-      rowNumber: idx + 2,
-      get: (headerLower: string) => {
-        const colIdx = columnIndex.get(headerLower);
-        return colIdx === undefined ? '' : (cells[colIdx] ?? '');
+    // Collect through the aggregator so warnings come back as grouped
+    // reason lines (capped like the display lists) instead of one string
+    // per affected row.
+    const warningAggregator = new ImportWarningAggregator();
+    const warnings = {
+      push: (message: string) => {
+        warningAggregator.addMessage(message);
       },
-    }));
+    };
 
-    const rawProjects: RawIndexedRow[] = [];
-    const rawSections: RawIndexedRow[] = [];
-    const rawLabels: RawIndexedRow[] = [];
-    const rawTasks: RawIndexedRow[] = [];
-
-    for (const row of rawRows) {
-      const type = cleanSingleLine(row.get('type')).toLowerCase();
-      if (type === 'project') {
-        rawProjects.push(row);
-      } else if (type === 'section') {
-        rawSections.push(row);
-      } else if (type === 'label') {
-        rawLabels.push(row);
-      } else if (type === 'task') {
-        rawTasks.push(row);
-      } else if (!type) {
-        warnings.push(`Row ${row.rowNumber}: missing Type value; row skipped.`);
-      } else {
-        warnings.push(`Row ${row.rowNumber}: unknown Type "${type}"; row skipped.`);
-      }
-    }
+    const {
+      projects: rawProjects,
+      sections: rawSections,
+      labels: rawLabels,
+      tasks: rawTasks,
+    } = groups;
 
     const projects: ImportProjectInput[] = [];
     const projectByKey = new Map<string, ImportProjectInput>();
@@ -1373,7 +1795,79 @@ export function createParseYotaraCsvImport(deps: YotaraCsvImportDeps) {
       labels,
       tasks: provisionalTasks.map((entry) => entry.task),
       subtaskCount,
-      warnings,
+      warnings: warningAggregator.toArray(),
     };
+  };
+}
+
+/**
+ * Parses and normalizes a `yotara-export.csv` string into validated import
+ * entities ready for preview and `POST /tasks/import`. Detects the native
+ * header set, splits rows by `Type`, and delegates to the shared
+ * normalization core ({@link createNormalizeCsvImportRows}).
+ */
+export function createParseYotaraCsvImport(deps: YotaraCsvImportDeps) {
+  const normalizeCsvImportRows = createNormalizeCsvImportRows(deps);
+
+  return function parseYotaraCsvImport(
+    csvText: string,
+    options: ParseYotaraCsvOptions = {},
+  ): ParsedYotaraCsvImport {
+    const delimiter =
+      options.delimiter === 'auto' ? detectCsvDelimiter(csvText) : (options.delimiter ?? ',');
+    const table = parseCsvTable(csvText, { delimiter });
+    if (table.length === 0) {
+      throw new YotaraCsvImportError('CSV file is empty.');
+    }
+
+    const headerRow = table[0] ?? [];
+    const columnIndex = new Map<string, number>();
+    for (let i = 0; i < headerRow.length; i += 1) {
+      const normalizedHeader = cleanSingleLine(headerRow[i] ?? '').toLowerCase();
+      if (normalizedHeader && !columnIndex.has(normalizedHeader)) {
+        columnIndex.set(normalizedHeader, i);
+      }
+    }
+
+    for (const required of REQUIRED_YOTARA_HEADERS) {
+      if (!columnIndex.has(required)) {
+        throw new YotaraCsvImportError(NOT_YOTARA_CSV_MESSAGE);
+      }
+    }
+
+    const rawRows: CsvImportSourceRow[] = table.slice(1).map((cells, idx) => ({
+      rowNumber: idx + 2,
+      get: (headerLower: string) => {
+        const colIdx = columnIndex.get(headerLower);
+        return colIdx === undefined ? '' : (cells[colIdx] ?? '');
+      },
+    }));
+
+    const groups: CsvImportRowGroups = { projects: [], sections: [], labels: [], tasks: [] };
+    const typeWarnings: string[] = [];
+
+    for (const row of rawRows) {
+      const type = cleanSingleLine(row.get('type')).toLowerCase();
+      if (type === 'project') {
+        groups.projects.push(row);
+      } else if (type === 'section') {
+        groups.sections.push(row);
+      } else if (type === 'label') {
+        groups.labels.push(row);
+      } else if (type === 'task') {
+        groups.tasks.push(row);
+      } else if (!type) {
+        typeWarnings.push(`Row ${row.rowNumber}: missing Type value; row skipped.`);
+      } else {
+        typeWarnings.push(`Row ${row.rowNumber}: unknown Type "${type}"; row skipped.`);
+      }
+    }
+
+    const parsed = normalizeCsvImportRows(groups, { nowIso: options.nowIso });
+    const typeWarningAggregator = new ImportWarningAggregator();
+    for (const warning of typeWarnings) {
+      typeWarningAggregator.addMessage(warning);
+    }
+    return { ...parsed, warnings: [...typeWarningAggregator.toArray(), ...parsed.warnings] };
   };
 }
