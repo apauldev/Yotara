@@ -13,38 +13,65 @@ import {
   signal,
 } from '@angular/core';
 import {
+  CSV_IMPORT_TARGET_FIELDS,
   YOTARA_IMPORT_MAX_FILE_BYTES,
   YOTARA_IMPORT_MAX_PAYLOAD_BYTES,
   YOTARA_IMPORT_MAX_WARNINGS,
   YotaraCsvImportError,
+  autoMapCsvColumns,
+  buildPresetCsvMapping,
+  compileExternalCsvImport,
+  decodeCsvBytes,
+  detectCsvDelimiter,
+  detectCsvImportPreset,
+  disambiguateCsvHeaders,
   formatImportWarnings,
+  getCsvImportPreset,
+  hasExcelSepDirective,
+  isNativeYotaraCsvHeaders,
+  parseCsvTable,
   parseYotaraCsvImport,
+  type CsvDateOrder,
+  type CsvDelimiter,
+  type CsvImportMappingConfig,
+  type CsvImportPreset,
+  type CsvImportTargetField,
+  type CsvImportValueMap,
+  type CsvValueField,
   type ParsedYotaraCsvImport,
   type YotaraImportPayload,
   type YotaraImportResult,
 } from '@yotara/shared';
 import { TaskService } from '../../../../core/services/task.service';
+import { getUserTimezone } from '../../../../shared/utils/timezone';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
+import {
+  ImportColumnMapperComponent,
+  VALUE_IGNORE_TOKEN,
+} from '../import-column-mapper/import-column-mapper.component';
 
-type ImportStep = 'select' | 'preview' | 'done';
+type ImportStep = 'select' | 'map' | 'preview' | 'done';
 
 const ALLOWED_MIME_TYPES = new Set(['text/csv', 'text/plain']);
 const SAMPLE_TASK_LIMIT = 5;
 
 /**
- * Three-step modal (`Select CSV -> Preview & Warnings -> Done`) for importing
- * a Yotara-format CSV export entirely in the browser before submitting normalized JSON.
+ * Import modal (`Select CSV -> Map Columns & Values -> Preview & Warnings
+ * -> Done`). Native Yotara exports skip the mapping step; CSVs from other
+ * apps (Todoist, TickTick, or anything else) are compiled to the same
+ * normalized shape entirely in the browser before submitting JSON.
  */
 @Component({
   selector: 'app-import-data-modal',
   standalone: true,
-  imports: [CommonModule, ModalComponent],
+  imports: [CommonModule, ModalComponent, ImportColumnMapperComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-modal
       [open]="open"
       [title]="modalTitle()"
       size="lg"
+      layout="full-height"
       [closeOnBackdrop]="!isSubmitting()"
       [closeOnEsc]="!isSubmitting()"
       (close)="handleClose()"
@@ -52,7 +79,11 @@ const SAMPLE_TASK_LIMIT = 5;
       <p modal-subtitle class="modal-subtitle">
         @switch (step()) {
           @case ('select') {
-            Choose a Yotara CSV export file to review before importing.
+            Choose a CSV file to review before importing. Yotara exports import directly; mapping
+            for other apps and custom CSVs is experimental.
+          }
+          @case ('map') {
+            Map each column to a Yotara field, and translate any values we don't recognize.
           }
           @case ('preview') {
             Review the parsed items and warnings before adding them to your account.
@@ -79,7 +110,7 @@ const SAMPLE_TASK_LIMIT = 5;
                 accept=".csv,text/csv,text/plain"
                 (change)="onFileSelected($event)"
               />
-              <span class="dropzone-title">Drop your Yotara CSV file here</span>
+              <span class="dropzone-title">Drop your CSV file here</span>
               <span class="dropzone-hint">
                 Or click to browse (.csv, max {{ maxFileSizeMb }} MB, up to 10,000 tasks)
               </span>
@@ -96,6 +127,32 @@ const SAMPLE_TASK_LIMIT = 5;
           </div>
         }
 
+        @case ('map') {
+          <app-import-column-mapper
+            [detectedPreset]="detectedPreset()"
+            [appliedPresetId]="appliedPresetId()"
+            [presetChoice]="presetChoice()"
+            [delimiterChoice]="delimiterChoice()"
+            [dateOrderChoice]="dateOrderChoice()"
+            [labelSeparatorChoice]="labelSeparatorChoice()"
+            [defaultProjectName]="defaultProjectName()"
+            [headers]="tableHeaders()"
+            [rows]="tableRows()"
+            [columnMap]="columnMap()"
+            [presetValueMap]="presetValueMap()"
+            [userValueMap]="userValueMap()"
+            [hasTitleMapping]="hasTitleMapping()"
+            [fileError]="fileError()"
+            (presetChoiceChange)="onPresetChoice($event)"
+            (delimiterChoiceChange)="onDelimiterChange($event)"
+            (dateOrderChoiceChange)="dateOrderChoice.set($event)"
+            (labelSeparatorChoiceChange)="labelSeparatorChoice.set($event)"
+            (defaultProjectNameChange)="defaultProjectName.set($event)"
+            (columnTargetChange)="onColumnTargetChange($event.header, $event.target)"
+            (valueChoiceChange)="onValueChoice($event.field, $event.rawValue, $event.token)"
+          />
+        }
+
         @case ('preview') {
           @if (parsed(); as data) {
             <div class="step-content">
@@ -104,6 +161,16 @@ const SAMPLE_TASK_LIMIT = 5;
                   <strong>{{ selectedFileName() }}</strong>
                   <span>Ready to import</span>
                 </div>
+                @if (isExternalImport()) {
+                  <button
+                    type="button"
+                    class="secondary-button"
+                    [disabled]="isSubmitting()"
+                    (click)="backToMap()"
+                  >
+                    Back to mapping
+                  </button>
+                }
                 <button
                   type="button"
                   class="secondary-button"
@@ -246,6 +313,17 @@ const SAMPLE_TASK_LIMIT = 5;
         @switch (step()) {
           @case ('select') {
             <button type="button" class="secondary-button" (click)="handleClose()">Cancel</button>
+          }
+          @case ('map') {
+            <button type="button" class="secondary-button" (click)="resetToSelect()">Back</button>
+            <button
+              type="button"
+              class="primary-button"
+              [disabled]="!hasTitleMapping()"
+              (click)="continueToPreview()"
+            >
+              Preview import
+            </button>
           }
           @case ('preview') {
             <button
@@ -521,6 +599,7 @@ export class ImportDataModalComponent implements OnChanges {
 
   @Input() open = false;
   @Output() readonly close = new EventEmitter<void>();
+  @Output() readonly imported = new EventEmitter<YotaraImportResult>();
 
   readonly maxFileSizeMb = Math.round(YOTARA_IMPORT_MAX_FILE_BYTES / (1024 * 1024));
 
@@ -533,12 +612,34 @@ export class ImportDataModalComponent implements OnChanges {
   readonly isSubmitting = signal(false);
   readonly result = signal<YotaraImportResult | null>(null);
 
+  // ---- External-CSV mapping state (map step) ----
+  readonly valueMapperFields: readonly CsvValueField[] = ['status', 'priority', 'completed'];
+
+  readonly tableHeaders = signal<string[]>([]);
+  readonly tableRows = signal<string[][]>([]);
+  private readonly sourceText = signal('');
+  readonly detectedPreset = signal<CsvImportPreset | null>(null);
+  readonly appliedPresetId = signal<string | null>(null);
+  readonly presetChoice = signal('auto');
+  readonly columnMap = signal<Record<string, string>>({});
+  readonly presetValueMap = signal<CsvImportValueMap>({});
+  readonly userValueMap = signal<CsvImportValueMap>({});
+  readonly delimiterChoice = signal<'auto' | CsvDelimiter>('auto');
+  readonly dateOrderChoice = signal<'auto' | CsvDateOrder>('auto');
+  readonly labelSeparatorChoice = signal<'auto' | ',' | ';' | '|'>('auto');
+  readonly defaultProjectName = signal('');
+  readonly isExternalImport = signal(false);
+
+  readonly hasTitleMapping = computed(() => Object.values(this.columnMap()).includes('title'));
+
   private idempotencyKey: string | null = null;
 
   readonly modalTitle = computed(() => {
     switch (this.step()) {
       case 'select':
         return 'Import CSV data';
+      case 'map':
+        return 'Map columns & values';
       case 'preview':
         return 'Preview CSV import';
       case 'done':
@@ -644,7 +745,7 @@ export class ImportDataModalComponent implements OnChanges {
 
     let text: string;
     try {
-      text = await file.text();
+      text = decodeCsvBytes(new Uint8Array(await file.arrayBuffer()));
     } catch {
       this.fileError.set('Could not read the selected CSV file.');
       return;
@@ -656,12 +757,49 @@ export class ImportDataModalComponent implements OnChanges {
     }
 
     try {
-      const parsed = parseYotaraCsvImport(text);
-      this.parsed.set(parsed);
+      const detectedDelimiter = detectCsvDelimiter(text);
+      const table = parseCsvTable(text, { delimiter: detectedDelimiter });
+      if (table.length === 0) {
+        throw new YotaraCsvImportError('CSV file is empty.');
+      }
+      const headers = table[0] ?? [];
       this.selectedFileName.set(file.name);
-      this.idempotencyKey = crypto.randomUUID();
+
+      const dataRows = table.slice(1);
+      if (isNativeYotaraCsvHeaders(headers, dataRows)) {
+        const parsed = parseYotaraCsvImport(text, { delimiter: detectedDelimiter });
+        this.parsed.set(parsed);
+        this.isExternalImport.set(false);
+        this.idempotencyKey = crypto.randomUUID();
+        this.result.set(null);
+        this.step.set('preview');
+        return;
+      }
+
+      if (dataRows.every((row) => row.every((cell) => !cell.trim()))) {
+        throw new YotaraCsvImportError('CSV file contains headers only and has no rows to import.');
+      }
+
+      const uniqueHeaders = disambiguateCsvHeaders(headers);
+
+      // External or custom CSV: park the raw text/table and let the user
+      // map columns (and any unrecognized values) before compiling.
+      this.sourceText.set(text);
+      this.tableHeaders.set(uniqueHeaders);
+      this.tableRows.set(dataRows);
+      this.delimiterChoice.set('auto');
+      this.dateOrderChoice.set('auto');
+      this.labelSeparatorChoice.set('auto');
+      this.defaultProjectName.set('');
+      this.userValueMap.set({});
+      this.isExternalImport.set(true);
+      this.detectedPreset.set(detectCsvImportPreset(uniqueHeaders) ?? null);
+      this.presetChoice.set('auto');
+      this.applyPresetChoice('auto', uniqueHeaders);
+      this.parsed.set(null);
       this.result.set(null);
-      this.step.set('preview');
+      this.idempotencyKey = null;
+      this.step.set('map');
     } catch (error) {
       if (error instanceof YotaraCsvImportError) {
         this.fileError.set(error.message);
@@ -669,6 +807,152 @@ export class ImportDataModalComponent implements OnChanges {
         this.fileError.set('Could not parse the selected CSV file.');
       }
     }
+  }
+
+  protected onColumnTargetChange(header: string, target: string): void {
+    this.columnMap.update((current) => {
+      const next = { ...current };
+      if (target) {
+        // One source column per Yotara field: clear any previous claim.
+        for (const [otherHeader, otherTarget] of Object.entries(next)) {
+          if (otherHeader !== header && otherTarget === target) {
+            next[otherHeader] = '';
+          }
+        }
+      }
+      next[header] = target;
+      return next;
+    });
+  }
+
+  protected onPresetChoice(choice: string): void {
+    this.presetChoice.set(choice);
+    this.userValueMap.set({});
+    this.applyPresetChoice(choice, this.tableHeaders());
+  }
+
+  private applyPresetChoice(choice: string, headers: readonly string[]): void {
+    const preset =
+      choice === 'auto'
+        ? detectCsvImportPreset(headers)
+        : choice === 'generic'
+          ? undefined
+          : getCsvImportPreset(choice);
+    this.appliedPresetId.set(preset?.id ?? null);
+
+    const mapping: CsvImportMappingConfig = preset
+      ? buildPresetCsvMapping(preset, headers)
+      : { columnMap: autoMapCsvColumns(headers) };
+    const fullMap: Record<string, string> = {};
+    for (const header of headers) {
+      fullMap[header] = mapping.columnMap[header] ?? '';
+    }
+    this.columnMap.set(fullMap);
+    this.presetValueMap.set(mapping.valueMap ?? {});
+    this.labelSeparatorChoice.set(mapping.labelSeparator ?? 'auto');
+  }
+
+  protected onDelimiterChange(choice: 'auto' | CsvDelimiter): void {
+    this.delimiterChoice.set(choice);
+    try {
+      const delimiter = choice === 'auto' ? detectCsvDelimiter(this.sourceText()) : choice;
+      const table = parseCsvTable(this.sourceText(), { delimiter });
+      if (table.length === 0) {
+        return;
+      }
+      const uniqueHeaders = disambiguateCsvHeaders(table[0] ?? []);
+      this.tableHeaders.set(uniqueHeaders);
+      this.tableRows.set(table.slice(1));
+      this.userValueMap.set({});
+      this.detectedPreset.set(detectCsvImportPreset(uniqueHeaders) ?? null);
+      this.applyPresetChoice(this.presetChoice(), uniqueHeaders);
+      this.fileError.set(null);
+    } catch (error) {
+      this.fileError.set(
+        error instanceof YotaraCsvImportError
+          ? error.message
+          : 'Could not parse the selected CSV file.',
+      );
+    }
+  }
+
+  protected onValueChoice(field: CsvValueField, rawValue: string, token: string): void {
+    this.userValueMap.update((current) => ({
+      ...current,
+      [field]: { ...(current[field] ?? {}), [rawValue]: token },
+    }));
+  }
+
+  protected backToMap(): void {
+    if (this.isSubmitting()) {
+      return;
+    }
+    this.fileError.set(null);
+    this.step.set('map');
+  }
+
+  protected continueToPreview(): void {
+    const columnMap: Record<string, CsvImportTargetField> = {};
+    for (const [header, target] of Object.entries(this.columnMap())) {
+      if (this.isTargetField(target)) {
+        columnMap[header] = target;
+      }
+    }
+
+    const valueMap: CsvImportValueMap = {};
+    for (const field of this.valueMapperFields) {
+      const merged: Record<string, string> = { ...(this.presetValueMap()[field] ?? {}) };
+      for (const [rawValue, token] of Object.entries(this.userValueMap()[field] ?? {})) {
+        merged[rawValue] = token === VALUE_IGNORE_TOKEN ? '' : token;
+      }
+      if (Object.keys(merged).length > 0) {
+        valueMap[field] = merged;
+      }
+    }
+
+    const config: CsvImportMappingConfig = {
+      columnMap,
+      dateOrder: this.dateOrderChoice(),
+      labelSeparator: this.labelSeparatorChoice(),
+    };
+    if (Object.keys(valueMap).length > 0) {
+      config.valueMap = valueMap;
+    }
+    const appliedPresetId = this.appliedPresetId();
+    if (appliedPresetId) {
+      config.presetId = appliedPresetId;
+    }
+    const defaultProject = this.defaultProjectName().trim();
+    if (defaultProject) {
+      config.defaultProject = defaultProject;
+    }
+
+    try {
+      const parsed = compileExternalCsvImport(
+        {
+          headers: this.tableHeaders(),
+          rows: this.tableRows(),
+          rowNumberOffset: hasExcelSepDirective(this.sourceText()) ? 1 : 0,
+        },
+        config,
+        { timeZone: getUserTimezone() },
+      );
+      this.parsed.set(parsed);
+      // The payload changed, so a fresh key must mint a new import run.
+      this.idempotencyKey = crypto.randomUUID();
+      this.fileError.set(null);
+      this.step.set('preview');
+    } catch (error) {
+      this.fileError.set(
+        error instanceof YotaraCsvImportError
+          ? error.message
+          : 'Could not map the selected CSV file.',
+      );
+    }
+  }
+
+  private isTargetField(value: string): value is CsvImportTargetField {
+    return CSV_IMPORT_TARGET_FIELDS.some((field) => field.key === value);
   }
 
   protected async confirmImport(): Promise<void> {
@@ -705,6 +989,7 @@ export class ImportDataModalComponent implements OnChanges {
       const importResult = await this.taskService.importData(payload, { skipErrorToast: true });
       this.result.set(importResult);
       this.step.set('done');
+      this.imported.emit(importResult);
     } catch (error) {
       this.submitError.set(this.describeSubmitError(error));
     } finally {
@@ -758,5 +1043,19 @@ export class ImportDataModalComponent implements OnChanges {
     this.isSubmitting.set(false);
     this.result.set(null);
     this.idempotencyKey = null;
+    this.sourceText.set('');
+    this.tableHeaders.set([]);
+    this.tableRows.set([]);
+    this.detectedPreset.set(null);
+    this.appliedPresetId.set(null);
+    this.presetChoice.set('auto');
+    this.columnMap.set({});
+    this.presetValueMap.set({});
+    this.userValueMap.set({});
+    this.delimiterChoice.set('auto');
+    this.dateOrderChoice.set('auto');
+    this.labelSeparatorChoice.set('auto');
+    this.defaultProjectName.set('');
+    this.isExternalImport.set(false);
   }
 }

@@ -43,7 +43,8 @@ import { AvatarEditorComponent } from '../../../../shared/components/avatar/avat
 import { LabelIconComponent } from '../../../../shared/ui/label-icon/label-icon.component';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { CalendarSourceFormComponent } from '../../../personal/components/calendar-source-form/calendar-source-form.component';
-import type { CalendarSource } from '@yotara/shared';
+import { ImportDataModalComponent } from '../../../personal/components/import-data-modal/import-data-modal.component';
+import type { CalendarSource, YotaraImportResult } from '@yotara/shared';
 import { isSafeAvatarImage } from '../../../../shared/utils/avatar';
 import { PROJECT_PALETTE, projectPaletteFor } from '../../../personal/project-presentation';
 
@@ -65,6 +66,12 @@ interface StarterLabelDraft {
   isDefault: boolean;
 }
 
+interface WizardImportCounts {
+  tasks: number;
+  projects: number;
+  labels: number;
+}
+
 interface WizardDraft {
   step: WizardStep;
   theme: Theme;
@@ -81,6 +88,8 @@ interface WizardDraft {
   avatarTouched: boolean;
   starterProjects: StarterProjectDraft[];
   starterLabels: StarterLabelDraft[];
+  starterTouched: boolean;
+  importedCounts: WizardImportCounts | null;
   firstTaskTitle: string;
 }
 
@@ -119,6 +128,7 @@ const TIP_EXAMPLES: Readonly<Record<string, string>> = {
     LabelIconComponent,
     CdkTrapFocus,
     CalendarSourceFormComponent,
+    ImportDataModalComponent,
   ],
   templateUrl: './startup-wizard.component.html',
   styleUrl: './startup-wizard.component.css',
@@ -155,6 +165,7 @@ export class StartupWizardComponent {
   readonly error = signal('');
   readonly accountCreated = signal(this.route.snapshot.queryParamMap.get('created') === '1');
   readonly isAvatarEditorOpen = signal(false);
+  readonly isImportOpen = signal(false);
   /** True when a stale draft expired, so the Welcome step can say so. */
   readonly draftExpired = signal(false);
   readonly calendarDialogOpen = signal(false);
@@ -234,6 +245,18 @@ export class StartupWizardComponent {
   readonly starterIsEmpty = computed(
     () => this.selectedProjectCount() + this.selectedLabelCount() === 0,
   );
+  readonly importedSummary = computed(() => {
+    const counts = this.draft().importedCounts;
+    if (!counts) {
+      return '';
+    }
+    const parts = [
+      `${counts.tasks} ${counts.tasks === 1 ? 'task' : 'tasks'}`,
+      `${counts.projects} new ${counts.projects === 1 ? 'project' : 'projects'}`,
+      `${counts.labels} new ${counts.labels === 1 ? 'label' : 'labels'}`,
+    ];
+    return `Imported ${parts.join(', ')}.`;
+  });
 
   constructor() {
     const restored = this.readDraft();
@@ -413,6 +436,7 @@ export class StartupWizardComponent {
         ...this.draft().starterProjects,
         { name, color: this.newProjectColor(), selected: true, isDefault: false },
       ],
+      starterTouched: true,
     });
     this.newProjectName.set('');
     this.newProjectColor.set('sage');
@@ -445,6 +469,7 @@ export class StartupWizardComponent {
           isDefault: false,
         },
       ],
+      starterTouched: true,
     });
     this.newLabelName.set('');
     this.newLabelColor.set(LABEL_COLORS[0]);
@@ -460,6 +485,7 @@ export class StartupWizardComponent {
       starterProjects: this.draft().starterProjects.map((project) =>
         project.name === name ? { ...project, selected } : project,
       ),
+      starterTouched: true,
     });
   }
 
@@ -469,6 +495,7 @@ export class StartupWizardComponent {
       starterLabels: this.draft().starterLabels.map((label) =>
         label.name === name ? { ...label, selected } : label,
       ),
+      starterTouched: true,
     });
   }
 
@@ -477,6 +504,7 @@ export class StartupWizardComponent {
       starterProjects: this.draft().starterProjects.filter(
         (project) => project.isDefault || project.name !== name,
       ),
+      starterTouched: true,
     });
   }
 
@@ -485,6 +513,7 @@ export class StartupWizardComponent {
       starterLabels: this.draft().starterLabels.filter(
         (label) => label.isDefault || label.name !== name,
       ),
+      starterTouched: true,
     });
   }
 
@@ -492,6 +521,7 @@ export class StartupWizardComponent {
     this.patchDraft({
       starterProjects: defaultProjectDrafts(true),
       starterLabels: defaultLabelDrafts(true),
+      starterTouched: true,
     });
     this.clearAddErrors();
   }
@@ -500,8 +530,43 @@ export class StartupWizardComponent {
     this.patchDraft({
       starterProjects: defaultProjectDrafts(false),
       starterLabels: defaultLabelDrafts(false),
+      starterTouched: true,
     });
     this.clearAddErrors();
+  }
+
+  openImportModal(): void {
+    this.isImportOpen.set(true);
+  }
+
+  closeImportModal(): void {
+    this.isImportOpen.set(false);
+  }
+
+  onCsvImported(result: YotaraImportResult): void {
+    const prev = this.draft().importedCounts;
+    const importedCounts: WizardImportCounts = {
+      tasks: (prev?.tasks ?? 0) + result.created.tasks,
+      projects: (prev?.projects ?? 0) + result.created.projects,
+      labels: (prev?.labels ?? 0) + result.created.labels,
+    };
+
+    const current = this.draft();
+    if (!current.starterTouched) {
+      // Uncheck only untouched default boilerplate, preserving any custom entries on restored drafts.
+      this.patchDraft({
+        starterProjects: current.starterProjects.map((project) =>
+          project.isDefault ? { ...project, selected: false } : project,
+        ),
+        starterLabels: current.starterLabels.map((label) =>
+          label.isDefault ? { ...label, selected: false } : label,
+        ),
+        importedCounts,
+      });
+      return;
+    }
+
+    this.patchDraft({ importedCounts });
   }
 
   setFirstTaskTitle(event: Event): void {
@@ -731,6 +796,8 @@ export class StartupWizardComponent {
       avatarTouched: false,
       starterProjects: defaultProjectDrafts(true),
       starterLabels: defaultLabelDrafts(true),
+      starterTouched: false,
+      importedCounts: null,
       firstTaskTitle: '',
     };
   }
@@ -762,6 +829,8 @@ export class StartupWizardComponent {
       avatarTouched: booleanOr(stored.avatarTouched, base.avatarTouched),
       starterProjects: mergeStarterProjects(stored.starterProjects),
       starterLabels: mergeStarterLabels(stored.starterLabels),
+      starterTouched: booleanOr(stored.starterTouched, base.starterTouched),
+      importedCounts: mergeImportedCounts(stored.importedCounts),
       firstTaskTitle:
         typeof stored.firstTaskTitle === 'string'
           ? stored.firstTaskTitle.slice(0, 200)
@@ -1005,6 +1074,29 @@ function booleanOr(value: unknown, fallback: boolean): boolean {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function mergeImportedCounts(stored: unknown): WizardImportCounts | null {
+  if (!isRecord(stored)) {
+    return null;
+  }
+  const tasks = stored['tasks'];
+  const projects = stored['projects'];
+  const labels = stored['labels'];
+  if (
+    typeof tasks !== 'number' ||
+    !Number.isInteger(tasks) ||
+    tasks < 0 ||
+    typeof projects !== 'number' ||
+    !Number.isInteger(projects) ||
+    projects < 0 ||
+    typeof labels !== 'number' ||
+    !Number.isInteger(labels) ||
+    labels < 0
+  ) {
+    return null;
+  }
+  return { tasks, projects, labels };
 }
 
 /**

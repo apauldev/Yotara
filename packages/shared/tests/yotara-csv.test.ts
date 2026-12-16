@@ -14,12 +14,17 @@ import { pickLabelColorForName } from '../src/label-colors.ts';
 import { DEFAULT_LABEL_ICON, isLabelIcon } from '../src/label-icons.ts';
 import { nameKey } from '../src/name-key.ts';
 import {
+  ImportWarningAggregator,
   buildYotaraCsvExportRows,
+  createNormalizeCsvImportRows,
   createParseYotaraCsvImport,
+  detectCsvDelimiter,
   escapeCsvCell,
   formatImportWarnings,
   formatYotaraRecurrence,
   getYotaraCsvColumns,
+  inferCsvDateOrder,
+  parseCsvDateValue,
   parseCsvTable,
   parseYotaraRecurrence,
   YOTARA_IMPORT_MAX_CELL_CHARS,
@@ -27,6 +32,7 @@ import {
   YOTARA_IMPORT_MAX_PROJECTS,
   YOTARA_IMPORT_MAX_TASKS,
   YotaraCsvImportError,
+  type CsvImportSourceRow,
 } from '../src/yotara-csv.ts';
 
 const parseYotaraCsvImport = createParseYotaraCsvImport({
@@ -568,4 +574,393 @@ test('export -> parseYotaraCsvImport preserves leading and trailing whitespace i
 
   assert.equal(parsed.tasks[0]?.description, indentedMarkdown);
   assert.equal(parsed.tasks[1]?.description, undefined);
+});
+
+test('parseCsvTable honors an explicit delimiter and rejects invalid ones', () => {
+  assert.deepEqual(parseCsvTable('a;b;c\n"1;one";2;"x\ny"', { delimiter: ';' }), [
+    ['a', 'b', 'c'],
+    ['1;one', '2', 'x\ny'],
+  ]);
+  assert.deepEqual(parseCsvTable('a\tb\n1\t"x\ty"', { delimiter: '\t' }), [
+    ['a', 'b'],
+    ['1', 'x\ty'],
+  ]);
+  assert.throws(
+    // Runtime delimiter guard exercised past the type checker, as an untyped caller could.
+    // eslint-disable-next-line no-restricted-syntax
+    () => parseCsvTable('a|b', { delimiter: '|' as never }),
+    (err: unknown) =>
+      err instanceof YotaraCsvImportError && /Invalid CSV delimiter/.test(err.message),
+  );
+});
+
+test('detectCsvDelimiter sniffs comma, semicolon, and tab from sampled rows', () => {
+  assert.equal(detectCsvDelimiter('Type,ID,Title\ntask,1,A\ntask,2,B'), ',');
+  assert.equal(
+    detectCsvDelimiter('TYPE;CONTENT;PRIORITY\ntask;"Buy milk, eggs";1\ntask;Call Sam;2'),
+    ';',
+  );
+  assert.equal(detectCsvDelimiter('Title\tProject\nA\tWork\nB\tWork'), '\t');
+  // A delimiter inside quotes must not outvote the real one.
+  assert.equal(detectCsvDelimiter('A;B\n"x,y;z";1\n"p,q;r";2'), ';');
+  // Single-column files have no delimiter evidence.
+  assert.equal(detectCsvDelimiter('Title\nJust one column\nAnother'), ',');
+});
+
+test('parseYotaraCsvImport accepts an explicit or auto-detected delimiter', () => {
+  const semicolonCsv = [
+    'Type;ID;Title;Status;Priority;Completed',
+    'task;t-1;Semicolon Task;inbox;high;No',
+  ].join('\n');
+
+  const explicit = parseYotaraCsvImport(semicolonCsv, { delimiter: ';' });
+  assert.equal(explicit.tasks[0]?.title, 'Semicolon Task');
+
+  const auto = parseYotaraCsvImport(semicolonCsv, { delimiter: 'auto' });
+  assert.equal(auto.tasks[0]?.title, 'Semicolon Task');
+});
+
+test('parseCsvDateValue parses ISO dates and timestamps', () => {
+  assert.deepEqual(parseCsvDateValue('2026-03-04'), { date: '2026-03-04' });
+  assert.deepEqual(parseCsvDateValue('2026/03/04'), { date: '2026-03-04' });
+  assert.deepEqual(parseCsvDateValue('2026-03-04T09:30:00'), {
+    date: '2026-03-04',
+    time: '09:30',
+  });
+  assert.deepEqual(parseCsvDateValue('2026-03-04 9:30 PM'), {
+    date: '2026-03-04',
+    time: '21:30',
+  });
+});
+
+test('parseCsvDateValue converts zoned timestamps into the requested zone', () => {
+  assert.deepEqual(parseCsvDateValue('2026-01-01T01:00:00Z', { timeZone: 'America/New_York' }), {
+    date: '2025-12-31',
+    time: '20:00',
+  });
+  assert.deepEqual(parseCsvDateValue('2026-01-01T20:00:00Z', { timeZone: 'Asia/Tokyo' }), {
+    date: '2026-01-02',
+    time: '05:00',
+  });
+  assert.deepEqual(parseCsvDateValue('2026-03-04T09:30:00+02:00', { timeZone: 'UTC' }), {
+    date: '2026-03-04',
+    time: '07:30',
+  });
+});
+
+test('parseCsvDateValue parses numeric regional dates per the resolved order', () => {
+  assert.deepEqual(parseCsvDateValue('03/04/2026', { dateOrder: 'MDY' }), { date: '2026-03-04' });
+  assert.deepEqual(parseCsvDateValue('03/04/2026', { dateOrder: 'DMY' }), { date: '2026-04-03' });
+  assert.deepEqual(parseCsvDateValue('04.03.2026', { dateOrder: 'DMY' }), { date: '2026-03-04' });
+  // Unambiguous values decide the order themselves under `auto`.
+  assert.deepEqual(parseCsvDateValue('25/03/2026'), { date: '2026-03-25' });
+  assert.deepEqual(parseCsvDateValue('03/25/2026'), { date: '2026-03-25' });
+  // Genuinely ambiguous values fall back to MDY under `auto`.
+  assert.deepEqual(parseCsvDateValue('03/04/2026'), { date: '2026-03-04' });
+  // Two-digit years pivot at 70.
+  assert.deepEqual(parseCsvDateValue('03/04/26', { dateOrder: 'MDY' }), { date: '2026-03-04' });
+  assert.deepEqual(parseCsvDateValue('03/04/99', { dateOrder: 'MDY' }), { date: '1999-03-04' });
+  // Regional date with a wall-clock time.
+  assert.deepEqual(parseCsvDateValue('04/03/2026 09:30', { dateOrder: 'DMY' }), {
+    date: '2026-03-04',
+    time: '09:30',
+  });
+});
+
+test('parseCsvDateValue rejects invalid calendar dates, times, and natural language', () => {
+  assert.equal(parseCsvDateValue('2026-02-31'), undefined);
+  assert.equal(parseCsvDateValue('2026-13-01'), undefined);
+  assert.equal(parseCsvDateValue('02/30/2026', { dateOrder: 'MDY' }), undefined);
+  assert.equal(parseCsvDateValue('2026-03-04T25:00'), undefined);
+  assert.equal(parseCsvDateValue('next Friday'), undefined);
+  assert.equal(parseCsvDateValue(''), undefined);
+});
+
+test('inferCsvDateOrder decides only on unambiguous evidence', () => {
+  assert.equal(inferCsvDateOrder(['03/25/2026', '04/01/2026']), 'MDY');
+  assert.equal(inferCsvDateOrder(['2026-03-04', '25/03/2026']), 'DMY');
+  assert.equal(inferCsvDateOrder(['25.03.2026']), 'DMY');
+  assert.equal(inferCsvDateOrder(['03/04/2026', '05/06/2026']), undefined);
+  assert.equal(inferCsvDateOrder(['25/03/2026', '03/25/2026']), undefined);
+  assert.equal(inferCsvDateOrder(['2026-03-04']), undefined);
+  assert.equal(inferCsvDateOrder([]), undefined);
+});
+
+test('ImportWarningAggregator collapses repeated reasons by row', () => {
+  const aggregator = new ImportWarningAggregator();
+  aggregator.add(2, 'invalid Due Date "demain" dropped.');
+  assert.deepEqual(aggregator.toArray(), ['Row 2: invalid Due Date "demain" dropped.']);
+
+  aggregator.add(5, 'invalid Due Date "demain" dropped.');
+  aggregator.add(9, 'invalid Due Date "demain" dropped.');
+  assert.deepEqual(aggregator.toArray(), ['Rows 2, 5, 9: invalid Due Date "demain" dropped.']);
+  assert.equal(aggregator.size, 3);
+
+  const manyRows = new ImportWarningAggregator();
+  for (const row of [2, 3, 4, 5, 6]) {
+    manyRows.add(row, 'invalid Priority "x" defaulted to "medium".');
+  }
+  assert.deepEqual(manyRows.toArray(), [
+    'Rows 2, 3, 4 (+2 more): invalid Priority "x" defaulted to "medium".',
+  ]);
+});
+
+test('ImportWarningAggregator keeps unrowed messages and parses formatted rows', () => {
+  const aggregator = new ImportWarningAggregator();
+  aggregator.addUnrowed('File-level problem.');
+  aggregator.addUnrowed('File-level problem.');
+  aggregator.addMessage('Row 7: unknown Type "note"; row skipped.');
+  aggregator.addMessage('Something else entirely.');
+
+  assert.equal(aggregator.size, 4);
+  assert.deepEqual(aggregator.toArray(), [
+    'File-level problem. (x2)',
+    'Row 7: unknown Type "note"; row skipped.',
+    'Something else entirely.',
+  ]);
+});
+
+test('ImportWarningAggregator caps the rendered list like formatImportWarnings', () => {
+  const aggregator = new ImportWarningAggregator();
+  for (let row = 2; row <= 31; row += 1) {
+    aggregator.add(row, `Distinct problem ${row}.`);
+  }
+  const rendered = aggregator.toArray();
+  assert.equal(rendered.length, 26);
+  assert.equal(rendered[25], '+ 5 more warnings');
+});
+
+test('normalizeCsvImportRows normalizes grouped canonical rows without CSV text', () => {
+  const normalizeCsvImportRows = createNormalizeCsvImportRows({
+    nameKey,
+    pickLabelColorForName,
+    defaultLabelIcon: DEFAULT_LABEL_ICON,
+    isLabelIcon,
+    isProjectColor,
+    isProjectKind,
+  });
+  const sourceRow = (rowNumber: number, fields: Record<string, string>): CsvImportSourceRow => ({
+    rowNumber,
+    get: (field: string) => fields[field] ?? '',
+  });
+
+  const parsed = normalizeCsvImportRows(
+    {
+      projects: [],
+      sections: [],
+      labels: [],
+      tasks: [
+        sourceRow(2, {
+          id: 'ext-1',
+          title: 'Root',
+          status: 'inbox',
+          priority: 'high',
+          completed: 'No',
+          project: 'Imported',
+          section: 'Todo',
+          labels: 'urgent; home',
+          'due date': '2026-03-04',
+        }),
+        sourceRow(3, {
+          id: 'ext-2',
+          title: 'Child',
+          status: 'inbox',
+          priority: 'medium',
+          completed: 'No',
+          'parent task id': 'ext-1',
+        }),
+        sourceRow(4, {
+          id: 'ext-3',
+          title: 'Orphan',
+          status: 'inbox',
+          priority: 'low',
+          completed: 'No',
+          'parent task id': 'missing',
+        }),
+      ],
+    },
+    { nowIso: '2026-12-15T10:00:00.000Z' },
+  );
+
+  assert.equal(parsed.projects[0]?.name, 'Imported');
+  assert.equal(parsed.sections[0]?.name, 'Todo');
+  assert.deepEqual(
+    parsed.labels.map((label) => label.name),
+    ['urgent', 'home'],
+  );
+  assert.equal(parsed.subtaskCount, 1);
+
+  const child = parsed.tasks.find((task) => task.sourceId === 'ext-2');
+  assert.ok(child);
+  assert.equal(child.parentSourceId, 'ext-1');
+  assert.equal(child.projectName, 'Imported');
+  assert.equal(child.sectionName, 'Todo');
+
+  // Orphans are promoted before the payload reaches the server's strict
+  // hierarchy validation, which would otherwise reject the whole import.
+  const orphan = parsed.tasks.find((task) => task.sourceId === 'ext-3');
+  assert.ok(orphan);
+  assert.equal(orphan.parentSourceId, undefined);
+});
+
+test('parseCsvDateValue accepts fractional seconds and lowercase z', () => {
+  assert.deepEqual(parseCsvDateValue('2026-03-04T09:30:00.000Z', { timeZone: 'UTC' }), {
+    date: '2026-03-04',
+    time: '09:30',
+  });
+  assert.deepEqual(parseCsvDateValue('2026-03-04T09:30:00.000+0000', { timeZone: 'UTC' }), {
+    date: '2026-03-04',
+    time: '09:30',
+  });
+  assert.deepEqual(parseCsvDateValue('2026-03-04T09:30:00.5+02:00', { timeZone: 'UTC' }), {
+    date: '2026-03-04',
+    time: '07:30',
+  });
+  assert.deepEqual(parseCsvDateValue('2026-03-04T09:30:00z', { timeZone: 'UTC' }), {
+    date: '2026-03-04',
+    time: '09:30',
+  });
+  assert.deepEqual(parseCsvDateValue('2026-03-04T09:30:00.123'), {
+    date: '2026-03-04',
+    time: '09:30',
+  });
+  assert.deepEqual(parseCsvDateValue('03/04/2026 09:30:00.500', { dateOrder: 'MDY' }), {
+    date: '2026-03-04',
+    time: '09:30',
+  });
+});
+
+test('parseCsvDateValue rejects out-of-range UTC offsets instead of shifting silently', () => {
+  assert.equal(parseCsvDateValue('2026-03-04T09:30:00+99:99', { timeZone: 'UTC' }), undefined);
+  assert.equal(parseCsvDateValue('2026-03-04T09:30:00+00:60', { timeZone: 'UTC' }), undefined);
+  assert.equal(parseCsvDateValue('2026-03-04T09:30:00+24:00', { timeZone: 'UTC' }), undefined);
+  assert.deepEqual(parseCsvDateValue('2026-03-04T09:30:00+23:59', { timeZone: 'UTC' }), {
+    date: '2026-03-03',
+    time: '09:31',
+  });
+});
+
+test('parseYotaraCsvImport groups repeated per-row warnings into reason lines', () => {
+  const csv = [
+    'Type,ID,Title,Status,Priority,Completed,Due Date',
+    ...Array.from({ length: 8 }, (_, i) => `task,t-${i},Task ${i},inbox,bogus,No,demain`),
+    'note,,,,,,',
+    'note,,,,,,',
+    'note,,,,,,',
+    'note,,,,,,',
+  ].join('\n');
+
+  const parsed = parseYotaraCsvImport(csv);
+
+  assert.equal(parsed.tasks.length, 8);
+  assert.deepEqual(parsed.warnings, [
+    'Rows 10, 11, 12 (+1 more): unknown Type "note"; row skipped.',
+    'Rows 2, 3, 4 (+5 more): invalid Due Date "demain" dropped.',
+    'Rows 2, 3, 4 (+5 more): invalid Priority "bogus" defaulted to "medium".',
+  ]);
+});
+
+test('parseYotaraCsvImport summarizes synthesized entities so they never crowd out error warnings', () => {
+  const fiftyTwoLabels = Array.from({ length: 52 }, (_, i) => `l${i}`).join('; ');
+  const csv = [
+    'Type,ID,Title,Status,Priority,Completed,Due Date,Labels,Parent Task ID',
+    `task,t-1,Root,inbox,medium,No,demain,"${fiftyTwoLabels}",missing-parent`,
+  ].join('\n');
+
+  const parsed = parseYotaraCsvImport(csv);
+
+  assert.ok(parsed.warnings.some((w) => w.includes('invalid Due Date "demain" dropped')));
+  assert.ok(parsed.warnings.some((w) => w.includes('exceeded 50 labels')));
+  assert.ok(parsed.warnings.some((w) => w.includes('parent task "missing-parent" not found')));
+  assert.ok(
+    parsed.warnings.some((w) =>
+      w.includes('synthesized 51 missing labels referenced without a label row'),
+    ),
+  );
+  assert.ok(parsed.warnings.length <= 5);
+});
+
+test('detectCsvDelimiter and parseCsvTable strip Excel sep= directives and honor sep= by default', () => {
+  const raw = '\uFEFFsep=;\r\nTitle;Notes\r\n"Alpha, beta";ok\r\n';
+  const delimiter = detectCsvDelimiter(raw);
+  assert.equal(delimiter, ';');
+  assert.deepEqual(parseCsvTable(raw), [
+    ['Title', 'Notes'],
+    ['Alpha, beta', 'ok'],
+  ]);
+  assert.deepEqual(parseCsvTable(raw, { delimiter: ',' }), [['Title;Notes'], ['Alpha, beta;ok']]);
+});
+
+test('parseCsvDateValue accepts Excel month names, case-insensitive ordinals, slashes, and safe serial rounding', () => {
+  assert.deepEqual(parseCsvDateValue('15-Jun-2026'), { date: '2026-06-15' });
+  assert.deepEqual(parseCsvDateValue('15/Jun/2026'), { date: '2026-06-15' });
+  assert.deepEqual(parseCsvDateValue('Jun 16, 2026'), { date: '2026-06-16' });
+  assert.deepEqual(parseCsvDateValue('Jun 16TH, 2026'), { date: '2026-06-16' });
+  assert.deepEqual(parseCsvDateValue('15-Jun-26'), { date: '2026-06-15' });
+  assert.deepEqual(parseCsvDateValue('46188'), { date: '2026-06-15' });
+  assert.deepEqual(parseCsvDateValue('46188.625'), { date: '2026-06-15', time: '15:00' });
+  assert.deepEqual(parseCsvDateValue('46188.99999'), { date: '2026-06-16' });
+  assert.deepEqual(parseCsvDateValue('46188.0001'), { date: '2026-06-15' });
+  assert.deepEqual(parseCsvDateValue('73051'), { date: '2100-01-01' });
+  assert.equal(parseCsvDateValue('73052'), undefined);
+  assert.equal(parseCsvDateValue('12345'), undefined);
+  assert.equal(parseCsvDateValue('99999'), undefined);
+  assert.equal(parseCsvDateValue('31-Feb-2026'), undefined);
+
+  // Pathological whitespace repetition stays linear-time (no polynomial backtracking).
+  const padded = ' '.repeat(10_000);
+  assert.equal(parseCsvDateValue(`2026-06-15 12:30${padded}!`), undefined);
+  assert.equal(parseCsvDateValue(`15-Jun-2026${padded}!`), undefined);
+  assert.equal(parseCsvDateValue(`Jun 16,${padded}2026${padded}!`), undefined);
+});
+
+test('parseYotaraCsvImport preserves regional dates when unambiguous, drops ambiguous <=12 dates, and aligns sep= row numbers', () => {
+  const csv = [
+    '\uFEFFsep=;',
+    'Type;ID;Title;Status;Priority;Completed;Due Date;Due Time;Project',
+    'TASK;t-1;First task;today;high;FALSE;06/25/2026;09:30;Work',
+    'task;t-2;Second task;done;medium;TRUE;6/5/2026;;Work',
+  ].join('\r\n');
+
+  const parsed = parseYotaraCsvImport(csv, { delimiter: 'auto' });
+  assert.equal(parsed.tasks[0]?.dueDate, '2026-06-25');
+  assert.equal(parsed.tasks[0]?.dueTime, '09:30');
+  assert.equal(parsed.tasks[1]?.dueDate, '2026-06-05');
+  assert.equal(parsed.tasks[1]?.completed, true);
+
+  const ambiguousCsv = [
+    'sep=;',
+    'Type;ID;Title;Status;Priority;Completed;Due Date',
+    'task;t-1;Ambiguous <=12;upcoming;medium;No;03/04/2026',
+    'task;t-2;Ambiguous 2;upcoming;medium;No;05/06/2026',
+  ].join('\n');
+  const ambiguous = parseYotaraCsvImport(ambiguousCsv, { delimiter: 'auto' });
+  assert.equal(ambiguous.tasks[0]?.dueDate, undefined);
+  assert.equal(ambiguous.tasks[1]?.dueDate, undefined);
+  assert.ok(ambiguous.warnings.includes('Row 3: invalid Due Date "03/04/2026" dropped.'));
+  assert.ok(ambiguous.warnings.includes('Row 4: invalid Due Date "05/06/2026" dropped.'));
+});
+
+test('parseYotaraCsvImport pins synthesized-entity summaries even with 30+ other warnings and avoids premature overflow', () => {
+  const header = 'Type,ID,Title,Status,Priority,Completed,Project';
+  const rows30 = Array.from(
+    { length: 30 },
+    (_, i) => `task,t-${i},Task ${i},inbox,bad-${i},No,${i === 0 ? 'MissingProj' : ''}`,
+  );
+  const parsed = parseYotaraCsvImport([header, ...rows30].join('\n'));
+  assert.ok(
+    parsed.warnings.includes(
+      'synthesized missing project "MissingProj" referenced without a project row.',
+    ),
+  );
+  assert.ok(parsed.warnings[parsed.warnings.length - 1]?.startsWith('+ '));
+
+  // Exactly 25 lines total (24 body + 1 summary) should NOT trigger an overflow line.
+  const rows24 = Array.from(
+    { length: 24 },
+    (_, i) => `task,t-${i},Task ${i},inbox,bad-${i},No,${i === 0 ? 'MissingProj' : ''}`,
+  );
+  const exactFit = parseYotaraCsvImport([header, ...rows24].join('\n'));
+  assert.equal(exactFit.warnings.length, 25);
+  assert.ok(!exactFit.warnings.some((w) => w.startsWith('+ ')));
 });

@@ -506,7 +506,12 @@ describe('SettingsDataSectionComponent', () => {
   });
 
   describe('import modal trigger', () => {
-    it('renders an Import button and opens the import modal when clicked', () => {
+    it('renders an Import button, Experimental badge, and opens the import modal when clicked', () => {
+      const badge = fixture.debugElement.query(By.css('.experimental-badge'))?.nativeElement as
+        | HTMLElement
+        | undefined;
+      expect(badge?.textContent?.trim()).toBe('Experimental');
+
       const importBtn = fixture.debugElement.query(By.css('.import-button'))?.nativeElement as
         | HTMLButtonElement
         | undefined;

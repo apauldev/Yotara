@@ -2,7 +2,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   YOTARA_IMPORT_MAX_FILE_BYTES,
-  YOTARA_IMPORT_MAX_WARNINGS,
   buildYotaraCsvExportRows,
   getYotaraCsvColumns,
   type Label,
@@ -123,7 +122,7 @@ describe('ImportDataModalComponent', () => {
     expect(component.fileError()).toContain('NUL');
   });
 
-  it('parses a valid Yotara CSV into preview counts and caps warnings at 25', async () => {
+  it('parses a valid Yotara CSV into preview counts and groups repeated warnings', async () => {
     const projects: Project[] = [
       {
         id: 'proj-1',
@@ -186,12 +185,14 @@ describe('ImportDataModalComponent', () => {
 
     expect(component.step()).toBe('preview');
     expect(component.parsed()?.tasks.length).toBe(28);
-    expect(component.parsed()?.warnings.length).toBe(28);
-    expect(component.previewWarnings().length).toBe(YOTARA_IMPORT_MAX_WARNINGS + 1);
-    expect(component.previewWarnings()[YOTARA_IMPORT_MAX_WARNINGS]).toContain('+ 3 more warnings');
+    // All 28 orphan warnings share one reason, so they group into a single line.
+    expect(component.parsed()?.warnings.length).toBe(1);
+    expect(component.parsed()?.warnings[0]).toContain('Rows 2, 3, 4 (+25 more):');
+    expect(component.parsed()?.warnings[0]).toContain('parent task "missing-parent" not found');
+    expect(component.previewWarnings().length).toBe(1);
 
     const warningItems = fixture.nativeElement.querySelectorAll('.warning-list li');
-    expect(warningItems.length).toBe(YOTARA_IMPORT_MAX_WARNINGS + 1);
+    expect(warningItems.length).toBe(1);
   });
 
   it('reuses the exact same idempotencyKey across failed retry and completes Done step with merge notice', async () => {
@@ -256,6 +257,7 @@ describe('ImportDataModalComponent', () => {
 
   it('emits close and resets back to select when Done is clicked', async () => {
     spyOn(component.close, 'emit');
+    spyOn(component.imported, 'emit');
 
     const csv = makeYotaraCsv([
       {
@@ -280,6 +282,7 @@ describe('ImportDataModalComponent', () => {
     fixture.detectChanges();
 
     expect(component.step()).toBe('done');
+    expect(component.imported.emit).toHaveBeenCalledWith(defaultResult);
 
     const doneButton = fixture.nativeElement.querySelector(
       '.footer-actions .primary-button',
@@ -290,5 +293,233 @@ describe('ImportDataModalComponent', () => {
     expect(component.close.emit).toHaveBeenCalled();
     expect(component.step()).toBe('select');
     expect(component.parsed()).toBeNull();
+  });
+
+  function setSelectValue(select: HTMLSelectElement, value: string): void {
+    select.value = value;
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
+
+  it('routes a Todoist export through the mapper step into a normalized import', async () => {
+    let submittedPayload: YotaraImportPayload | undefined;
+    taskServiceSpy.importData.and.callFake(async (payload: YotaraImportPayload) => {
+      submittedPayload = payload;
+      return defaultResult;
+    });
+
+    const todoistCsv = [
+      'TYPE,CONTENT,DESCRIPTION,PRIORITY,INDENT,DATE',
+      'section,Work,,,,',
+      'task,Buy milk @home,2%,1,1,2026-03-04',
+      'task,Sub task,,3,2,',
+    ].join('\n');
+    await component.processFile(new File([todoistCsv], 'todoist.csv', { type: 'text/csv' }));
+    fixture.detectChanges();
+
+    expect(component.step()).toBe('map');
+    expect(component.isExternalImport()).toBe(true);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Detected: Todoist');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Experimental');
+
+    const titleSelect = fixture.nativeElement.querySelector(
+      'select[data-header="CONTENT"]',
+    ) as HTMLSelectElement;
+    expect(titleSelect.value).toBe('title');
+
+    const defaultProjectInput = fixture.nativeElement.querySelector(
+      'input[aria-label="Default project"]',
+    ) as HTMLInputElement;
+    defaultProjectInput.value = 'Todoist import';
+    defaultProjectInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const continueButton = fixture.nativeElement.querySelector(
+      '.footer-actions .primary-button',
+    ) as HTMLButtonElement;
+    continueButton.click();
+    fixture.detectChanges();
+
+    expect(component.step()).toBe('preview');
+    expect(component.parsed()?.tasks.map((task) => task.title)).toEqual(['Buy milk', 'Sub task']);
+
+    const importButton = fixture.nativeElement.querySelector(
+      '.footer-actions .primary-button',
+    ) as HTMLButtonElement;
+    importButton.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.step()).toBe('done');
+    expect(submittedPayload).toBeDefined();
+    expect(submittedPayload?.projects.map((project) => project.name)).toEqual(['Todoist import']);
+    expect(submittedPayload?.sections.map((section) => section.name)).toEqual(['Work']);
+    expect(submittedPayload?.tasks[0]?.priority).toBe('high');
+    expect(submittedPayload?.tasks[0]?.labels).toEqual(['home']);
+    expect(submittedPayload?.tasks[1]?.parentSourceId).toBe(submittedPayload?.tasks[0]?.sourceId);
+  });
+
+  it('surfaces only unrecognized status values in the value mapper', async () => {
+    const csv = ['Name,Status,Priority', 'Alpha,Bloqueado,Alta', 'Beta,En curso,Media'].join('\n');
+    await component.processFile(new File([csv], 'custom.csv', { type: 'text/csv' }));
+    fixture.detectChanges();
+
+    expect(component.step()).toBe('map');
+    const hostText = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(hostText).toContain('Unrecognized Status values');
+    expect(hostText).toContain('"Bloqueado"');
+    const unresolvedSelect = fixture.nativeElement.querySelector(
+      'select[data-field="status"][data-raw-value="Bloqueado"]',
+    ) as HTMLSelectElement | null;
+    expect(unresolvedSelect).not.toBeNull();
+    // "En curso" and "Alta" auto-resolve from the generic vocabulary.
+    expect(fixture.nativeElement.querySelector('select[data-raw-value="En curso"]')).toBeNull();
+
+    setSelectValue(unresolvedSelect as HTMLSelectElement, 'archived');
+
+    const continueButton = fixture.nativeElement.querySelector(
+      '.footer-actions .primary-button',
+    ) as HTMLButtonElement;
+    continueButton.click();
+    fixture.detectChanges();
+
+    expect(component.step()).toBe('preview');
+    const alpha = component.parsed()?.tasks.find((task) => task.title === 'Alpha');
+    const beta = component.parsed()?.tasks.find((task) => task.title === 'Beta');
+    expect(alpha?.status).toBe('archived');
+    expect(beta?.status).toBe('today');
+    expect(beta?.priority).toBe('medium');
+  });
+
+  it('keeps Continue disabled until a column maps to Title', async () => {
+    await component.processFile(new File(['Foo,Bar\nx,y'], 'custom.csv', { type: 'text/csv' }));
+    fixture.detectChanges();
+
+    expect(component.step()).toBe('map');
+    const continueButton = fixture.nativeElement.querySelector(
+      '.footer-actions .primary-button',
+    ) as HTMLButtonElement;
+    expect(continueButton.disabled).toBe(true);
+
+    const fooSelect = fixture.nativeElement.querySelector(
+      'select[data-header="Foo"]',
+    ) as HTMLSelectElement;
+    setSelectValue(fooSelect, 'title');
+    expect(continueButton.disabled).toBe(false);
+  });
+
+  it('rejects header-only external CSV files cleanly on select', async () => {
+    await component.processFile(
+      new File(['Title,Priority\n'], 'empty-rows.csv', { type: 'text/csv' }),
+    );
+    fixture.detectChanges();
+
+    expect(component.step()).toBe('select');
+    expect(component.fileError()).toContain('headers only');
+  });
+
+  it('disambiguates duplicate or unnamed headers so each column maps independently', async () => {
+    const csv = ['Date,Date,,Title', '2026-03-04,ignored,work,Fix leak'].join('\n');
+    await component.processFile(new File([csv], 'dups.csv', { type: 'text/csv' }));
+    fixture.detectChanges();
+
+    expect(component.tableHeaders()).toEqual(['Date', 'Date (2)', 'Column 3', 'Title']);
+    const col3Select = fixture.nativeElement.querySelector(
+      'select[data-header="Column 3"]',
+    ) as HTMLSelectElement | null;
+    expect(col3Select).not.toBeNull();
+    setSelectValue(col3Select as HTMLSelectElement, 'project');
+
+    const continueButton = fixture.nativeElement.querySelector(
+      '.footer-actions .primary-button',
+    ) as HTMLButtonElement;
+    continueButton.click();
+    fixture.detectChanges();
+
+    expect(component.step()).toBe('preview');
+    expect(component.parsed()?.tasks[0]?.dueDate).toBe('2026-03-04');
+    expect(component.parsed()?.tasks[0]?.projectName).toBe('work');
+  });
+
+  it('resets label separator and warns on missing default project or truncated values', async () => {
+    const tooManyStatuses = Array.from({ length: 55 }, (_, i) => `Task ${i},CustomState-${i}`).join(
+      '\n',
+    );
+    const tickTickCsv = [
+      'Folder Name,List Name,Title,Status,Column Name,taskId',
+      ',Work,Plan,UnknownState,Doing,tt-1',
+    ].join('\n');
+    await component.processFile(new File([tickTickCsv], 'ticktick.csv', { type: 'text/csv' }));
+    fixture.detectChanges();
+
+    expect(component.labelSeparatorChoice()).toBe(',');
+    const statusSelect = fixture.nativeElement.querySelector(
+      'select[data-raw-value="UnknownState"]',
+    ) as HTMLSelectElement;
+    setSelectValue(statusSelect, 'today');
+
+    const presetSelect = fixture.nativeElement.querySelector(
+      'select[aria-label="Source format"]',
+    ) as HTMLSelectElement;
+    setSelectValue(presetSelect, 'generic');
+    expect(component.labelSeparatorChoice()).toBe('auto');
+    expect(component.userValueMap()).toEqual({});
+
+    const customCsv = [
+      'Title,Status,Section',
+      'Alpha,Weird,Doing',
+      tooManyStatuses.replace(/Task /g, 'T'),
+    ].join('\n');
+    await component.processFile(new File([customCsv], 'many.csv', { type: 'text/csv' }));
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Sections require a project in Yotara');
+    expect(text).toContain('Showing the first 50 unrecognized status values');
+  });
+
+  it('re-parses rows and resets stale user value mappings when changing delimiter', async () => {
+    const ambiguousCsv = ['Title,Extra;Status', 'Alpha,1;Weird', 'Beta,2;Weird'].join('\n');
+    await component.processFile(new File([ambiguousCsv], 'mixed.csv', { type: 'text/csv' }));
+    fixture.detectChanges();
+
+    expect(component.tableHeaders()).toEqual(['Title', 'Extra;Status']);
+    const extraSelect = fixture.nativeElement.querySelector(
+      'select[data-header="Extra;Status"]',
+    ) as HTMLSelectElement;
+    setSelectValue(extraSelect, 'status');
+
+    const rawSelect = fixture.nativeElement.querySelector(
+      'select[data-raw-value="1;Weird"]',
+    ) as HTMLSelectElement;
+    setSelectValue(rawSelect, 'today');
+    expect(component.userValueMap()).toEqual({ status: { '1;Weird': 'today' } });
+
+    const delimiterSelect = fixture.nativeElement.querySelector(
+      'select[aria-label="Delimiter"]',
+    ) as HTMLSelectElement;
+    setSelectValue(delimiterSelect, ';');
+
+    expect(component.delimiterChoice()).toBe(';');
+    expect(component.tableHeaders()).toEqual(['Title,Extra', 'Status']);
+    expect(component.userValueMap()).toEqual({});
+    const weirdSelect = fixture.nativeElement.querySelector(
+      'select[data-raw-value="Weird"]',
+    ) as HTMLSelectElement | null;
+    expect(weirdSelect).not.toBeNull();
+  });
+
+  it('routes CSVs sharing the native headers but using external Type/Status values into the mapper', async () => {
+    const csv = [
+      'Type,ID,Title,Status,Priority,Completed',
+      'Bug,BUG-1,Fix login,In Progress,Urgent,No',
+    ].join('\n');
+    await component.processFile(new File([csv], 'tracker.csv', { type: 'text/csv' }));
+    fixture.detectChanges();
+
+    expect(component.step()).toBe('map');
+    expect(component.isExternalImport()).toBe(true);
+    expect(fixture.nativeElement.querySelector('.modal-card-full-height')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.modal-body-scroll')).not.toBeNull();
   });
 });
