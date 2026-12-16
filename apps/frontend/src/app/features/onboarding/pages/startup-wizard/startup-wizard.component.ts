@@ -544,17 +544,23 @@ export class StartupWizardComponent {
   }
 
   onCsvImported(result: YotaraImportResult): void {
+    const prev = this.draft().importedCounts;
     const importedCounts: WizardImportCounts = {
-      tasks: result.created.tasks,
-      projects: result.created.projects,
-      labels: result.created.labels,
+      tasks: (prev?.tasks ?? 0) + result.created.tasks,
+      projects: (prev?.projects ?? 0) + result.created.projects,
+      labels: (prev?.labels ?? 0) + result.created.labels,
     };
 
-    if (!this.draft().starterTouched) {
-      // Avoid cluttering an imported workspace with untouched starter boilerplate.
+    const current = this.draft();
+    if (!current.starterTouched) {
+      // Uncheck only untouched default boilerplate, preserving any custom entries on restored drafts.
       this.patchDraft({
-        starterProjects: defaultProjectDrafts(false),
-        starterLabels: defaultLabelDrafts(false),
+        starterProjects: current.starterProjects.map((project) =>
+          project.isDefault ? { ...project, selected: false } : project,
+        ),
+        starterLabels: current.starterLabels.map((label) =>
+          label.isDefault ? { ...label, selected: false } : label,
+        ),
         importedCounts,
       });
       return;

@@ -902,4 +902,40 @@ describe('StartupWizardComponent', () => {
     ).toBeTrue();
     expect(component.draft().starterLabels.every((l) => l.selected)).toBeTrue();
   });
+
+  it('accumulates importedCounts across multiple imports and preserves pre-upgrade custom entries', async () => {
+    await create({
+      query: { step: 'starter' },
+      storedDraft: {
+        savedAt: Date.now(),
+        draft: {
+          step: 'starter',
+          starterProjects: [
+            { name: 'Work', selected: true, isDefault: true },
+            { name: 'Custom Legacy', color: 'clay', selected: true, isDefault: false },
+          ] as any,
+        },
+      },
+    });
+
+    expect(component.draft().starterTouched).toBeFalse();
+
+    component.onCsvImported({
+      created: { projects: 1, sections: 0, labels: 2, tasks: 5 },
+      matched: { projects: 0, sections: 0, labels: 0 },
+      warnings: [],
+    });
+    component.onCsvImported({
+      created: { projects: 1, sections: 1, labels: 1, tasks: 3 },
+      matched: { projects: 0, sections: 0, labels: 0 },
+      warnings: [],
+    });
+    fixture.detectChanges();
+
+    expect(component.draft().starterProjects.find((p) => p.name === 'Work')?.selected).toBeFalse();
+    expect(
+      component.draft().starterProjects.find((p) => p.name === 'Custom Legacy')?.selected,
+    ).toBeTrue();
+    expect(component.importedSummary()).toBe('Imported 8 tasks, 2 new projects, 3 new labels.');
+  });
 });
