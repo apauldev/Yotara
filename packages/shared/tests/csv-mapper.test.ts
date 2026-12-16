@@ -458,3 +458,66 @@ test('TickTick preset keeps Is All Day UTC-midnight dates unshifted and strips d
   assert.equal(timed.dueDate, '2026-06-06');
   assert.equal(timed.dueTime, '14:30');
 });
+
+test('Completed At timestamps resolve to completed without triggering invalid value warnings', () => {
+  assert.equal(resolveCsvMappedValue('completed', '2026-05-10T12:30:00.000Z'), 'Yes');
+  assert.equal(resolveCsvMappedValue('completed', '10.05.2026 09:30'), 'Yes');
+  assert.equal(isCsvValueAutoResolved('completed', '2026-05-03T12:00:00Z'), true);
+  assert.equal(resolveCsvMappedValue('completed', '31/02/2026'), undefined);
+  assert.equal(resolveCsvMappedValue('completed', '2026-02-29'), undefined);
+
+  const headers = ['Task ID', 'Name', 'Completed At', 'Due Date'];
+  const parsed = compile(
+    table(headers, [
+      ['a-1', 'Done via timestamp', '2026-05-10T12:30:00.000Z', '2026-06-01'],
+      ['a-2', 'Still open', '', '2026-06-02'],
+    ]),
+    { columnMap: autoMapCsvColumns(headers) },
+    { timeZone: 'UTC', nowIso: '2026-12-15T10:00:00.000Z' },
+  );
+
+  const done = parsed.tasks.find((task) => task.sourceId === 'a-1');
+  const open = parsed.tasks.find((task) => task.sourceId === 'a-2');
+  assert.equal(done?.completed, true);
+  assert.equal(done?.status, 'done');
+  assert.equal(open?.completed, false);
+  assert.equal(open?.status, 'upcoming');
+  assert.deepEqual(parsed.warnings, []);
+});
+
+test('handles ClickUp null parent sentinel, bracketed/hashed tags, and dueTime without dueDate', () => {
+  const headers = ['Task ID', 'Task Name', 'Parent ID', 'Tags', 'Due Time'];
+  const parsed = compile(
+    table(headers, [
+      ['cu-1', 'Root release', 'null', '[release, ops]', '10:00'],
+      ['cu-2', 'Empty brackets', 'none', '[]', ''],
+      ['cu-3', 'Json tags & hashtags', 'nil', '["#urgent", "C#"]', ''],
+    ]),
+    { columnMap: autoMapCsvColumns(headers) },
+    { timeZone: 'UTC', nowIso: '2026-12-15T10:00:00.000Z' },
+  );
+
+  assert.equal(parsed.tasks[0]?.parentSourceId, undefined);
+  assert.equal(parsed.tasks[0]?.dueTime, undefined);
+  assert.deepEqual(parsed.tasks[0]?.labels, ['release', 'ops']);
+  assert.deepEqual(parsed.tasks[1]?.labels, []);
+  assert.deepEqual(parsed.tasks[2]?.labels, ['urgent', 'C#']);
+
+  assert.deepEqual(parsed.warnings, ['Row 2: Due Time "10:00" dropped without a valid Due Date.']);
+});
+
+test('external compile suppresses entity synthesis noise so real errors remain visible past 25 labels', () => {
+  const manyLabels = Array.from({ length: 52 }, (_, i) => `l${i}`).join(', ');
+  const headers = ['Title', 'Project', 'Labels', 'Due Date'];
+  const parsed = compile(
+    table(headers, [['Loaded task', 'BigProj', manyLabels, 'next Friday']]),
+    { columnMap: autoMapCsvColumns(headers) },
+    { timeZone: 'UTC', nowIso: '2026-12-15T10:00:00.000Z' },
+  );
+
+  assert.equal(parsed.labels.length, 51);
+  assert.equal(parsed.tasks[0]?.labels.length, 50);
+  assert.ok(parsed.warnings.some((w) => w.includes('invalid Due Date "next Friday" dropped')));
+  assert.ok(parsed.warnings.some((w) => w.includes('exceeded 50 labels')));
+  assert.ok(!parsed.warnings.some((w) => w.includes('synthesized')));
+});

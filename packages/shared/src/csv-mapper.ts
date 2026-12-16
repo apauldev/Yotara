@@ -25,7 +25,7 @@ export interface CsvWarningAggregatorInstance {
 export interface CsvMapperDeps extends YotaraCsvImportDeps {
   normalizeCsvImportRows: (
     groups: CsvImportRowGroups,
-    options?: { nowIso?: string },
+    options?: { nowIso?: string; warnOnSynthesizedEntities?: boolean },
   ) => ParsedYotaraCsvImport;
   parseCsvDateValue: (raw: string, options?: ParseCsvDateOptions) => ParsedCsvDateValue | undefined;
   inferCsvDateOrder: (values: Iterable<string>) => CsvDateOrder | undefined;
@@ -282,6 +282,68 @@ const GENERIC_COMPLETED_VALUES: Record<string, string> = {
   '0': 'No',
 };
 
+const ISO_COMPLETED_DATE_RE =
+  /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*([AaPp][Mm])?\s*([Zz]|[+-]\d{2}:?\d{2})?)?$/;
+const REGIONAL_COMPLETED_DATE_RE =
+  /^(\d{1,2})([-./])(\d{1,2})\2(\d{2}|\d{4})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*([AaPp][Mm])?\s*([Zz]|[+-]\d{2}:?\d{2})?)?$/;
+
+function isValidMonthDay(year: number, month: number, day: number): boolean {
+  if (month < 1 || month > 12 || day < 1) {
+    return false;
+  }
+  const maxDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return day <= maxDay;
+}
+
+function hasValidOptionalTimeAndZone(
+  hourRaw: string | undefined,
+  minuteRaw: string | undefined,
+  secondRaw: string | undefined,
+  ampm: string | undefined,
+  zone: string | undefined,
+): boolean {
+  if (minuteRaw !== undefined) {
+    const hour = Number(hourRaw);
+    const minute = Number(minuteRaw);
+    const second = secondRaw ? Number(secondRaw) : 0;
+    if (ampm) {
+      if (hour < 1 || hour > 12) return false;
+    } else if (hour > 23) {
+      return false;
+    }
+    if (minute > 59 || second > 59) return false;
+  }
+  if (zone && zone.toLowerCase() !== 'z') {
+    const digits = zone.slice(1).replace(':', '');
+    if (Number(digits.slice(0, 2)) > 23 || Number(digits.slice(2, 4)) > 59) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function looksLikeCompletedDateValue(trimmed: string): boolean {
+  const iso = ISO_COMPLETED_DATE_RE.exec(trimmed);
+  if (iso) {
+    const year = Number(iso[1]);
+    return (
+      isValidMonthDay(year, Number(iso[2]), Number(iso[3])) &&
+      hasValidOptionalTimeAndZone(iso[4], iso[5], iso[6], iso[7], iso[8])
+    );
+  }
+  const reg = REGIONAL_COMPLETED_DATE_RE.exec(trimmed);
+  if (!reg) {
+    return false;
+  }
+  const first = Number(reg[1]);
+  const second = Number(reg[3]);
+  const year = reg[4].length === 2 ? 2000 + Number(reg[4]) : Number(reg[4]);
+  return (
+    (isValidMonthDay(year, first, second) || isValidMonthDay(year, second, first)) &&
+    hasValidOptionalTimeAndZone(reg[5], reg[6], reg[7], reg[8], reg[9])
+  );
+}
+
 function lookupValueMap(
   map: Readonly<Record<string, string>> | undefined,
   rawTrimmed: string,
@@ -327,7 +389,14 @@ export function resolveCsvMappedValue(
   if (field === 'status') {
     return GENERIC_STATUS_VALUES[key] ?? GENERIC_STATUS_VALUES[trimmed.toLowerCase()];
   }
-  return GENERIC_COMPLETED_VALUES[key] ?? GENERIC_COMPLETED_VALUES[trimmed.toLowerCase()];
+  const completed =
+    GENERIC_COMPLETED_VALUES[key] ?? GENERIC_COMPLETED_VALUES[trimmed.toLowerCase()];
+  if (completed !== undefined) {
+    return completed;
+  }
+  // External tools (Asana "Completed At", Linear "Completed") store timestamps
+  // rather than Yes/No booleans; non-empty valid dates mean the task was completed.
+  return looksLikeCompletedDateValue(trimmed) ? 'Yes' : undefined;
 }
 
 /** Whether this value needs no user decision (preset/generic resolution covers it). */
@@ -968,25 +1037,48 @@ function splitExternalLabels(
   cell: string,
   separator: CsvImportMappingConfig['labelSeparator'],
 ): string[] {
-  if (!cell.trim()) {
+  const trimmed = cell.trim();
+  if (!trimmed) {
     return [];
   }
-  let parts: string[];
-  if (separator && separator !== 'auto') {
-    parts = separator === ';' ? splitEscapedSemicolonLabels(cell) : cell.split(separator);
-  } else if (cell.includes(';')) {
-    parts = splitEscapedSemicolonLabels(cell);
-  } else if (cell.includes('|')) {
-    parts = cell.split('|');
-  } else if (cell.includes(',')) {
-    parts = cell.split(',');
-  } else {
-    parts = [cell];
+  let parts: string[] | undefined;
+  let source = trimmed;
+  if (source.startsWith('[') && source.endsWith(']')) {
+    try {
+      const parsed: unknown = JSON.parse(source);
+      if (
+        Array.isArray(parsed) &&
+        parsed.every((item): item is string => typeof item === 'string')
+      ) {
+        parts = parsed;
+      }
+    } catch {
+      // Unquoted bracketed arrays such as ClickUp's `[release, ops]`
+    }
+    if (!parts) {
+      source = source.slice(1, -1).trim();
+      if (!source) {
+        return [];
+      }
+    }
+  }
+  if (!parts) {
+    if (separator && separator !== 'auto') {
+      parts = separator === ';' ? splitEscapedSemicolonLabels(source) : source.split(separator);
+    } else if (source.includes(';')) {
+      parts = splitEscapedSemicolonLabels(source);
+    } else if (source.includes('|')) {
+      parts = source.split('|');
+    } else if (source.includes(',')) {
+      parts = source.split(',');
+    } else {
+      parts = [source];
+    }
   }
   const seen = new Set<string>();
   const labels: string[] = [];
   for (const part of parts) {
-    const token = part.trim().replace(/^@/, '');
+    const token = part.trim().replace(/^[@#]/, '');
     if (!token) {
       continue;
     }
@@ -1215,7 +1307,12 @@ export function createCompileExternalCsvImport(deps: CsvMapperDeps) {
         const parsedTimeOfDay = parseDueTimeCell(dueTimeCell);
         if (parsedTimeOfDay && record.dueDate) {
           record.dueTime = parsedTimeOfDay;
-        } else if (!parsedTimeOfDay) {
+        } else if (parsedTimeOfDay) {
+          warnings.add(
+            rowNumber,
+            `Due Time "${dueTimeCell.trim()}" dropped without a valid Due Date.`,
+          );
+        } else {
           warnings.add(rowNumber, `invalid Due Time "${dueTimeCell.trim()}" dropped.`);
         }
       }
@@ -1268,6 +1365,7 @@ export function createCompileExternalCsvImport(deps: CsvMapperDeps) {
       }
       byTitle.set(titleKey, [...(byTitle.get(titleKey) ?? []), task]);
     }
+    const EMPTY_PARENT_REF_SENTINELS = new Set(['null', 'nil', 'none']);
     for (const task of pendingTasks) {
       const parentRef = task.record.parentTaskId?.trim();
       if (!parentRef || knownIds.has(parentRef)) {
@@ -1284,6 +1382,8 @@ export function createCompileExternalCsvImport(deps: CsvMapperDeps) {
           `parent task "${parentRef}" is ambiguous (multiple tasks share that title); promoted to top-level task.`,
         );
         delete task.record.parentTaskId;
+      } else if (EMPTY_PARENT_REF_SENTINELS.has(parentRef.toLowerCase())) {
+        delete task.record.parentTaskId;
       } else {
         warnings.add(
           task.rowNumber,
@@ -1299,7 +1399,12 @@ export function createCompileExternalCsvImport(deps: CsvMapperDeps) {
       labels: [],
       tasks: pendingTasks.map((task) => sourceRowFromRecord(task.rowNumber, task.record)),
     };
-    const parsed = normalizeCsvImportRows(groups, { nowIso: options.nowIso });
+    // External CSVs have no separate project/section/label definition rows, so
+    // discovering them on task rows is expected rather than a warning.
+    const parsed = normalizeCsvImportRows(groups, {
+      nowIso: options.nowIso,
+      warnOnSynthesizedEntities: false,
+    });
     return { ...parsed, warnings: [...warnings.toArray(), ...parsed.warnings] };
   };
 }

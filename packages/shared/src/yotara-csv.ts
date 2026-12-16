@@ -1205,9 +1205,10 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
 
   return function normalizeCsvImportRows(
     groups: CsvImportRowGroups,
-    options: Pick<ParseYotaraCsvOptions, 'nowIso'> = {},
+    options: Pick<ParseYotaraCsvOptions, 'nowIso'> & { warnOnSynthesizedEntities?: boolean } = {},
   ): ParsedYotaraCsvImport {
     const nowIso = options.nowIso ?? new Date().toISOString();
+    const warnOnSynthesizedEntities = options.warnOnSynthesizedEntities ?? true;
     // Collect through the aggregator so warnings come back as grouped
     // reason lines (capped like the display lists) instead of one string
     // per affected row.
@@ -1217,6 +1218,9 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
         warningAggregator.addMessage(message);
       },
     };
+    const synthesizedProjectNames: string[] = [];
+    const synthesizedSectionNames: string[] = [];
+    const synthesizedLabelNames: string[] = [];
 
     const {
       projects: rawProjects,
@@ -1341,9 +1345,7 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
       projects.push(synthesized);
       projectByKey.set(key, synthesized);
       if (rowNumber !== undefined) {
-        warnings.push(
-          `Row ${rowNumber}: synthesized missing project "${projectName}" referenced without a project row.`,
-        );
+        synthesizedProjectNames.push(`"${projectName}"`);
       }
       return synthesized;
     };
@@ -1406,9 +1408,7 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
       };
       sections.push(synthesized);
       sectionByKey.set(secKey, synthesized);
-      warnings.push(
-        `Row ${rowNumber}: synthesized missing section "${sectionName}" in project "${project.name}".`,
-      );
+      synthesizedSectionNames.push(`"${sectionName}" in "${project.name}"`);
       return synthesized;
     };
 
@@ -1466,7 +1466,7 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
       labelByKey.set(key, label);
     }
 
-    const ensureLabel = (labelName: string, rowNumber: number): ImportLabelInput => {
+    const ensureLabel = (labelName: string): ImportLabelInput => {
       const key = nameKey(labelName);
       const existing = labelByKey.get(key);
       if (existing) {
@@ -1481,9 +1481,7 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
       };
       labels.push(synthesized);
       labelByKey.set(key, synthesized);
-      warnings.push(
-        `Row ${rowNumber}: synthesized missing label "${labelName}" referenced without a label row.`,
-      );
+      synthesizedLabelNames.push(`"${labelName}"`);
       return synthesized;
     };
 
@@ -1638,7 +1636,7 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
       if (rawLabels) {
         for (const labelName of splitEscapedTaskLabels(rawLabels)) {
           if (!labelName) continue;
-          const label = ensureLabel(labelName, row.rowNumber);
+          const label = ensureLabel(labelName);
           const key = nameKey(label.name);
           if (taskLabelKeys.has(key)) continue;
           if (taskLabelNames.length >= YOTARA_IMPORT_MAX_TASK_LABELS) {
@@ -1787,6 +1785,44 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
       }
 
       subtaskCount += 1;
+    }
+
+    if (warnOnSynthesizedEntities) {
+      const addSynthesizedSummary = (
+        singular: string,
+        plural: string,
+        names: string[],
+        suffix: string,
+      ) => {
+        if (names.length === 0) return;
+        if (names.length === 1) {
+          warningAggregator.addUnrowed(`synthesized missing ${singular} ${names[0]} ${suffix}.`);
+          return;
+        }
+        const shown = names.slice(0, 3).join(', ');
+        const overflow = names.length > 3 ? ` (+${names.length - 3} more)` : '';
+        warningAggregator.addUnrowed(
+          `synthesized ${names.length} missing ${plural} ${suffix}: ${shown}${overflow}.`,
+        );
+      };
+      addSynthesizedSummary(
+        'project',
+        'projects',
+        synthesizedProjectNames,
+        'referenced without a project row',
+      );
+      addSynthesizedSummary(
+        'section',
+        'sections',
+        synthesizedSectionNames,
+        'referenced without a section row',
+      );
+      addSynthesizedSummary(
+        'label',
+        'labels',
+        synthesizedLabelNames,
+        'referenced without a label row',
+      );
     }
 
     return {

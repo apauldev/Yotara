@@ -859,3 +859,23 @@ test('parseYotaraCsvImport groups repeated per-row warnings into reason lines', 
     'Rows 2, 3, 4 (+5 more): invalid Priority "bogus" defaulted to "medium".',
   ]);
 });
+
+test('parseYotaraCsvImport summarizes synthesized entities so they never crowd out error warnings', () => {
+  const fiftyTwoLabels = Array.from({ length: 52 }, (_, i) => `l${i}`).join('; ');
+  const csv = [
+    'Type,ID,Title,Status,Priority,Completed,Due Date,Labels,Parent Task ID',
+    `task,t-1,Root,inbox,medium,No,demain,"${fiftyTwoLabels}",missing-parent`,
+  ].join('\n');
+
+  const parsed = parseYotaraCsvImport(csv);
+
+  assert.ok(parsed.warnings.some((w) => w.includes('invalid Due Date "demain" dropped')));
+  assert.ok(parsed.warnings.some((w) => w.includes('exceeded 50 labels')));
+  assert.ok(parsed.warnings.some((w) => w.includes('parent task "missing-parent" not found')));
+  assert.ok(
+    parsed.warnings.some((w) =>
+      w.includes('synthesized 51 missing labels referenced without a label row'),
+    ),
+  );
+  assert.ok(parsed.warnings.length <= 5);
+});
