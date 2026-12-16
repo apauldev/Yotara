@@ -32,8 +32,19 @@ interface UnresolvedValuesSummary {
     <div class="step-content">
       @if (detectedPreset; as preset) {
         <div class="banner banner-info" role="status">
-          <strong>Detected: {{ preset.label }}</strong>
-          <span>We've pre-filled the mapping below — adjust anything that looks off.</span>
+          <div class="banner-heading-row">
+            <strong>Detected: {{ preset.label }}</strong>
+            <span class="experimental-badge">Experimental</span>
+          </div>
+          <span>We've pre-filled the mapping below — review carefully on the next screen.</span>
+        </div>
+      } @else {
+        <div class="banner banner-info" role="status">
+          <div class="banner-heading-row">
+            <strong>External CSV mapping</strong>
+            <span class="experimental-badge">Experimental</span>
+          </div>
+          <span>Check the parsed preview and warnings carefully before importing.</span>
         </div>
       }
 
@@ -240,6 +251,25 @@ interface UnresolvedValuesSummary {
       .banner-info {
         background: var(--surface-container-low);
         color: var(--on-surface);
+      }
+
+      .banner-heading-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+      }
+
+      .experimental-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.12rem 0.5rem;
+        border-radius: 999px;
+        background: var(--warning-soft);
+        color: var(--status-pending);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
       }
 
       .mapper-controls {

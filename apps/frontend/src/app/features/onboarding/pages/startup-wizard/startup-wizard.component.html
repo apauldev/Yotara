@@ -294,6 +294,25 @@
             one. Defaults can be renamed later; labels can also be deleted.
           </p>
 
+          <article class="import-starter-card">
+            <div class="import-starter-copy">
+              <div class="import-heading-row">
+                <h2>Or import existing tasks from CSV</h2>
+                <span class="experimental-badge">Experimental</span>
+              </div>
+              <p>
+                Upload a Yotara CSV, or try experimental column mapping for Todoist, TickTick, and
+                custom CSVs. Imported items are added right away.
+              </p>
+              @if (importedSummary(); as summary) {
+                <p class="import-summary-note" role="status">{{ summary }}</p>
+              }
+            </div>
+            <button type="button" class="secondary-button" (click)="openImportModal()">
+              Import CSV
+            </button>
+          </article>
+
           <section class="settings-section" aria-labelledby="wizard-projects-heading">
             <div class="section-heading-row">
               <h2 id="wizard-projects-heading">Projects</h2>
@@ -598,8 +617,15 @@
             <div class="summary-row summary-row-wide">
               <dt>Starter content</dt>
               <dd>
+                @if (importedSummary(); as summary) {
+                  <span class="import-summary-inline">{{ summary }}</span>
+                }
                 @if (starterIsEmpty()) {
-                  You will start with an empty workspace.
+                  @if (importedSummary()) {
+                    No extra starter defaults selected.
+                  } @else {
+                    You will start with an empty workspace.
+                  }
                 } @else {
                   {{ selectedProjectCount() }} projects and {{ selectedLabelCount() }} labels will
                   be created.
@@ -764,5 +790,11 @@
     (save)="onAvatarSaved($event)"
     (remove)="onAvatarRemoved()"
     (close)="isAvatarEditorOpen.set(false)"
+  />
+
+  <app-import-data-modal
+    [open]="isImportOpen()"
+    (imported)="onCsvImported($event)"
+    (close)="closeImportModal()"
   />
 </div>

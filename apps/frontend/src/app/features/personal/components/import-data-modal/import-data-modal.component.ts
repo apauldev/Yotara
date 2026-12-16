@@ -77,8 +77,8 @@ const SAMPLE_TASK_LIMIT = 5;
       <p modal-subtitle class="modal-subtitle">
         @switch (step()) {
           @case ('select') {
-            Choose a CSV file to review before importing. Yotara exports import directly; files from
-            other apps will ask you to map their columns first.
+            Choose a CSV file to review before importing. Yotara exports import directly; mapping
+            for other apps and custom CSVs is experimental.
           }
           @case ('map') {
             Map each column to a Yotara field, and translate any values we don't recognize.
@@ -597,6 +597,7 @@ export class ImportDataModalComponent implements OnChanges {
 
   @Input() open = false;
   @Output() readonly close = new EventEmitter<void>();
+  @Output() readonly imported = new EventEmitter<YotaraImportResult>();
 
   readonly maxFileSizeMb = Math.round(YOTARA_IMPORT_MAX_FILE_BYTES / (1024 * 1024));
 
@@ -982,6 +983,7 @@ export class ImportDataModalComponent implements OnChanges {
       const importResult = await this.taskService.importData(payload, { skipErrorToast: true });
       this.result.set(importResult);
       this.step.set('done');
+      this.imported.emit(importResult);
     } catch (error) {
       this.submitError.set(this.describeSubmitError(error));
     } finally {

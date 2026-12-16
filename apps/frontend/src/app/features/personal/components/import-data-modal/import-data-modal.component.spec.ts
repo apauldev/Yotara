@@ -257,6 +257,7 @@ describe('ImportDataModalComponent', () => {
 
   it('emits close and resets back to select when Done is clicked', async () => {
     spyOn(component.close, 'emit');
+    spyOn(component.imported, 'emit');
 
     const csv = makeYotaraCsv([
       {
@@ -281,6 +282,7 @@ describe('ImportDataModalComponent', () => {
     fixture.detectChanges();
 
     expect(component.step()).toBe('done');
+    expect(component.imported.emit).toHaveBeenCalledWith(defaultResult);
 
     const doneButton = fixture.nativeElement.querySelector(
       '.footer-actions .primary-button',
@@ -318,6 +320,7 @@ describe('ImportDataModalComponent', () => {
     expect(component.step()).toBe('map');
     expect(component.isExternalImport()).toBe(true);
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Detected: Todoist');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Experimental');
 
     const titleSelect = fixture.nativeElement.querySelector(
       'select[data-header="CONTENT"]',

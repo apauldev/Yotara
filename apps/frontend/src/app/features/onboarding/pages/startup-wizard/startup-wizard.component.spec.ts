@@ -66,7 +66,7 @@ describe('StartupWizardComponent', () => {
     requestPermission: jasmine.Spy;
   };
   let logService: { error: jasmine.Spy; warn: jasmine.Spy };
-  let taskService: { createTask: jasmine.Spy };
+  let taskService: { createTask: jasmine.Spy; importData: jasmine.Spy };
   let statusService: { show: jasmine.Spy };
   let preferences: PreferencesStore;
 
@@ -158,6 +158,11 @@ describe('StartupWizardComponent', () => {
 
     taskService = {
       createTask: jasmine.createSpy('createTask').and.resolveTo({}),
+      importData: jasmine.createSpy('importData').and.resolveTo({
+        created: { projects: 0, sections: 0, labels: 0, tasks: 0 },
+        matched: { projects: 0, sections: 0, labels: 0 },
+        warnings: [],
+      }),
     };
 
     statusService = { show: jasmine.createSpy('show') };
@@ -846,5 +851,55 @@ describe('StartupWizardComponent', () => {
     expect(component.draft().starterLabels.find((l) => l.name === 'Custom Label')?.icon).toBe(
       'flame',
     );
+  });
+
+  it('opens the CSV import modal on starter step and unchecks untouched defaults after import', async () => {
+    await create({ query: { step: 'starter' } });
+
+    const importCard = fixture.nativeElement.querySelector('.import-starter-card') as HTMLElement;
+    expect(importCard.textContent).toContain('Experimental');
+    const importBtn = importCard.querySelector('button') as HTMLButtonElement;
+    importBtn.click();
+    fixture.detectChanges();
+    expect(component.isImportOpen()).toBeTrue();
+
+    component.onCsvImported({
+      created: { projects: 2, sections: 1, labels: 3, tasks: 12 },
+      matched: { projects: 0, sections: 0, labels: 0 },
+      warnings: [],
+    });
+    fixture.detectChanges();
+
+    expect(component.draft().starterProjects.every((p) => !p.selected)).toBeTrue();
+    expect(component.draft().starterLabels.every((l) => !l.selected)).toBeTrue();
+    expect(component.importedSummary()).toBe('Imported 12 tasks, 2 new projects, 3 new labels.');
+
+    component.closeImportModal();
+    expect(component.isImportOpen()).toBeFalse();
+
+    routeParams.next(convertToParamMap({ step: 'ready' }));
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Imported 12 tasks, 2 new projects, 3 new labels.',
+    );
+  });
+
+  it('keeps manual starter selections after CSV import when starterTouched is true', async () => {
+    await create({ query: { step: 'starter' } });
+
+    component.toggleProject('Work', checkbox(false));
+    expect(component.draft().starterTouched).toBeTrue();
+
+    component.onCsvImported({
+      created: { projects: 1, sections: 0, labels: 0, tasks: 4 },
+      matched: { projects: 0, sections: 0, labels: 0 },
+      warnings: [],
+    });
+    fixture.detectChanges();
+
+    expect(
+      component.draft().starterProjects.find((p) => p.name === 'Personal')?.selected,
+    ).toBeTrue();
+    expect(component.draft().starterLabels.every((l) => l.selected)).toBeTrue();
   });
 });

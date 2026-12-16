@@ -1168,15 +1168,63 @@ kbd {
   background: var(--surface-container-low);
 }
 
-.calendar-connect-card h2 {
+.calendar-connect-card h2,
+.import-starter-card h2 {
   margin: 0 0 0.35rem;
   font-size: 0.98rem;
 }
-.calendar-connect-card p {
+.calendar-connect-card p,
+.import-starter-card p {
   margin: 0;
   color: var(--on-surface-muted);
   font-size: 0.84rem;
   line-height: 1.45;
+}
+.import-starter-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.25rem 0 0.5rem;
+  padding: 1rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: 1rem;
+  background: var(--surface-container-low);
+}
+.import-starter-copy {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.import-heading-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.import-heading-row h2 {
+  margin: 0;
+}
+.experimental-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  background: var(--warning-soft);
+  color: var(--status-pending);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.import-starter-card .import-summary-note {
+  color: var(--success-strong);
+  font-weight: 600;
+}
+.import-summary-inline {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--success-strong);
+  font-weight: 600;
 }
 .calendar-dialog-backdrop {
   position: fixed;
@@ -1219,7 +1267,8 @@ kbd {
   cursor: pointer;
 }
 @media (max-width: 600px) {
-  .calendar-connect-card {
+  .calendar-connect-card,
+  .import-starter-card {
     align-items: stretch;
     flex-direction: column;
   }

@@ -94,10 +94,13 @@ import { ImportDataModalComponent } from '../import-data-modal/import-data-modal
 
       <div class="settings-item">
         <div class="settings-item-copy">
-          <strong>Import data</strong>
+          <div class="settings-item-heading">
+            <strong>Import data</strong>
+            <span class="experimental-badge">Experimental</span>
+          </div>
           <span>
-            Import from a Yotara CSV, or another app's export (Todoist, TickTick, and more) — you'll
-            map the columns first.
+            Import from a Yotara CSV directly, or try experimental mapping for Todoist, TickTick,
+            and custom CSVs.
           </span>
         </div>
         <button type="button" class="import-button" (click)="isImportOpen.set(true)">Import</button>
@@ -137,6 +140,25 @@ import { ImportDataModalComponent } from '../import-data-modal/import-data-modal
         display: flex;
         flex-direction: column;
         gap: 0.2rem;
+      }
+
+      .settings-item-heading {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+      }
+
+      .settings-item-heading .experimental-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.12rem 0.5rem;
+        border-radius: 999px;
+        background: var(--warning-soft);
+        color: var(--status-pending);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
       }
 
       .settings-item-copy strong {
