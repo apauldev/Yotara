@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.102.0](https://github.com/apauldev/Yotara/compare/v0.101.0...v0.102.0) (2026-12-16)
+
+
+### Features
+
+* **import:** add external CSV mapper and presets ([3fdb053](https://github.com/apauldev/Yotara/commit/3fdb053b26c2ec932101fb762071f37e857a0aa6))
+* **onboarding:** add experimental CSV import to startup wizard ([3ccae9c](https://github.com/apauldev/Yotara/commit/3ccae9c5d2ebadf542401ed85c5cf462ade5c0d7))
+
+
+### Bug Fixes
+
+* **import:** constrain mapper modal height and refine controls layout ([9fda6a4](https://github.com/apauldev/Yotara/commit/9fda6a47f15265ac95e47769e4fc98bb3b810380))
+* **import:** handle completed timestamps, sentinel parents, and warning grouping ([a68d3d6](https://github.com/apauldev/Yotara/commit/a68d3d67c7a4706d4c880e1bea1b543d490ba9c1))
+* **import:** handle Excel encodings, sep directives, and rewritten dates ([77373bc](https://github.com/apauldev/Yotara/commit/77373bca04fccfc9b600334774f0e929bd0e6a37))
+* **import:** harden CSV parsing, date inference, and warning pinning ([9214734](https://github.com/apauldev/Yotara/commit/9214734d85d298a6139744d51ab80f589fab562c))
+* **import:** resolve CodeQL ReDoS alerts and Codex PR findings ([9a63e4c](https://github.com/apauldev/Yotara/commit/9a63e4cfbe37769a2689505653fabea4b212c6e3))
+* **import:** scan all rows before choosing native CSV fast path ([c36f428](https://github.com/apauldev/Yotara/commit/c36f4281ea9f3801c51409ad39c99033b4ceaa9f))
+* **onboarding:** uncheck defaults in place and accumulate CSV import counts ([988265e](https://github.com/apauldev/Yotara/commit/988265e4cd4d312738f07045fa0836c0392c4428))
+
 ## [0.101.0](https://github.com/apauldev/Yotara/compare/v0.100.1...v0.101.0) (2026-12-15)
 
 
