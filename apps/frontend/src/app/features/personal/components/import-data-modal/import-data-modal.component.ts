@@ -71,6 +71,7 @@ const SAMPLE_TASK_LIMIT = 5;
       [open]="open"
       [title]="modalTitle()"
       size="lg"
+      layout="full-height"
       [closeOnBackdrop]="!isSubmitting()"
       [closeOnEsc]="!isSubmitting()"
       (close)="handleClose()"

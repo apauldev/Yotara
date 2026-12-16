@@ -159,8 +159,19 @@ interface UnresolvedValuesSummary {
       @for (field of valueMapperFields; track field) {
         @let summary = unresolvedSummary(field);
         @if (summary.values.length > 0) {
+          @let sourceHeader = mappedSourceHeader(field);
           <div class="value-mapper-block">
-            <h3 class="block-heading">{{ valueFieldLabel(field) }} values</h3>
+            <h3 class="block-heading">Unrecognized {{ valueFieldLabel(field) }} values</h3>
+            <p class="helper-copy">
+              Found in your
+              @if (sourceHeader) {
+                "{{ sourceHeader }}"
+              } @else {
+                mapped {{ valueFieldLabel(field).toLowerCase() }}
+              }
+              column — choose how to import each value, or pick Ignore to skip it (otherwise the
+              default applies).
+            </p>
             @if (summary.truncated) {
               <p class="banner banner-warning" role="status">
                 Showing the first {{ maxDistinctValues }} unrecognized
@@ -170,7 +181,7 @@ interface UnresolvedValuesSummary {
             }
             @for (value of summary.values; track value) {
               <div class="value-row">
-                <span class="value-raw">{{ value }}</span>
+                <span class="value-raw">"{{ value }}"</span>
                 <select
                   class="value-select"
                   [attr.data-field]="field"
@@ -211,7 +222,7 @@ interface UnresolvedValuesSummary {
     `
       .step-content {
         display: grid;
-        gap: 1rem;
+        gap: 0.75rem;
       }
 
       .helper-copy {
@@ -230,12 +241,12 @@ interface UnresolvedValuesSummary {
 
       .banner {
         display: grid;
-        gap: 0.35rem;
+        gap: 0.25rem;
         margin: 0;
-        padding: 0.75rem 0.9rem;
+        padding: 0.55rem 0.75rem;
         border-radius: 0.8rem;
-        font-size: 0.84rem;
-        line-height: 1.4;
+        font-size: 0.82rem;
+        line-height: 1.38;
       }
 
       .banner-error {
@@ -274,13 +285,14 @@ interface UnresolvedValuesSummary {
 
       .mapper-controls {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-        gap: 0.6rem;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
+        gap: 0.65rem 0.75rem;
       }
 
       .mapper-control {
         display: grid;
         gap: 0.25rem;
+        min-width: 0;
         font-size: 0.78rem;
         font-weight: 600;
         color: var(--on-surface-muted);
@@ -294,19 +306,24 @@ interface UnresolvedValuesSummary {
       .mapper-input,
       .target-select,
       .value-select {
-        min-height: 2.2rem;
-        padding: 0.3rem 0.5rem;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+        min-height: 1.95rem;
+        padding: 0.25rem 0.5rem;
         border-radius: 0.55rem;
         border: 1px solid var(--outline-variant);
         background: var(--surface-card);
         color: var(--on-surface);
         font: inherit;
-        font-size: 0.84rem;
+        font-size: 0.82rem;
         font-weight: 400;
       }
 
       .mapper-table-wrap {
-        overflow-x: auto;
+        max-height: 18rem;
+        overflow: auto;
         border: 1px solid var(--outline-variant);
         border-radius: 0.8rem;
       }
@@ -314,18 +331,21 @@ interface UnresolvedValuesSummary {
       .mapper-table {
         width: 100%;
         border-collapse: collapse;
-        font-size: 0.84rem;
-        line-height: 1.4;
+        font-size: 0.82rem;
+        line-height: 1.35;
       }
 
       .mapper-table th,
       .mapper-table td {
-        padding: 0.45rem 0.6rem;
+        padding: 0.35rem 0.55rem;
         text-align: left;
         vertical-align: middle;
       }
 
       .mapper-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
         background: var(--surface-container-low);
         color: var(--on-surface-muted);
         font-weight: 700;
@@ -367,6 +387,12 @@ interface UnresolvedValuesSummary {
       .value-raw {
         color: var(--on-surface);
         overflow-wrap: anywhere;
+      }
+
+      @media (max-width: 520px) {
+        .default-project-control {
+          grid-column: auto;
+        }
       }
     `,
   ],
@@ -436,8 +462,12 @@ export class ImportColumnMapperComponent {
     return samples.length > 0 ? samples.join(' · ') : '—';
   }
 
+  protected mappedSourceHeader(field: CsvValueField): string | undefined {
+    return Object.entries(this.columnMap).find(([, target]) => target === field)?.[0];
+  }
+
   protected unresolvedSummary(field: CsvValueField): UnresolvedValuesSummary {
-    const header = Object.entries(this.columnMap).find(([, target]) => target === field)?.[0];
+    const header = this.mappedSourceHeader(field);
     if (!header) {
       return { values: [], truncated: false };
     }

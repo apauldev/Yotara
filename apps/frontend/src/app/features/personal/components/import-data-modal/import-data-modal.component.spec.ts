@@ -365,6 +365,9 @@ describe('ImportDataModalComponent', () => {
     fixture.detectChanges();
 
     expect(component.step()).toBe('map');
+    const hostText = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(hostText).toContain('Unrecognized Status values');
+    expect(hostText).toContain('"Bloqueado"');
     const unresolvedSelect = fixture.nativeElement.querySelector(
       'select[data-field="status"][data-raw-value="Bloqueado"]',
     ) as HTMLSelectElement | null;
@@ -516,5 +519,7 @@ describe('ImportDataModalComponent', () => {
 
     expect(component.step()).toBe('map');
     expect(component.isExternalImport()).toBe(true);
+    expect(fixture.nativeElement.querySelector('.modal-card-full-height')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.modal-body-scroll')).not.toBeNull();
   });
 });
