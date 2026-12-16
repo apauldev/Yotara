@@ -624,6 +624,17 @@ test('isNativeYotaraCsvHeaders rejects external files sharing native column name
     ]),
     false,
   );
+  // Regression: mixed/appended rows past row 100 with non-Yotara values still reject fast path.
+  const paddedRows = Array.from({ length: 105 }, (_, i) => [
+    'task',
+    `t-${i + 1}`,
+    `Task ${i + 1}`,
+    'inbox',
+    'medium',
+    'No',
+  ]);
+  paddedRows.push(['task', 't-106', 'Late external row', 'In Progress', 'medium', 'No']);
+  assert.equal(isNativeYotaraCsvHeaders(nativeHeaders, paddedRows), false);
 });
 
 test('reserves supplied task IDs so generated fallback IDs never collide and drop rows', () => {

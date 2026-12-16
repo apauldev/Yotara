@@ -203,8 +203,8 @@ const NATIVE_TASK_PRIORITIES = new Set(['low', 'medium', 'high']);
 
 /**
  * True when the file looks like Yotara's native export set (fast path, no
- * mapper). When sample data rows are provided, also verifies `Type` and
- * task `Status`/`Priority` values use Yotara's vocabulary so external CSVs
+ * mapper). When data rows are provided, also verifies `Type` and task
+ * `Status`/`Priority` values use Yotara's vocabulary so external CSVs
  * sharing these six common column names route to the mapper UI instead.
  */
 export function isNativeYotaraCsvHeaders(
@@ -235,7 +235,7 @@ export function isNativeYotaraCsvHeaders(
 
   let sawNonEmptyRow = false;
   let sawValidType = false;
-  for (const row of rows.slice(0, 100)) {
+  for (const row of rows) {
     if (row.some((cell) => cleanCsvToken(cell) !== '')) {
       sawNonEmptyRow = true;
     }
