@@ -5,8 +5,22 @@
     <link>https://yotara.website/blog</link>
     <description>Read Yotara dev notes on SQLite storage, self-hosting in Docker, privacy-first design, natural-language task capture, themes, and security hardening.</description>
     <language>en-us</language>
-    <lastBuildDate>Sun, 06 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 17 Dec 2026 00:00:00 GMT</lastBuildDate>
     <atom:link href="https://yotara.website/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>One CSV In, One CSV Out</title>
+      <link>https://yotara.website/blog/one-csv-in-one-csv-out</link>
+      <guid isPermaLink="true">https://yotara.website/blog/one-csv-in-one-csv-out</guid>
+      <pubDate>Thu, 17 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Yotara now exports everything into one CSV file, and lets you bring tasks in from Yotara, Todoist, TickTick, or your own spreadsheet.</description>
+    </item>
+    <item>
+      <title>Keeping Your Hands on the Keyboard</title>
+      <link>https://yotara.website/blog/keeping-your-hands-on-the-keyboard</link>
+      <guid isPermaLink="true">https://yotara.website/blog/keeping-your-hands-on-the-keyboard</guid>
+      <pubDate>Thu, 17 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Capture tasks, jump between views, check things off, and move around the calendar without reaching for the mouse.</description>
+    </item>
     <item>
       <title>A Quiet Month Locking All the Side Doors</title>
       <link>https://yotara.website/blog/a-quiet-month-locking-all-the-side-doors</link>
