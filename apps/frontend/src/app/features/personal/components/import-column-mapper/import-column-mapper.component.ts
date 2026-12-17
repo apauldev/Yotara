@@ -1,5 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+} from '@angular/core';
 import {
   CSV_IMPORT_PRESETS,
   CSV_IMPORT_TARGET_FIELDS,
@@ -397,7 +405,7 @@ interface UnresolvedValuesSummary {
     `,
   ],
 })
-export class ImportColumnMapperComponent {
+export class ImportColumnMapperComponent implements OnChanges {
   readonly targetFields = CSV_IMPORT_TARGET_FIELDS;
   readonly csvPresets = CSV_IMPORT_PRESETS;
   readonly valueMapperFields: readonly CsvValueField[] = ['status', 'priority', 'completed'];
@@ -430,6 +438,36 @@ export class ImportColumnMapperComponent {
     token: string;
   }>();
 
+  private cachedSamples = new Map<string, string>();
+  private cachedUnresolved = new Map<CsvValueField, UnresolvedValuesSummary>();
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['headers'] || changes['rows']) {
+      this.rebuildSampleCache();
+      this.rebuildUnresolvedCache();
+      return;
+    }
+    if (changes['columnMap'] || changes['presetValueMap']) {
+      this.rebuildUnresolvedCache();
+    }
+  }
+
+  private rebuildSampleCache(): void {
+    this.cachedSamples.clear();
+    for (const header of this.headers) {
+      if (!this.cachedSamples.has(header)) {
+        this.cachedSamples.set(header, this.computeSampleValuesFor(header));
+      }
+    }
+  }
+
+  private rebuildUnresolvedCache(): void {
+    this.cachedUnresolved.clear();
+    for (const field of this.valueMapperFields) {
+      this.cachedUnresolved.set(field, this.computeUnresolvedSummary(field));
+    }
+  }
+
   protected needsDefaultProjectHint(): boolean {
     if (this.defaultProjectName.trim()) {
       return false;
@@ -442,6 +480,10 @@ export class ImportColumnMapperComponent {
   }
 
   protected sampleValuesFor(header: string): string {
+    return this.cachedSamples.get(header) ?? '—';
+  }
+
+  private computeSampleValuesFor(header: string): string {
     const index = this.headers.indexOf(header);
     if (index < 0) {
       return '—';
@@ -467,6 +509,10 @@ export class ImportColumnMapperComponent {
   }
 
   protected unresolvedSummary(field: CsvValueField): UnresolvedValuesSummary {
+    return this.cachedUnresolved.get(field) ?? { values: [], truncated: false };
+  }
+
+  private computeUnresolvedSummary(field: CsvValueField): UnresolvedValuesSummary {
     const header = this.mappedSourceHeader(field);
     if (!header) {
       return { values: [], truncated: false };

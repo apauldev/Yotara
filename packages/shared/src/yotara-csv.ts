@@ -21,6 +21,7 @@ export const YOTARA_IMPORT_MAX_PROJECTS = 1_000;
 export const YOTARA_IMPORT_MAX_SECTIONS = 1_000;
 export const YOTARA_IMPORT_MAX_LABELS = 1_000;
 export const YOTARA_IMPORT_MAX_COLUMNS = 100;
+export const YOTARA_IMPORT_MAX_ROWS = 20_000;
 export const YOTARA_IMPORT_MAX_CELL_CHARS = 100_000;
 export const YOTARA_IMPORT_MAX_WARNINGS = 25;
 export const YOTARA_IMPORT_MAX_TASK_LABELS = 50;
@@ -152,6 +153,7 @@ export type CsvDelimiter = ',' | ';' | '\t';
 
 export interface ParseCsvTableOptions {
   delimiter?: CsvDelimiter;
+  maxRows?: number;
 }
 
 /**
@@ -550,13 +552,35 @@ export function buildYotaraCsvExportRows(input: YotaraCsvExportInput): YotaraCsv
 }
 
 /**
+ * Checks whether a decoded CSV string exceeds `YOTARA_IMPORT_MAX_FILE_BYTES`
+ * in UTF-8 without encoding short inputs unnecessarily.
+ */
+function exceedsMaxCsvBytes(rawText: string, maxBytes = YOTARA_IMPORT_MAX_FILE_BYTES): boolean {
+  if (rawText.length > maxBytes) {
+    return true;
+  }
+  // Every JS code unit encodes to at most 3 UTF-8 bytes (or 4 for surrogate
+  // pairs, which take 2 code units = 2 bytes/code unit).
+  if (rawText.length * 3 <= maxBytes) {
+    return false;
+  }
+  return new TextEncoder().encode(rawText).byteLength > maxBytes;
+}
+
+/**
  * Parses an RFC-4180 CSV document into a 2D array of string cells while
- * enforcing column count and per-cell length bounds.
+ * enforcing input byte size, row count, column count, and per-cell length bounds.
  */
 export function parseCsvTable(rawText: string, options: ParseCsvTableOptions = {}): string[][] {
+  if (exceedsMaxCsvBytes(rawText)) {
+    const maxMb = Math.round(YOTARA_IMPORT_MAX_FILE_BYTES / (1024 * 1024));
+    throw new YotaraCsvImportError(`CSV input exceeds the ${maxMb} MB file size limit.`);
+  }
   if (rawText.includes('\0')) {
     throw new YotaraCsvImportError('File contains binary data and cannot be parsed as CSV.');
   }
+
+  const maxRows = options.maxRows ?? YOTARA_IMPORT_MAX_ROWS;
 
   // An Excel `sep=` directive declares the delimiter when the caller did
   // not pass an explicit one; an explicit option always wins.
@@ -588,6 +612,11 @@ export function parseCsvTable(rawText: string, options: ParseCsvTableOptions = {
     if (row.length === 1 && row[0] === '') {
       row = [];
       return;
+    }
+    if (rows.length + 1 > maxRows) {
+      throw new YotaraCsvImportError(
+        `CSV file exceeds the ${maxRows.toLocaleString('en-US')}-row limit. Please split the CSV into smaller batches.`,
+      );
     }
     rows.push(row);
     row = [];
@@ -1384,6 +1413,7 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
     options: Pick<ParseYotaraCsvOptions, 'nowIso'> & {
       warnOnSynthesizedEntities?: boolean;
       dateOrder?: CsvDateOrder | 'auto';
+      preWarnings?: readonly string[];
     } = {},
   ): ParsedYotaraCsvImport {
     const nowIso = options.nowIso ?? new Date().toISOString();
@@ -1412,6 +1442,21 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
     const projects: ImportProjectInput[] = [];
     const projectByKey = new Map<string, ImportProjectInput>();
     const seenProjectIds = new Set<string>();
+    const reservedProjectIds = new Set<string>();
+    for (const row of rawProjects) {
+      const rawId = cleanSingleLine(row.get('id'));
+      if (rawId) reservedProjectIds.add(rawId);
+    }
+    const mintProjectSourceId = (base: string): string => {
+      let candidate = base;
+      let seq = 0;
+      while (reservedProjectIds.has(candidate)) {
+        seq += 1;
+        candidate = `${base}-${seq}`;
+      }
+      reservedProjectIds.add(candidate);
+      return candidate;
+    };
 
     for (const row of rawProjects) {
       const name = cleanSingleLine(row.get('title')) || cleanSingleLine(row.get('project'));
@@ -1483,7 +1528,7 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
       }
 
       const project: ImportProjectInput = {
-        sourceId: rawId || `synthetic-proj-${row.rowNumber}`,
+        sourceId: rawId || mintProjectSourceId(`synthetic-proj-${row.rowNumber}`),
         name,
         description: cleanMultiline(row.get('description')),
         ...(color ? { color } : {}),
@@ -1503,6 +1548,21 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
     const sections: ImportSectionInput[] = [];
     const sectionByKey = new Map<string, ImportSectionInput>();
     const seenSectionIds = new Set<string>();
+    const reservedSectionIds = new Set<string>();
+    for (const row of rawSections) {
+      const rawId = cleanSingleLine(row.get('id'));
+      if (rawId) reservedSectionIds.add(rawId);
+    }
+    const mintSectionSourceId = (base: string): string => {
+      let candidate = base;
+      let seq = 0;
+      while (reservedSectionIds.has(candidate)) {
+        seq += 1;
+        candidate = `${base}-${seq}`;
+      }
+      reservedSectionIds.add(candidate);
+      return candidate;
+    };
 
     const ensureProject = (projectName: string, rowNumber?: number): ImportProjectInput => {
       const key = nameKey(projectName);
@@ -1512,7 +1572,7 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
       }
 
       const synthesized: ImportProjectInput = {
-        sourceId: `synthetic-proj-${key}`,
+        sourceId: mintProjectSourceId(`synthetic-proj-${key}`),
         name: projectName,
         kind: 'project',
         targetDate: null,
@@ -1557,7 +1617,7 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
       }
 
       const section: ImportSectionInput = {
-        sourceId: rawId || `synthetic-sec-${row.rowNumber}`,
+        sourceId: rawId || mintSectionSourceId(`synthetic-sec-${row.rowNumber}`),
         projectSourceId: project.sourceId,
         projectName: project.name,
         name,
@@ -1580,7 +1640,7 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
       }
 
       const synthesized: ImportSectionInput = {
-        sourceId: `synthetic-sec-${rowNumber}-${sections.length}`,
+        sourceId: mintSectionSourceId(`synthetic-sec-${rowNumber}-${sections.length}`),
         projectSourceId: project.sourceId,
         projectName: project.name,
         name: sectionName,
@@ -1672,6 +1732,11 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
 
     const provisionalTasks: ProvisionalTask[] = [];
     const seenTaskIds = new Set<string>();
+    const reservedTaskIds = new Set<string>();
+    for (const row of rawTasks) {
+      const rawId = cleanSingleLine(row.get('id'));
+      if (rawId) reservedTaskIds.add(rawId);
+    }
     let syntheticTaskSeq = 0;
 
     for (const row of rawTasks) {
@@ -1690,7 +1755,14 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
         seenTaskIds.add(rawId);
       }
 
-      const sourceId = rawId || `synthetic-task-${++syntheticTaskSeq}`;
+      let sourceId = rawId;
+      if (!sourceId) {
+        do {
+          syntheticTaskSeq += 1;
+          sourceId = `synthetic-task-${syntheticTaskSeq}`;
+        } while (reservedTaskIds.has(sourceId));
+        reservedTaskIds.add(sourceId);
+      }
 
       const rawDueDate = cleanSingleLine(row.get('due date'));
       let dueDate: string | undefined;
@@ -2009,7 +2081,10 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
       );
     }
 
-    const allBodyWarnings = warningAggregator.toArray(Number.POSITIVE_INFINITY);
+    const allBodyWarnings = [
+      ...(options.preWarnings ?? []),
+      ...warningAggregator.toArray(Number.POSITIVE_INFINITY),
+    ];
     const available = Math.max(0, YOTARA_IMPORT_MAX_WARNINGS - synthesizedSummaryLines.length);
     const shownBodyWarnings = allBodyWarnings.slice(0, available);
     const hiddenBodyCount = allBodyWarnings.length - shownBodyWarnings.length;
@@ -2104,14 +2179,14 @@ export function createParseYotaraCsvImport(deps: YotaraCsvImportDeps) {
     ].filter(Boolean);
     const inferredDateOrder = inferCsvDateOrder(dateValues) ?? 'auto';
 
-    const parsed = normalizeCsvImportRows(groups, {
-      nowIso: options.nowIso,
-      dateOrder: inferredDateOrder,
-    });
     const typeWarningAggregator = new ImportWarningAggregator();
     for (const warning of typeWarnings) {
       typeWarningAggregator.addMessage(warning);
     }
-    return { ...parsed, warnings: [...typeWarningAggregator.toArray(), ...parsed.warnings] };
+    return normalizeCsvImportRows(groups, {
+      nowIso: options.nowIso,
+      dateOrder: inferredDateOrder,
+      preWarnings: typeWarningAggregator.toArray(Number.POSITIVE_INFINITY),
+    });
   };
 }

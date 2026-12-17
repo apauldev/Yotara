@@ -25,7 +25,11 @@ export interface CsvWarningAggregatorInstance {
 export interface CsvMapperDeps extends YotaraCsvImportDeps {
   normalizeCsvImportRows: (
     groups: CsvImportRowGroups,
-    options?: { nowIso?: string; warnOnSynthesizedEntities?: boolean },
+    options?: {
+      nowIso?: string;
+      warnOnSynthesizedEntities?: boolean;
+      preWarnings?: readonly string[];
+    },
   ) => ParsedYotaraCsvImport;
   parseCsvDateValue: (raw: string, options?: ParseCsvDateOptions) => ParsedCsvDateValue | undefined;
   inferCsvDateOrder: (values: Iterable<string>) => CsvDateOrder | undefined;
@@ -33,6 +37,7 @@ export interface CsvMapperDeps extends YotaraCsvImportDeps {
   parseYotaraRecurrence: (raw?: string | null) => RecurrenceRule | undefined;
   ImportWarningAggregator: new () => CsvWarningAggregatorInstance;
   YotaraCsvImportError: new (message: string) => Error;
+  maxRows?: number;
 }
 
 // Strip zero-width spaces and BOMs from tokens; preserve ZWNJ/ZWJ, which
@@ -46,12 +51,19 @@ function cleanCsvToken(value: string): string {
     .trim();
 }
 
+const DEFAULT_MAX_CSV_BYTES = 10 * 1024 * 1024;
+const DEFAULT_MAX_CSV_ROWS = 20_000;
+
 /**
  * Decodes CSV bytes with BOM-aware UTF-16 LE/BE detection first, then
  * strict UTF-8 with windows-1252 fallback (common for European Excel
- * exports saved with a `;` delimiter).
+ * exports saved with a `;` delimiter). Enforces the maximum file byte cap.
  */
-export function decodeCsvBytes(bytes: Uint8Array): string {
+export function decodeCsvBytes(bytes: Uint8Array, maxBytes = DEFAULT_MAX_CSV_BYTES): string {
+  if (bytes.byteLength > maxBytes) {
+    const maxMb = Math.round(maxBytes / (1024 * 1024));
+    throw new Error(`CSV file exceeds the ${maxMb} MB file size limit.`);
+  }
   if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
     return new TextDecoder('utf-16le').decode(bytes.subarray(2));
   }
@@ -1186,6 +1198,12 @@ export function createCompileExternalCsvImport(deps: CsvMapperDeps) {
     if (headers.length === 0) {
       throw new deps.YotaraCsvImportError('CSV file has no header row.');
     }
+    const maxRows = deps.maxRows ?? DEFAULT_MAX_CSV_ROWS;
+    if (table.rows.length > maxRows) {
+      throw new deps.YotaraCsvImportError(
+        `CSV file exceeds the ${maxRows.toLocaleString('en-US')}-row limit. Please split the CSV into smaller batches.`,
+      );
+    }
 
     const warnings = new deps.ImportWarningAggregator();
     const headerIndex = new Map<string, number>();
@@ -1449,10 +1467,10 @@ export function createCompileExternalCsvImport(deps: CsvMapperDeps) {
     };
     // External CSVs have no separate project/section/label definition rows, so
     // discovering them on task rows is expected rather than a warning.
-    const parsed = normalizeCsvImportRows(groups, {
+    return normalizeCsvImportRows(groups, {
       nowIso: options.nowIso,
       warnOnSynthesizedEntities: false,
+      preWarnings: warnings.toArray(Number.POSITIVE_INFINITY),
     });
-    return { ...parsed, warnings: [...warnings.toArray(), ...parsed.warnings] };
   };
 }

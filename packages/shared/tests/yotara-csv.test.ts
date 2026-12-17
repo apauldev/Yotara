@@ -29,8 +29,11 @@ import {
   parseYotaraRecurrence,
   YOTARA_IMPORT_MAX_CELL_CHARS,
   YOTARA_IMPORT_MAX_COLUMNS,
+  YOTARA_IMPORT_MAX_FILE_BYTES,
   YOTARA_IMPORT_MAX_PROJECTS,
+  YOTARA_IMPORT_MAX_ROWS,
   YOTARA_IMPORT_MAX_TASKS,
+  YOTARA_IMPORT_MAX_WARNINGS,
   YotaraCsvImportError,
   type CsvImportSourceRow,
 } from '../src/yotara-csv.ts';
@@ -963,4 +966,73 @@ test('parseYotaraCsvImport pins synthesized-entity summaries even with 30+ other
   const exactFit = parseYotaraCsvImport([header, ...rows24].join('\n'));
   assert.equal(exactFit.warnings.length, 25);
   assert.ok(!exactFit.warnings.some((w) => w.startsWith('+ ')));
+});
+
+test('parseYotaraCsvImport reserves explicit IDs so synthetic task, project, and section IDs never collide', () => {
+  const csv = [
+    'Type,ID,Title,Status,Priority,Completed,Project,Section',
+    'project,,Blank proj,,,No,Alpha,',
+    'project,synthetic-proj-2,Explicit colliding proj,,,No,Explicit colliding proj,',
+    'project,synthetic-proj-work,Existing Work,,,No,Existing Work,',
+    'section,,Blank sec,,,No,Alpha,Sec A',
+    'section,synthetic-sec-5,Explicit colliding sec,,,No,Alpha,Sec B',
+    'task,,Blank task 1,inbox,medium,No,Work,',
+    'task,synthetic-task-1,Explicit colliding task,inbox,medium,No,Alpha,Sec A',
+    'task,,Blank task 2,inbox,medium,No,Alpha,Sec B',
+  ].join('\n');
+
+  const parsed = parseYotaraCsvImport(csv);
+  const projectIds = parsed.projects.map((p) => p.sourceId);
+  const sectionIds = parsed.sections.map((s) => s.sourceId);
+  const taskIds = parsed.tasks.map((t) => t.sourceId);
+
+  assert.equal(new Set(projectIds).size, projectIds.length);
+  assert.equal(new Set(sectionIds).size, sectionIds.length);
+  assert.equal(new Set(taskIds).size, taskIds.length);
+  assert.ok(taskIds.includes('synthetic-task-1'));
+  assert.ok(projectIds.includes('synthetic-proj-2'));
+  assert.ok(projectIds.includes('synthetic-proj-work'));
+  assert.ok(sectionIds.includes('synthetic-sec-5'));
+  assert.equal(parsed.tasks.length, 3);
+});
+
+test('parseCsvTable enforces byte-size and row-count limits', () => {
+  const oversizedAscii = 'a'.repeat(YOTARA_IMPORT_MAX_FILE_BYTES + 1);
+  assert.throws(
+    () => parseCsvTable(oversizedAscii),
+    (err: unknown) => err instanceof YotaraCsvImportError && /10 MB/.test(err.message),
+  );
+
+  // 4M 3-byte UTF-8 chars is < 10M chars in JS string length, but > 10 MB in UTF-8 bytes.
+  const oversizedUtf8 = 'é'.repeat(Math.floor(YOTARA_IMPORT_MAX_FILE_BYTES / 2) + 100);
+  assert.throws(
+    () => parseCsvTable(oversizedUtf8),
+    (err: unknown) => err instanceof YotaraCsvImportError && /10 MB/.test(err.message),
+  );
+
+  const tooManyRows = Array.from({ length: YOTARA_IMPORT_MAX_ROWS + 1 }, (_, i) => `row-${i}`).join(
+    '\n',
+  );
+  assert.throws(
+    () => parseCsvTable(tooManyRows),
+    (err: unknown) => err instanceof YotaraCsvImportError && /20,000-row limit/.test(err.message),
+  );
+});
+
+test('parseYotaraCsvImport enforces unified 25-warning cap across type and body warnings while preserving pinned summaries', () => {
+  const header = 'Type,ID,Title,Status,Priority,Completed,Project';
+  const badTypeRows = Array.from({ length: 30 }, (_, i) => `badtype-${i},,,,`);
+  const badPriorityRows = Array.from(
+    { length: 30 },
+    (_, i) => `task,t-${i},Task ${i},inbox,badprio-${i},No,${i === 0 ? 'MissingProj' : ''}`,
+  );
+  const parsed = parseYotaraCsvImport([header, ...badTypeRows, ...badPriorityRows].join('\n'));
+
+  assert.equal(parsed.warnings.length, YOTARA_IMPORT_MAX_WARNINGS + 1);
+  assert.ok(
+    parsed.warnings.includes(
+      'synthesized missing project "MissingProj" referenced without a project row.',
+    ),
+  );
+  assert.equal(parsed.warnings[parsed.warnings.length - 1], '+ 36 more warnings');
 });

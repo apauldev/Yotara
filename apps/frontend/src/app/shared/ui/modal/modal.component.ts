@@ -40,6 +40,7 @@ export class ModalComponent implements OnChanges, AfterViewChecked, OnDestroy {
   @Output() readonly afterOpen = new EventEmitter<void>();
 
   @ViewChild('dialog') private dialog?: ElementRef<HTMLElement>;
+  @ViewChild('titleHeading') private titleHeading?: ElementRef<HTMLHeadingElement>;
 
   private previousFocus: HTMLElement | null = null;
   private previousBodyOverflow = '';
@@ -74,6 +75,11 @@ export class ModalComponent implements OnChanges, AfterViewChecked, OnDestroy {
   ngOnDestroy() {
     this.unlockBodyScroll();
     this.restoreFocus();
+  }
+
+  /** Moves focus to the modal title heading (useful across multi-step transitions). */
+  focusTitle() {
+    this.titleHeading?.nativeElement.focus();
   }
 
   protected onBackdropClick() {

@@ -22,6 +22,9 @@ import { isProjectColor, isProjectKind } from '../src/domain.ts';
 import { nameKey } from '../src/name-key.ts';
 import {
   ImportWarningAggregator,
+  YOTARA_IMPORT_MAX_FILE_BYTES,
+  YOTARA_IMPORT_MAX_ROWS,
+  YOTARA_IMPORT_MAX_WARNINGS,
   YotaraCsvImportError,
   createNormalizeCsvImportRows,
   formatYotaraRecurrence,
@@ -48,6 +51,9 @@ const mapperDeps: CsvMapperDeps = {
   formatYotaraRecurrence,
   parseYotaraRecurrence,
   ImportWarningAggregator,
+  YOTARA_IMPORT_MAX_FILE_BYTES,
+  YOTARA_IMPORT_MAX_ROWS,
+  YOTARA_IMPORT_MAX_WARNINGS,
   YotaraCsvImportError,
 };
 
@@ -654,4 +660,33 @@ test('reserves supplied task IDs so generated fallback IDs never collide and dro
   assert.equal(parsed.tasks[1]?.title, 'Explicit colliding row');
   assert.notEqual(parsed.tasks[0]?.sourceId, parsed.tasks[1]?.sourceId);
   assert.deepEqual(parsed.warnings, []);
+});
+
+test('decodeCsvBytes and compileExternalCsvImport enforce byte-size and row-count caps', () => {
+  const oversized = new Uint8Array(YOTARA_IMPORT_MAX_FILE_BYTES + 1);
+  assert.throws(() => decodeCsvBytes(oversized), /10 MB/);
+
+  const tooManyRows = Array.from({ length: YOTARA_IMPORT_MAX_ROWS + 1 }, (_, i) => [`Task ${i}`]);
+  assert.throws(
+    () => compile(table(['Title'], tooManyRows), { columnMap: { Title: 'title' } }),
+    (err: unknown) => err instanceof YotaraCsvImportError && /20,000-row limit/.test(err.message),
+  );
+});
+
+test('compileExternalCsvImport enforces a single 25-warning cap across mapper and normalizer warnings', () => {
+  const headers = ['ID', 'Title', 'Status', 'Parent Task ID'];
+  const rows = Array.from({ length: 30 }, (_, i) => [
+    `t-${i}`,
+    `Task ${i}`,
+    `CustomState-${i}`,
+    `missing-parent-${i}`,
+  ]);
+  const parsed = compile(
+    table(headers, rows),
+    { columnMap: autoMapCsvColumns(headers) },
+    { timeZone: 'UTC', nowIso: '2026-12-15T10:00:00.000Z' },
+  );
+
+  assert.equal(parsed.warnings.length, YOTARA_IMPORT_MAX_WARNINGS + 1);
+  assert.equal(parsed.warnings[parsed.warnings.length - 1], '+ 35 more warnings');
 });

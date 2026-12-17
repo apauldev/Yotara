@@ -21,7 +21,7 @@
     >
       <header class="modal-header">
         <div class="title-block">
-          <h2 [id]="titleId">{{ title }}</h2>
+          <h2 #titleHeading [id]="titleId" tabindex="-1">{{ title }}</h2>
           <ng-content select="[modal-subtitle]"></ng-content>
         </div>
 
