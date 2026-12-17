@@ -335,13 +335,18 @@ function resolveTaskStatusAndCompletion(
   let status: TaskStatus;
 
   if (archivedAt) {
-    if (parsedCompleted === false) {
-      warnings.push(
-        `Row ${row.rowNumber}: task has Archived At set; keeping status "archived" and completed = true.`,
-      );
+    if (statusValid && parsedStatus === 'done' && parsedCompleted !== false) {
+      status = 'done';
+      completed = true;
+    } else {
+      if (parsedCompleted === false) {
+        warnings.push(
+          `Row ${row.rowNumber}: task has Archived At set; keeping status "archived" and completed = true.`,
+        );
+      }
+      status = 'archived';
+      completed = true;
     }
-    status = 'archived';
-    completed = true;
   } else if (statusValid && parsedStatus === 'archived') {
     if (parsedCompleted === false) {
       warnings.push(

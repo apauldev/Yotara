@@ -308,12 +308,13 @@ test('parseYotaraCsvImport normalizes subtasks, duplicates, synthesized entities
     'task,t-arch-unarchive,Unarchived Task,archived,medium,No,,,,,,,',
     'task,t-comp-override,Completed Overrides Inbox,inbox,medium,Yes,,,,,,,',
     'task,t-done-reopen,Done But Not Completed,done,medium,No,2026-12-20,,,,,,',
+    'task,t-done-archived-ts,Completed Done Task,done,medium,Yes,,,,,,,2026-01-02T00:00:00.000Z',
   ].join('\n');
 
   const parsed = parseYotaraCsvImport(csv, { nowIso });
 
   // Duplicate t-root and blank-title row skipped
-  assert.equal(parsed.tasks.length, 11);
+  assert.equal(parsed.tasks.length, 12);
 
   // Synthesized project, section, and label
   assert.equal(parsed.projects.length, 1);
@@ -373,6 +374,11 @@ test('parseYotaraCsvImport normalizes subtasks, duplicates, synthesized entities
   const doneReopen = parsed.tasks.find((t) => t.sourceId === 't-done-reopen');
   assert.equal(doneReopen?.status, 'done');
   assert.equal(doneReopen?.completed, false);
+
+  const doneArchivedTs = parsed.tasks.find((t) => t.sourceId === 't-done-archived-ts');
+  assert.equal(doneArchivedTs?.status, 'done');
+  assert.equal(doneArchivedTs?.completed, true);
+  assert.equal(doneArchivedTs?.archivedAt, '2026-01-02T00:00:00.000Z');
 
   assert.ok(parsed.warnings.length > 0);
 });

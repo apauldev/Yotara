@@ -240,6 +240,28 @@ test('export -> CSV -> POST /tasks/import round-trips all surfaces into a clean 
     });
     assert.equal(archPatch.statusCode, 200);
 
+    // PATCH normalizes completed=true to status='done'; set status='archived' directly
+    // on the source row so round-trip verifies BOTH 'archived' and 'done' tasks with archivedAt.
+    const { db } = await import('../db/client.js');
+    const { notifications, tasks: tasksTable } = await import('../db/schema.js');
+    db.update(tasksTable).set({ status: 'archived' }).where(eq(tasksTable.id, archTask.id)).run();
+
+    const doneTaskRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie: sourceCookie },
+      payload: { title: 'Completed done task', priority: 'medium' },
+    });
+    assert.equal(doneTaskRes.statusCode, 201);
+    const doneTask = doneTaskRes.json() as Task;
+    const donePatch = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/tasks/${doneTask.id}`,
+      headers: { cookie: sourceCookie },
+      payload: { completed: true },
+    });
+    assert.equal(donePatch.statusCode, 200);
+
     // Export from source user through real API endpoints
     const exportedTasksRes = await ctx.app.inject({
       method: 'GET',
@@ -306,7 +328,7 @@ test('export -> CSV -> POST /tasks/import round-trips all surfaces into a clean 
     assert.equal(importResult.created.projects, 3);
     assert.equal(importResult.created.sections, 2);
     assert.equal(importResult.created.labels, 2);
-    assert.equal(importResult.created.tasks, 4);
+    assert.equal(importResult.created.tasks, 5);
 
     // Verify target user's data matches source
     const targetTasksRes = await ctx.app.inject({
@@ -315,7 +337,7 @@ test('export -> CSV -> POST /tasks/import round-trips all surfaces into a clean 
       headers: { cookie: targetCookie },
     });
     const targetTasks = targetTasksRes.json().data as Task[];
-    assert.equal(targetTasks.length, 4);
+    assert.equal(targetTasks.length, 5);
 
     const importedParent = targetTasks.find((t) => t.title === '=SUM(A1, B2) <3 <div>');
     assert.ok(importedParent);
@@ -333,6 +355,16 @@ test('export -> CSV -> POST /tasks/import round-trips all surfaces into a clean 
     assert.ok(importedChild);
     assert.equal(importedChild.parentId, importedParent.id);
 
+    const importedArchived = targetTasks.find((t) => t.title === 'Archived task');
+    assert.equal(importedArchived?.status, 'archived');
+    assert.equal(importedArchived?.completed, true);
+    assert.ok(importedArchived?.archivedAt);
+
+    const importedDone = targetTasks.find((t) => t.title === 'Completed done task');
+    assert.equal(importedDone?.status, 'done');
+    assert.equal(importedDone?.completed, true);
+    assert.ok(importedDone?.archivedAt);
+
     const targetProjectsRes = await ctx.app.inject({
       method: 'GET',
       url: '/projects?status=all',
@@ -345,8 +377,6 @@ test('export -> CSV -> POST /tasks/import round-trips all surfaces into a clean 
 
     // Verify no due reminders were created for imported historical/overdue tasks
     const targetUserId = await getUserIdByEmail(targetEmail);
-    const { db } = await import('../db/client.js');
-    const { notifications } = await import('../db/schema.js');
     const targetNotifs = await db
       .select()
       .from(notifications)
