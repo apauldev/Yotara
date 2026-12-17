@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   YOTARA_IMPORT_MAX_FILE_BYTES,
+  YOTARA_IMPORT_MAX_ROWS,
   YOTARA_IMPORT_MAX_TASKS,
   YOTARA_IMPORT_MAX_WARNINGS,
   buildYotaraCsvExportRows,
@@ -525,17 +526,40 @@ describe('ImportDataModalComponent', () => {
     expect(fixture.nativeElement.querySelector('.modal-body-scroll')).not.toBeNull();
   });
 
-  it('rejects external CSVs exceeding YOTARA_IMPORT_MAX_TASKS on select without entering the mapper', async () => {
+  it('rejects external CSVs exceeding YOTARA_IMPORT_MAX_ROWS on select without entering the mapper', async () => {
     const header = 'Title,Priority';
-    const rows = Array.from({ length: YOTARA_IMPORT_MAX_TASKS + 1 }, (_, i) => `Task ${i},high`);
+    const rows = Array.from({ length: YOTARA_IMPORT_MAX_ROWS }, (_, i) => `Task ${i},high`);
     const csv = [header, ...rows].join('\n');
 
     await component.processFile(new File([csv], 'huge.csv', { type: 'text/csv' }));
     fixture.detectChanges();
 
     expect(component.step()).toBe('select');
-    expect(component.fileError()).toContain('10,000-task limit');
+    expect(component.fileError()).toContain('20,000-row limit');
     expect(component.tableRows().length).toBe(0);
+  });
+
+  it('allows Todoist CSVs with >10,000 raw rows when skipped rows keep tasks under the limit', async () => {
+    const header = 'TYPE,CONTENT,DESCRIPTION,PRIORITY,INDENT,AUTHOR,RESPONSIBLE,DATE,DATE_LANG';
+    const noteRows = Array.from(
+      { length: YOTARA_IMPORT_MAX_TASKS + 5 },
+      (_, i) => `note,Ignored note ${i},,,,,,,,`,
+    );
+    const csv = [header, ...noteRows, 'task,Real task,,4,1,,,,'].join('\n');
+
+    await component.processFile(new File([csv], 'todoist-notes.csv', { type: 'text/csv' }));
+    fixture.detectChanges();
+
+    expect(component.step()).toBe('map');
+
+    (
+      fixture.nativeElement.querySelector('.footer-actions .primary-button') as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+
+    expect(component.step()).toBe('preview');
+    expect(component.parsed()?.tasks.length).toBe(1);
+    expect(component.parsed()?.tasks[0]?.title).toBe('Real task');
   });
 
   it('preserves pinned synthesized-entity summaries in previewWarnings when warnings exceed the cap', async () => {
