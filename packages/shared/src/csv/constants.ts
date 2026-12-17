@@ -1,3 +1,5 @@
+import type { Priority, TaskStatus } from '../domain.js';
+
 export const YOTARA_IMPORT_MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const YOTARA_IMPORT_MAX_PAYLOAD_BYTES = 25 * 1024 * 1024;
 export const YOTARA_IMPORT_MAX_TASKS = 10_000;
@@ -27,9 +29,24 @@ export const REQUIRED_YOTARA_HEADERS = [
   'priority',
   'completed',
 ] as const;
-export const NATIVE_ROW_TYPES = new Set(['project', 'section', 'label', 'task']);
-export const NATIVE_TASK_STATUSES = new Set(['inbox', 'today', 'upcoming', 'done', 'archived']);
-export const NATIVE_TASK_PRIORITIES = new Set(['low', 'medium', 'high']);
+export const NATIVE_ROW_TYPES: ReadonlySet<string> = new Set([
+  'project',
+  'section',
+  'label',
+  'task',
+]);
+export const NATIVE_TASK_STATUSES: ReadonlySet<TaskStatus> = new Set<TaskStatus>([
+  'inbox',
+  'today',
+  'upcoming',
+  'done',
+  'archived',
+]);
+export const NATIVE_TASK_PRIORITIES: ReadonlySet<Priority> = new Set<Priority>([
+  'low',
+  'medium',
+  'high',
+]);
 
 export const CSV_IMPORT_TARGET_FIELDS = [
   { key: 'title', label: 'Title' },
@@ -67,4 +84,23 @@ export const CANONICAL_FIELD_BY_TARGET = {
   archivedAt: 'archived at',
   simpleMode: 'simple mode',
   order: 'order',
+} as const;
+
+export const CSV_IMPORT_CONSTANTS = {
+  maxFileBytes: YOTARA_IMPORT_MAX_FILE_BYTES,
+  maxPayloadBytes: YOTARA_IMPORT_MAX_PAYLOAD_BYTES,
+  maxTasks: YOTARA_IMPORT_MAX_TASKS,
+  maxProjects: YOTARA_IMPORT_MAX_PROJECTS,
+  maxSections: YOTARA_IMPORT_MAX_SECTIONS,
+  maxLabels: YOTARA_IMPORT_MAX_LABELS,
+  maxColumns: YOTARA_IMPORT_MAX_COLUMNS,
+  maxRows: YOTARA_IMPORT_MAX_ROWS,
+  maxCellChars: YOTARA_IMPORT_MAX_CELL_CHARS,
+  maxWarnings: YOTARA_IMPORT_MAX_WARNINGS,
+  maxTaskLabels: YOTARA_IMPORT_MAX_TASK_LABELS,
+  requiredYotaraHeaders: REQUIRED_YOTARA_HEADERS,
+  nativeRowTypes: NATIVE_ROW_TYPES,
+  nativeTaskStatuses: NATIVE_TASK_STATUSES,
+  nativeTaskPriorities: NATIVE_TASK_PRIORITIES,
+  canonicalFieldByTarget: CANONICAL_FIELD_BY_TARGET,
 } as const;

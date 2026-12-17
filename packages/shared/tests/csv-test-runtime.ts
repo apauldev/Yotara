@@ -3,22 +3,31 @@ import { pickLabelColorForName } from '../src/label-colors.ts';
 import { DEFAULT_LABEL_ICON, isLabelIcon } from '../src/label-icons.ts';
 import { nameKey } from '../src/name-key.ts';
 import { createCsvImportRuntime } from '../src/csv-wiring.ts';
-import {
-  YOTARA_IMPORT_MAX_CELL_CHARS,
-  YOTARA_IMPORT_MAX_COLUMNS,
-  YOTARA_IMPORT_MAX_FILE_BYTES,
-  YOTARA_IMPORT_MAX_ROWS,
-  YotaraCsvImportError,
-} from '../src/csv/constants.ts';
+import { CSV_IMPORT_CONSTANTS, YotaraCsvImportError } from '../src/csv/constants.ts';
 import {
   inferCsvDateOrder,
+  isValidCalendarDate,
   normalizeDateCell,
   parseCsvDateValue,
   parseCsvTimeCell,
 } from '../src/csv/dates.ts';
+import { createBuildYotaraCsvExportRows } from '../src/csv/export.ts';
+import { createCompileExternalCsvImport } from '../src/csv/external-compile.ts';
 import { createCsvHeaderHelpers } from '../src/csv/headers.ts';
+import { createParseYotaraCsvImport } from '../src/csv/native-import.ts';
+import { createNormalizeCsvImportRows } from '../src/csv/normalize.ts';
 import { createCsvPresetHelpers } from '../src/csv/presets.ts';
-import { createParseCsvTable, detectCsvDelimiter, hasExcelSepDirective } from '../src/csv/table.ts';
+import {
+  createParseExternalRecurrence,
+  createParseYotaraRecurrence,
+  formatYotaraRecurrence,
+} from '../src/csv/recurrence.ts';
+import {
+  createDecodeCsvBytes,
+  createParseCsvTable,
+  detectCsvDelimiter,
+  hasExcelSepDirective,
+} from '../src/csv/table.ts';
 import {
   cleanCsvToken,
   cleanMultiline,
@@ -38,19 +47,9 @@ import {
   createResolveCsvMappedValue,
 } from '../src/csv/vocabularies.ts';
 import { ImportWarningAggregator } from '../src/csv/warnings.ts';
-import {
-  createCompileExternalCsvImport,
-  createParseExternalRecurrence,
-} from '../src/csv-mapper.ts';
-import {
-  createBuildYotaraCsvExportRows,
-  createNormalizeCsvImportRows,
-  createParseYotaraCsvImport,
-  formatYotaraRecurrence,
-  parseYotaraRecurrence,
-} from '../src/yotara-csv.ts';
 
 export const csvTestRuntime = createCsvImportRuntime({
+  constants: CSV_IMPORT_CONSTANTS,
   nameKey,
   pickLabelColorForName,
   defaultLabelIcon: DEFAULT_LABEL_ICON,
@@ -72,14 +71,16 @@ export const csvTestRuntime = createCsvImportRuntime({
   normalizeIsoTimestampCell,
   normalizeColorHex,
   normalizeDateCell,
+  isValidCalendarDate,
   parseCsvDateValue,
   parseCsvTimeCell,
   inferCsvDateOrder,
   detectCsvDelimiter,
   hasExcelSepDirective,
   formatYotaraRecurrence,
-  parseYotaraRecurrence,
+  createDecodeCsvBytes,
   createParseCsvTable,
+  createParseYotaraRecurrence,
   createCsvHeaderHelpers,
   createCsvPresetHelpers,
   createResolveCsvMappedValue,
@@ -89,8 +90,4 @@ export const csvTestRuntime = createCsvImportRuntime({
   createNormalizeCsvImportRows,
   createCompileExternalCsvImport,
   createParseExternalRecurrence,
-  maxFileBytes: YOTARA_IMPORT_MAX_FILE_BYTES,
-  maxRows: YOTARA_IMPORT_MAX_ROWS,
-  maxColumns: YOTARA_IMPORT_MAX_COLUMNS,
-  maxCellChars: YOTARA_IMPORT_MAX_CELL_CHARS,
 });

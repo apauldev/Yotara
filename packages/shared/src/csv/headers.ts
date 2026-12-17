@@ -1,9 +1,4 @@
-import type { CsvImportTargetField } from './types.js';
-
-const REQUIRED_NATIVE_HEADERS = ['type', 'id', 'title', 'status', 'priority', 'completed'];
-const NATIVE_ROW_TYPES = new Set(['project', 'section', 'label', 'task']);
-const NATIVE_TASK_STATUSES = new Set(['inbox', 'today', 'upcoming', 'done', 'archived']);
-const NATIVE_TASK_PRIORITIES = new Set(['low', 'medium', 'high']);
+import type { CsvImportConstants, CsvImportTargetField } from './types.js';
 
 const HEADER_SYNONYMS: Record<string, CsvImportTargetField> = {};
 
@@ -179,12 +174,18 @@ function autoTargetForNormalizedHeader(normalized: string): CsvImportTargetField
 }
 
 export interface CsvHeaderHelperDeps {
+  constants: Pick<
+    CsvImportConstants,
+    'requiredYotaraHeaders' | 'nativeRowTypes' | 'nativeTaskStatuses' | 'nativeTaskPriorities'
+  >;
   cleanCsvToken: (value: string) => string;
   normalizeCsvHeaderKey: (header: string) => string;
   normalizeNativeHeaderKey: (header: string) => string;
 }
 
 export function createCsvHeaderHelpers(deps: CsvHeaderHelperDeps) {
+  const { requiredYotaraHeaders, nativeRowTypes, nativeTaskStatuses, nativeTaskPriorities } =
+    deps.constants;
   /**
    * Returns unique, non-empty display headers matching column positions so
    * duplicate or unnamed spreadsheet columns can each be mapped cleanly
@@ -244,7 +245,7 @@ export function createCsvHeaderHelpers(deps: CsvHeaderHelperDeps) {
     const statusIdx = indexByHeader.get('status');
     const priorityIdx = indexByHeader.get('priority');
     if (
-      !REQUIRED_NATIVE_HEADERS.every((required) => indexByHeader.has(required)) ||
+      !requiredYotaraHeaders.every((required) => indexByHeader.has(required)) ||
       typeIdx === undefined ||
       statusIdx === undefined ||
       priorityIdx === undefined
@@ -263,18 +264,18 @@ export function createCsvHeaderHelpers(deps: CsvHeaderHelperDeps) {
       }
       const typeVal = deps.cleanCsvToken(row[typeIdx] ?? '').toLowerCase();
       if (typeVal) {
-        if (!NATIVE_ROW_TYPES.has(typeVal)) {
+        if (!nativeRowTypes.has(typeVal)) {
           return false;
         }
         sawValidType = true;
       }
       if (!typeVal || typeVal === 'task') {
         const statusVal = deps.cleanCsvToken(row[statusIdx] ?? '').toLowerCase();
-        if (statusVal && !NATIVE_TASK_STATUSES.has(statusVal)) {
+        if (statusVal && !(nativeTaskStatuses as ReadonlySet<string>).has(statusVal)) {
           return false;
         }
         const priorityVal = deps.cleanCsvToken(row[priorityIdx] ?? '').toLowerCase();
-        if (priorityVal && !NATIVE_TASK_PRIORITIES.has(priorityVal)) {
+        if (priorityVal && !(nativeTaskPriorities as ReadonlySet<string>).has(priorityVal)) {
           return false;
         }
       }

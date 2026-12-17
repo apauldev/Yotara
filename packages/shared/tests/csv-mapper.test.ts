@@ -7,7 +7,6 @@ import {
   YOTARA_IMPORT_MAX_WARNINGS,
   YotaraCsvImportError,
 } from '../src/csv/constants.ts';
-import { decodeCsvBytes } from '../src/csv/table.ts';
 import { normalizeCsvHeaderKey } from '../src/csv/tokens.ts';
 import type { CsvImportTable } from '../src/csv/types.ts';
 import { csvTestRuntime } from './csv-test-runtime.ts';
@@ -16,6 +15,7 @@ const {
   autoMapCsvColumns,
   buildPresetCsvMapping,
   compileExternalCsvImport: compile,
+  decodeCsvBytes,
   detectCsvImportPreset,
   disambiguateCsvHeaders,
   isCsvValueAutoResolved,

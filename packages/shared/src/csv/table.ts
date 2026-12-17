@@ -1,9 +1,4 @@
-import type { CsvDelimiter, ParseCsvTableOptions } from './types.js';
-
-const DEFAULT_MAX_CSV_BYTES = 10 * 1024 * 1024;
-const DEFAULT_MAX_CSV_ROWS = 20_000;
-const DEFAULT_MAX_CSV_COLUMNS = 100;
-const DEFAULT_MAX_CSV_CELL_CHARS = 100_000;
+import type { CsvDelimiter, CsvImportConstants, ParseCsvTableOptions } from './types.js';
 
 const CSV_DELIMITER_CANDIDATES: readonly CsvDelimiter[] = [',', ';', '\t'];
 const EXCEL_SEP_DIRECTIVE_PATTERN = /^sep=([,;\t])(?:\r\n|\r|\n|$)/i;
@@ -13,26 +8,31 @@ function isCsvDelimiter(value: string): value is CsvDelimiter {
 }
 
 /**
- * Decodes CSV bytes with BOM-aware UTF-16 LE/BE detection first, then
- * strict UTF-8 with windows-1252 fallback (common for European Excel
- * exports saved with a `;` delimiter). Enforces the maximum file byte cap.
+ * Builds the BOM-aware byte decoder enforcing the configured `maxFileBytes` limit.
  */
-export function decodeCsvBytes(bytes: Uint8Array, maxBytes = DEFAULT_MAX_CSV_BYTES): string {
-  if (bytes.byteLength > maxBytes) {
-    const maxMb = Math.round(maxBytes / (1024 * 1024));
-    throw new Error(`CSV file exceeds the ${maxMb} MB file size limit.`);
-  }
-  if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
-    return new TextDecoder('utf-16le').decode(bytes.subarray(2));
-  }
-  if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
-    return new TextDecoder('utf-16be').decode(bytes.subarray(2));
-  }
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  } catch {
-    return new TextDecoder('windows-1252').decode(bytes);
-  }
+export function createDecodeCsvBytes(deps: {
+  constants: Pick<CsvImportConstants, 'maxFileBytes'>;
+}) {
+  return function decodeCsvBytes(
+    bytes: Uint8Array,
+    maxBytes = deps.constants.maxFileBytes,
+  ): string {
+    if (bytes.byteLength > maxBytes) {
+      const maxMb = Math.round(maxBytes / (1024 * 1024));
+      throw new Error(`CSV file exceeds the ${maxMb} MB file size limit.`);
+    }
+    if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+      return new TextDecoder('utf-16le').decode(bytes.subarray(2));
+    }
+    if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+      return new TextDecoder('utf-16be').decode(bytes.subarray(2));
+    }
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch {
+      return new TextDecoder('windows-1252').decode(bytes);
+    }
+  };
 }
 
 export function stripExcelSepDirective(rawText: string): {
@@ -165,10 +165,7 @@ function exceedsMaxCsvBytes(rawText: string, maxBytes: number): boolean {
 
 export interface CsvTableDeps {
   YotaraCsvImportError: new (message: string) => Error;
-  maxFileBytes?: number;
-  maxRows?: number;
-  maxColumns?: number;
-  maxCellChars?: number;
+  constants: Pick<CsvImportConstants, 'maxFileBytes' | 'maxRows' | 'maxColumns' | 'maxCellChars'>;
 }
 
 /**
@@ -176,10 +173,7 @@ export interface CsvTableDeps {
  * column count, and per-cell length bounds.
  */
 export function createParseCsvTable(deps: CsvTableDeps) {
-  const maxFileBytes = deps.maxFileBytes ?? DEFAULT_MAX_CSV_BYTES;
-  const defaultMaxRows = deps.maxRows ?? DEFAULT_MAX_CSV_ROWS;
-  const maxColumns = deps.maxColumns ?? DEFAULT_MAX_CSV_COLUMNS;
-  const maxCellChars = deps.maxCellChars ?? DEFAULT_MAX_CSV_CELL_CHARS;
+  const { maxFileBytes, maxRows: defaultMaxRows, maxColumns, maxCellChars } = deps.constants;
 
   return function parseCsvTable(rawText: string, options: ParseCsvTableOptions = {}): string[][] {
     if (exceedsMaxCsvBytes(rawText, maxFileBytes)) {

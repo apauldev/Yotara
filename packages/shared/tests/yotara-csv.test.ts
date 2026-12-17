@@ -20,19 +20,21 @@ import {
   YotaraCsvImportError,
 } from '../src/csv/constants.ts';
 import { inferCsvDateOrder, parseCsvDateValue } from '../src/csv/dates.ts';
+import { getYotaraCsvColumns } from '../src/csv/export.ts';
+import { formatYotaraRecurrence } from '../src/csv/recurrence.ts';
 import { detectCsvDelimiter } from '../src/csv/table.ts';
 import { escapeCsvCell } from '../src/csv/tokens.ts';
 import type { CsvImportSourceRow } from '../src/csv/types.ts';
 import { ImportWarningAggregator, formatImportWarnings } from '../src/csv/warnings.ts';
-import {
-  formatYotaraRecurrence,
-  getYotaraCsvColumns,
-  parseYotaraRecurrence,
-} from '../src/yotara-csv.ts';
 import { csvTestRuntime } from './csv-test-runtime.ts';
 
-const { buildYotaraCsvExportRows, normalizeCsvImportRows, parseCsvTable, parseYotaraCsvImport } =
-  csvTestRuntime;
+const {
+  buildYotaraCsvExportRows,
+  normalizeCsvImportRows,
+  parseCsvTable,
+  parseYotaraCsvImport,
+  parseYotaraRecurrence,
+} = csvTestRuntime;
 
 function serializeRowsForTest(
   rows: ReturnType<typeof buildYotaraCsvExportRows>,

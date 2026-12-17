@@ -1,12 +1,17 @@
-import type {
-  createCompileExternalCsvImport,
-  createParseExternalRecurrence,
-} from './csv-mapper.js';
+import type { createBuildYotaraCsvExportRows } from './csv/export.js';
+import type { createCompileExternalCsvImport } from './csv/external-compile.js';
 import type { createCsvHeaderHelpers } from './csv/headers.js';
+import type { createParseYotaraCsvImport } from './csv/native-import.js';
+import type { createNormalizeCsvImportRows } from './csv/normalize.js';
 import type { createCsvPresetHelpers } from './csv/presets.js';
-import type { createParseCsvTable } from './csv/table.js';
+import type {
+  createParseExternalRecurrence,
+  createParseYotaraRecurrence,
+} from './csv/recurrence.js';
+import type { createDecodeCsvBytes, createParseCsvTable } from './csv/table.js';
 import type {
   CsvDelimiter,
+  CsvImportConstants,
   CsvImportPreset,
   CsvImportTargetField,
   CsvMapperDeps,
@@ -17,11 +22,6 @@ import type {
   createIsCsvValueAutoResolved,
   createResolveCsvMappedValue,
 } from './csv/vocabularies.js';
-import type {
-  createBuildYotaraCsvExportRows,
-  createNormalizeCsvImportRows,
-  createParseYotaraCsvImport,
-} from './yotara-csv.js';
 
 export interface CsvImportWiringInput
   extends
@@ -47,20 +47,22 @@ export interface CsvImportWiringInput
       | 'inferCsvDateOrder'
       | 'detectCsvDelimiter'
       | 'hasExcelSepDirective'
+      | 'formatYotaraRecurrence'
     >,
     Pick<
       CsvMapperDeps,
       | 'parseCsvDateValue'
       | 'parseCsvTimeCell'
-      | 'formatYotaraRecurrence'
-      | 'parseYotaraRecurrence'
       | 'cleanCsvToken'
       | 'normalizeCsvHeaderKey'
       | 'normalizeValueKey'
-      | 'maxRows'
     > {
+  constants: CsvImportConstants;
+  isValidCalendarDate: (dateStr: string) => boolean;
   normalizeNativeHeaderKey: (header: string) => string;
+  createDecodeCsvBytes: typeof createDecodeCsvBytes;
   createParseCsvTable: typeof createParseCsvTable;
+  createParseYotaraRecurrence: typeof createParseYotaraRecurrence;
   createCsvHeaderHelpers: typeof createCsvHeaderHelpers;
   createCsvPresetHelpers: typeof createCsvPresetHelpers;
   createResolveCsvMappedValue: typeof createResolveCsvMappedValue;
@@ -70,13 +72,12 @@ export interface CsvImportWiringInput
   createNormalizeCsvImportRows: typeof createNormalizeCsvImportRows;
   createCompileExternalCsvImport: typeof createCompileExternalCsvImport;
   createParseExternalRecurrence: typeof createParseExternalRecurrence;
-  maxFileBytes?: number;
-  maxColumns?: number;
-  maxCellChars?: number;
 }
 
 export interface CsvImportRuntime {
+  decodeCsvBytes: (bytes: Uint8Array, maxBytes?: number) => string;
   parseCsvTable: (rawText: string, options?: ParseCsvTableOptions) => string[][];
+  parseYotaraRecurrence: ReturnType<typeof createParseYotaraRecurrence>;
   buildYotaraCsvExportRows: ReturnType<typeof createBuildYotaraCsvExportRows>;
   parseYotaraCsvImport: ReturnType<typeof createParseYotaraCsvImport>;
   normalizeCsvImportRows: ReturnType<typeof createNormalizeCsvImportRows>;
@@ -105,15 +106,18 @@ export interface CsvImportRuntime {
  * isn't duplicated across entry points.
  */
 export function createCsvImportRuntime(input: CsvImportWiringInput): CsvImportRuntime {
+  const { constants } = input;
+  const decodeCsvBytes = input.createDecodeCsvBytes({ constants });
   const parseCsvTable = input.createParseCsvTable({
     YotaraCsvImportError: input.YotaraCsvImportError,
-    ...(input.maxFileBytes !== undefined ? { maxFileBytes: input.maxFileBytes } : {}),
-    ...(input.maxRows !== undefined ? { maxRows: input.maxRows } : {}),
-    ...(input.maxColumns !== undefined ? { maxColumns: input.maxColumns } : {}),
-    ...(input.maxCellChars !== undefined ? { maxCellChars: input.maxCellChars } : {}),
+    constants,
+  });
+  const parseYotaraRecurrence = input.createParseYotaraRecurrence({
+    isValidCalendarDate: input.isValidCalendarDate,
   });
 
   const yotaraDeps: YotaraCsvImportDeps = {
+    constants,
     nameKey: input.nameKey,
     pickLabelColorForName: input.pickLabelColorForName,
     defaultLabelIcon: input.defaultLabelIcon,
@@ -135,15 +139,22 @@ export function createCsvImportRuntime(input: CsvImportWiringInput): CsvImportRu
     detectCsvDelimiter: input.detectCsvDelimiter as (rawText: string) => CsvDelimiter,
     hasExcelSepDirective: input.hasExcelSepDirective,
     parseCsvTable,
+    formatYotaraRecurrence: input.formatYotaraRecurrence,
+    parseYotaraRecurrence,
   };
 
   const buildYotaraCsvExportRows = input.createBuildYotaraCsvExportRows({
     escapeSemicolonToken: input.escapeSemicolonToken,
+    formatYotaraRecurrence: input.formatYotaraRecurrence,
   });
-  const parseYotaraCsvImport = input.createParseYotaraCsvImport(yotaraDeps);
   const normalizeCsvImportRows = input.createNormalizeCsvImportRows(yotaraDeps);
+  const parseYotaraCsvImport = input.createParseYotaraCsvImport({
+    ...yotaraDeps,
+    normalizeCsvImportRows,
+  });
 
   const headerHelpers = input.createCsvHeaderHelpers({
+    constants,
     cleanCsvToken: input.cleanCsvToken,
     normalizeCsvHeaderKey: input.normalizeCsvHeaderKey,
     normalizeNativeHeaderKey: input.normalizeNativeHeaderKey,
@@ -162,14 +173,20 @@ export function createCsvImportRuntime(input: CsvImportWiringInput): CsvImportRu
   };
   const resolveCsvMappedValue = input.createResolveCsvMappedValue(vocabularyDeps);
   const isCsvValueAutoResolved = input.createIsCsvValueAutoResolved(vocabularyDeps);
+  const parseExternalRecurrence = input.createParseExternalRecurrence({
+    parseYotaraRecurrence,
+    parseCsvDateValue: input.parseCsvDateValue,
+    normalizeValueKey: input.normalizeValueKey,
+  });
 
   const mapperDeps: CsvMapperDeps = {
+    constants,
     normalizeCsvImportRows,
     parseCsvDateValue: input.parseCsvDateValue,
     inferCsvDateOrder: input.inferCsvDateOrder,
     parseCsvTimeCell: input.parseCsvTimeCell,
     formatYotaraRecurrence: input.formatYotaraRecurrence,
-    parseYotaraRecurrence: input.parseYotaraRecurrence,
+    parseYotaraRecurrence,
     cleanCsvToken: input.cleanCsvToken,
     normalizeCsvHeaderKey: input.normalizeCsvHeaderKey,
     normalizeValueKey: input.normalizeValueKey,
@@ -179,11 +196,12 @@ export function createCsvImportRuntime(input: CsvImportWiringInput): CsvImportRu
     resolveCsvMappedValue,
     ImportWarningAggregator: input.ImportWarningAggregator,
     YotaraCsvImportError: input.YotaraCsvImportError,
-    ...(input.maxRows !== undefined ? { maxRows: input.maxRows } : {}),
   };
 
   return {
+    decodeCsvBytes,
     parseCsvTable,
+    parseYotaraRecurrence,
     buildYotaraCsvExportRows,
     parseYotaraCsvImport,
     normalizeCsvImportRows,
@@ -191,7 +209,10 @@ export function createCsvImportRuntime(input: CsvImportWiringInput): CsvImportRu
     ...presetHelpers,
     resolveCsvMappedValue,
     isCsvValueAutoResolved,
-    compileExternalCsvImport: input.createCompileExternalCsvImport(mapperDeps),
-    parseExternalRecurrence: input.createParseExternalRecurrence(mapperDeps),
+    compileExternalCsvImport: input.createCompileExternalCsvImport({
+      ...mapperDeps,
+      parseExternalRecurrence,
+    }),
+    parseExternalRecurrence,
   };
 }

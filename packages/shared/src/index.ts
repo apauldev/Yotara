@@ -3,22 +3,31 @@ import { pickLabelColorForName } from './label-colors.js';
 import { DEFAULT_LABEL_ICON, isLabelIcon } from './label-icons.js';
 import { nameKey } from './name-key.js';
 import { createCsvImportRuntime } from './csv-wiring.js';
-import {
-  YOTARA_IMPORT_MAX_CELL_CHARS,
-  YOTARA_IMPORT_MAX_COLUMNS,
-  YOTARA_IMPORT_MAX_FILE_BYTES,
-  YOTARA_IMPORT_MAX_ROWS,
-  YotaraCsvImportError,
-} from './csv/constants.js';
+import { CSV_IMPORT_CONSTANTS, YotaraCsvImportError } from './csv/constants.js';
 import {
   inferCsvDateOrder,
+  isValidCalendarDate,
   normalizeDateCell,
   parseCsvDateValue,
   parseCsvTimeCell,
 } from './csv/dates.js';
+import { createBuildYotaraCsvExportRows } from './csv/export.js';
+import { createCompileExternalCsvImport } from './csv/external-compile.js';
 import { createCsvHeaderHelpers } from './csv/headers.js';
+import { createParseYotaraCsvImport } from './csv/native-import.js';
+import { createNormalizeCsvImportRows } from './csv/normalize.js';
 import { createCsvPresetHelpers } from './csv/presets.js';
-import { createParseCsvTable, detectCsvDelimiter, hasExcelSepDirective } from './csv/table.js';
+import {
+  createParseExternalRecurrence,
+  createParseYotaraRecurrence,
+  formatYotaraRecurrence,
+} from './csv/recurrence.js';
+import {
+  createDecodeCsvBytes,
+  createParseCsvTable,
+  detectCsvDelimiter,
+  hasExcelSepDirective,
+} from './csv/table.js';
 import {
   cleanCsvToken,
   cleanMultiline,
@@ -35,14 +44,6 @@ import {
 } from './csv/tokens.js';
 import { createIsCsvValueAutoResolved, createResolveCsvMappedValue } from './csv/vocabularies.js';
 import { ImportWarningAggregator } from './csv/warnings.js';
-import { createCompileExternalCsvImport, createParseExternalRecurrence } from './csv-mapper.js';
-import {
-  createBuildYotaraCsvExportRows,
-  createNormalizeCsvImportRows,
-  createParseYotaraCsvImport,
-  formatYotaraRecurrence,
-  parseYotaraRecurrence,
-} from './yotara-csv.js';
 
 // Node entry: explicit .js extensions keep the emitted ESM runnable.
 export * from './auth.js';
@@ -74,7 +75,9 @@ export {
   YotaraCsvImportError,
 } from './csv/constants.js';
 export { inferCsvDateOrder, parseCsvDateValue } from './csv/dates.js';
-export { decodeCsvBytes, detectCsvDelimiter, hasExcelSepDirective } from './csv/table.js';
+export { getYotaraCsvColumns } from './csv/export.js';
+export { formatYotaraRecurrence } from './csv/recurrence.js';
+export { detectCsvDelimiter, hasExcelSepDirective } from './csv/table.js';
 export {
   escapeCsvCell,
   escapeSec9Formula,
@@ -82,11 +85,6 @@ export {
   unescapeSec9Formula,
 } from './csv/tokens.js';
 export { ImportWarningAggregator, formatImportWarnings } from './csv/warnings.js';
-export {
-  formatYotaraRecurrence,
-  getYotaraCsvColumns,
-  parseYotaraRecurrence,
-} from './yotara-csv.js';
 export type {
   CompileExternalCsvOptions,
   CsvDateOrder,
@@ -120,7 +118,9 @@ export type {
 } from './csv/types.js';
 
 export const {
+  decodeCsvBytes,
   parseCsvTable,
+  parseYotaraRecurrence,
   buildYotaraCsvExportRows,
   parseYotaraCsvImport,
   normalizeCsvImportRows,
@@ -136,6 +136,7 @@ export const {
   compileExternalCsvImport,
   parseExternalRecurrence,
 } = createCsvImportRuntime({
+  constants: CSV_IMPORT_CONSTANTS,
   nameKey,
   pickLabelColorForName,
   defaultLabelIcon: DEFAULT_LABEL_ICON,
@@ -157,14 +158,16 @@ export const {
   normalizeIsoTimestampCell,
   normalizeColorHex,
   normalizeDateCell,
+  isValidCalendarDate,
   parseCsvDateValue,
   parseCsvTimeCell,
   inferCsvDateOrder,
   detectCsvDelimiter,
   hasExcelSepDirective,
   formatYotaraRecurrence,
-  parseYotaraRecurrence,
+  createDecodeCsvBytes,
   createParseCsvTable,
+  createParseYotaraRecurrence,
   createCsvHeaderHelpers,
   createCsvPresetHelpers,
   createResolveCsvMappedValue,
@@ -174,8 +177,4 @@ export const {
   createNormalizeCsvImportRows,
   createCompileExternalCsvImport,
   createParseExternalRecurrence,
-  maxFileBytes: YOTARA_IMPORT_MAX_FILE_BYTES,
-  maxRows: YOTARA_IMPORT_MAX_ROWS,
-  maxColumns: YOTARA_IMPORT_MAX_COLUMNS,
-  maxCellChars: YOTARA_IMPORT_MAX_CELL_CHARS,
 });

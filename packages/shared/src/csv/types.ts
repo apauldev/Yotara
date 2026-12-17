@@ -177,6 +177,25 @@ export interface ParseYotaraCsvOptions {
   delimiter?: CsvDelimiter | 'auto';
 }
 
+export interface CsvImportConstants {
+  maxFileBytes: number;
+  maxPayloadBytes: number;
+  maxTasks: number;
+  maxProjects: number;
+  maxSections: number;
+  maxLabels: number;
+  maxColumns: number;
+  maxRows: number;
+  maxCellChars: number;
+  maxWarnings: number;
+  maxTaskLabels: number;
+  requiredYotaraHeaders: readonly string[];
+  nativeRowTypes: ReadonlySet<string>;
+  nativeTaskStatuses: ReadonlySet<TaskStatus>;
+  nativeTaskPriorities: ReadonlySet<Priority>;
+  canonicalFieldByTarget: Readonly<Record<CsvImportTargetField, string>>;
+}
+
 export interface CsvWarningAggregatorInstance {
   add(rowNumber: number, reason: string): unknown;
   addUnrowed(reason: string): unknown;
@@ -185,6 +204,7 @@ export interface CsvWarningAggregatorInstance {
 }
 
 export interface YotaraCsvImportDeps {
+  constants: CsvImportConstants;
   nameKey: (name: string) => string;
   pickLabelColorForName: (name: string) => string;
   defaultLabelIcon: LabelIcon;
@@ -206,6 +226,8 @@ export interface YotaraCsvImportDeps {
   detectCsvDelimiter: (rawText: string) => CsvDelimiter;
   hasExcelSepDirective: (rawText: string) => boolean;
   parseCsvTable: (rawText: string, options?: ParseCsvTableOptions) => string[][];
+  formatYotaraRecurrence: (rule?: RecurrenceRule | null) => string;
+  parseYotaraRecurrence: (raw?: string | null) => RecurrenceRule | undefined;
 }
 
 export interface CsvImportSourceRow {
@@ -307,6 +329,7 @@ export interface CompileExternalCsvOptions {
 }
 
 export interface CsvMapperDeps {
+  constants: CsvImportConstants;
   normalizeCsvImportRows: (
     groups: CsvImportRowGroups,
     options?: {
@@ -333,5 +356,4 @@ export interface CsvMapperDeps {
   ) => string | undefined;
   ImportWarningAggregator: new () => CsvWarningAggregatorInstance;
   YotaraCsvImportError: new (message: string) => Error;
-  maxRows?: number;
 }

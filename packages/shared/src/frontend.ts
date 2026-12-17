@@ -3,22 +3,31 @@ import { pickLabelColorForName } from './label-colors';
 import { DEFAULT_LABEL_ICON, isLabelIcon } from './label-icons';
 import { nameKey } from './name-key';
 import { createCsvImportRuntime } from './csv-wiring';
-import {
-  YOTARA_IMPORT_MAX_CELL_CHARS,
-  YOTARA_IMPORT_MAX_COLUMNS,
-  YOTARA_IMPORT_MAX_FILE_BYTES,
-  YOTARA_IMPORT_MAX_ROWS,
-  YotaraCsvImportError,
-} from './csv/constants';
+import { CSV_IMPORT_CONSTANTS, YotaraCsvImportError } from './csv/constants';
 import {
   inferCsvDateOrder,
+  isValidCalendarDate,
   normalizeDateCell,
   parseCsvDateValue,
   parseCsvTimeCell,
 } from './csv/dates';
+import { createBuildYotaraCsvExportRows } from './csv/export';
+import { createCompileExternalCsvImport } from './csv/external-compile';
 import { createCsvHeaderHelpers } from './csv/headers';
+import { createParseYotaraCsvImport } from './csv/native-import';
+import { createNormalizeCsvImportRows } from './csv/normalize';
 import { createCsvPresetHelpers } from './csv/presets';
-import { createParseCsvTable, detectCsvDelimiter, hasExcelSepDirective } from './csv/table';
+import {
+  createParseExternalRecurrence,
+  createParseYotaraRecurrence,
+  formatYotaraRecurrence,
+} from './csv/recurrence';
+import {
+  createDecodeCsvBytes,
+  createParseCsvTable,
+  detectCsvDelimiter,
+  hasExcelSepDirective,
+} from './csv/table';
 import {
   cleanCsvToken,
   cleanMultiline,
@@ -35,14 +44,6 @@ import {
 } from './csv/tokens';
 import { createIsCsvValueAutoResolved, createResolveCsvMappedValue } from './csv/vocabularies';
 import { ImportWarningAggregator } from './csv/warnings';
-import { createCompileExternalCsvImport, createParseExternalRecurrence } from './csv-mapper';
-import {
-  createBuildYotaraCsvExportRows,
-  createNormalizeCsvImportRows,
-  createParseYotaraCsvImport,
-  formatYotaraRecurrence,
-  parseYotaraRecurrence,
-} from './yotara-csv';
 
 // Bundler entry: extensionless re-exports keep Angular's webpack resolver
 // happy while the Node entry stays explicit about its ESM specifiers.
@@ -74,7 +75,9 @@ export {
   YotaraCsvImportError,
 } from './csv/constants';
 export { inferCsvDateOrder, parseCsvDateValue } from './csv/dates';
-export { decodeCsvBytes, detectCsvDelimiter, hasExcelSepDirective } from './csv/table';
+export { getYotaraCsvColumns } from './csv/export';
+export { formatYotaraRecurrence } from './csv/recurrence';
+export { detectCsvDelimiter, hasExcelSepDirective } from './csv/table';
 export {
   escapeCsvCell,
   escapeSec9Formula,
@@ -82,7 +85,6 @@ export {
   unescapeSec9Formula,
 } from './csv/tokens';
 export { ImportWarningAggregator, formatImportWarnings } from './csv/warnings';
-export { formatYotaraRecurrence, getYotaraCsvColumns, parseYotaraRecurrence } from './yotara-csv';
 export type {
   CompileExternalCsvOptions,
   CsvDateOrder,
@@ -116,7 +118,9 @@ export type {
 } from './csv/types';
 
 export const {
+  decodeCsvBytes,
   parseCsvTable,
+  parseYotaraRecurrence,
   buildYotaraCsvExportRows,
   parseYotaraCsvImport,
   normalizeCsvImportRows,
@@ -132,6 +136,7 @@ export const {
   compileExternalCsvImport,
   parseExternalRecurrence,
 } = createCsvImportRuntime({
+  constants: CSV_IMPORT_CONSTANTS,
   nameKey,
   pickLabelColorForName,
   defaultLabelIcon: DEFAULT_LABEL_ICON,
@@ -153,14 +158,16 @@ export const {
   normalizeIsoTimestampCell,
   normalizeColorHex,
   normalizeDateCell,
+  isValidCalendarDate,
   parseCsvDateValue,
   parseCsvTimeCell,
   inferCsvDateOrder,
   detectCsvDelimiter,
   hasExcelSepDirective,
   formatYotaraRecurrence,
-  parseYotaraRecurrence,
+  createDecodeCsvBytes,
   createParseCsvTable,
+  createParseYotaraRecurrence,
   createCsvHeaderHelpers,
   createCsvPresetHelpers,
   createResolveCsvMappedValue,
@@ -170,8 +177,4 @@ export const {
   createNormalizeCsvImportRows,
   createCompileExternalCsvImport,
   createParseExternalRecurrence,
-  maxFileBytes: YOTARA_IMPORT_MAX_FILE_BYTES,
-  maxRows: YOTARA_IMPORT_MAX_ROWS,
-  maxColumns: YOTARA_IMPORT_MAX_COLUMNS,
-  maxCellChars: YOTARA_IMPORT_MAX_CELL_CHARS,
 });
