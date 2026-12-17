@@ -89,6 +89,16 @@ h2 {
   color: var(--on-surface);
 }
 
+h2:focus-visible {
+  outline: 2px solid var(--primary-solid);
+  outline-offset: 2px;
+  border-radius: 0.35rem;
+}
+
+h2:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .close-button {
   border: 0;
   background: transparent;

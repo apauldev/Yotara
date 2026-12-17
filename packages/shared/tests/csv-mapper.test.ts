@@ -2,59 +2,27 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  YOTARA_IMPORT_MAX_FILE_BYTES,
+  YOTARA_IMPORT_MAX_ROWS,
+  YOTARA_IMPORT_MAX_WARNINGS,
+  YotaraCsvImportError,
+} from '../src/csv/constants.ts';
+import { normalizeCsvHeaderKey } from '../src/csv/tokens.ts';
+import type { CsvImportTable } from '../src/csv/types.ts';
+import { csvTestRuntime } from './csv-test-runtime.ts';
+
+const {
   autoMapCsvColumns,
   buildPresetCsvMapping,
-  createCompileExternalCsvImport,
-  createIsCsvValueAutoResolved,
-  createParseExternalRecurrence,
-  createResolveCsvMappedValue,
+  compileExternalCsvImport: compile,
   decodeCsvBytes,
   detectCsvImportPreset,
   disambiguateCsvHeaders,
+  isCsvValueAutoResolved,
   isNativeYotaraCsvHeaders,
-  normalizeCsvHeaderKey,
-  type CsvImportTable,
-  type CsvMapperDeps,
-} from '../src/csv-mapper.ts';
-import { pickLabelColorForName } from '../src/label-colors.ts';
-import { DEFAULT_LABEL_ICON, isLabelIcon } from '../src/label-icons.ts';
-import { isProjectColor, isProjectKind } from '../src/domain.ts';
-import { nameKey } from '../src/name-key.ts';
-import {
-  ImportWarningAggregator,
-  YotaraCsvImportError,
-  createNormalizeCsvImportRows,
-  formatYotaraRecurrence,
-  inferCsvDateOrder,
-  parseCsvDateValue,
-  parseYotaraRecurrence,
-  type YotaraCsvImportDeps,
-} from '../src/yotara-csv.ts';
-
-const csvDeps: YotaraCsvImportDeps = {
-  nameKey,
-  pickLabelColorForName,
-  defaultLabelIcon: DEFAULT_LABEL_ICON,
-  isLabelIcon,
-  isProjectColor,
-  isProjectKind,
-};
-
-const mapperDeps: CsvMapperDeps = {
-  ...csvDeps,
-  normalizeCsvImportRows: createNormalizeCsvImportRows(csvDeps),
-  parseCsvDateValue,
-  inferCsvDateOrder,
-  formatYotaraRecurrence,
-  parseYotaraRecurrence,
-  ImportWarningAggregator,
-  YotaraCsvImportError,
-};
-
-const compile = createCompileExternalCsvImport(mapperDeps);
-const parseExternalRecurrence = createParseExternalRecurrence(mapperDeps);
-const resolveCsvMappedValue = createResolveCsvMappedValue(mapperDeps);
-const isCsvValueAutoResolved = createIsCsvValueAutoResolved(mapperDeps);
+  parseExternalRecurrence,
+  resolveCsvMappedValue,
+} = csvTestRuntime;
 
 function table(headers: string[], rows: string[][]): CsvImportTable {
   return { headers, rows };
@@ -654,4 +622,33 @@ test('reserves supplied task IDs so generated fallback IDs never collide and dro
   assert.equal(parsed.tasks[1]?.title, 'Explicit colliding row');
   assert.notEqual(parsed.tasks[0]?.sourceId, parsed.tasks[1]?.sourceId);
   assert.deepEqual(parsed.warnings, []);
+});
+
+test('decodeCsvBytes and compileExternalCsvImport enforce byte-size and row-count caps', () => {
+  const oversized = new Uint8Array(YOTARA_IMPORT_MAX_FILE_BYTES + 1);
+  assert.throws(() => decodeCsvBytes(oversized), /10 MB/);
+
+  const tooManyRows = Array.from({ length: YOTARA_IMPORT_MAX_ROWS + 1 }, (_, i) => [`Task ${i}`]);
+  assert.throws(
+    () => compile(table(['Title'], tooManyRows), { columnMap: { Title: 'title' } }),
+    (err: unknown) => err instanceof YotaraCsvImportError && /20,000-row limit/.test(err.message),
+  );
+});
+
+test('compileExternalCsvImport enforces a single 25-warning cap across mapper and normalizer warnings', () => {
+  const headers = ['ID', 'Title', 'Status', 'Parent Task ID'];
+  const rows = Array.from({ length: 30 }, (_, i) => [
+    `t-${i}`,
+    `Task ${i}`,
+    `CustomState-${i}`,
+    `missing-parent-${i}`,
+  ]);
+  const parsed = compile(
+    table(headers, rows),
+    { columnMap: autoMapCsvColumns(headers) },
+    { timeZone: 'UTC', nowIso: '2026-12-15T10:00:00.000Z' },
+  );
+
+  assert.equal(parsed.warnings.length, YOTARA_IMPORT_MAX_WARNINGS + 1);
+  assert.equal(parsed.warnings[parsed.warnings.length - 1], '+ 35 more warnings');
 });

@@ -9,8 +9,10 @@ import {
   Output,
   SimpleChanges,
   computed,
+  effect,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import {
   CSV_IMPORT_TARGET_FIELDS,
@@ -76,7 +78,7 @@ const SAMPLE_TASK_LIMIT = 5;
       [closeOnEsc]="!isSubmitting()"
       (close)="handleClose()"
     >
-      <p modal-subtitle class="modal-subtitle">
+      <p modal-subtitle class="modal-subtitle" aria-live="polite">
         @switch (step()) {
           @case ('select') {
             Choose a CSV file to review before importing. Yotara exports import directly; mapping
@@ -385,9 +387,15 @@ const SAMPLE_TASK_LIMIT = 5;
       }
 
       .dropzone:hover,
+      .dropzone:focus-within,
       .dropzone-active {
         border-color: var(--primary-solid);
         background: var(--surface-container-high);
+      }
+
+      .dropzone:focus-within {
+        outline: 2px solid var(--primary-solid);
+        outline-offset: 2px;
       }
 
       .file-input {
@@ -597,6 +605,8 @@ const SAMPLE_TASK_LIMIT = 5;
 export class ImportDataModalComponent implements OnChanges {
   private readonly taskService = inject(TaskService);
 
+  private readonly modal = viewChild(ModalComponent);
+
   @Input() open = false;
   @Output() readonly close = new EventEmitter<void>();
   @Output() readonly imported = new EventEmitter<YotaraImportResult>();
@@ -633,6 +643,22 @@ export class ImportDataModalComponent implements OnChanges {
   readonly hasTitleMapping = computed(() => Object.values(this.columnMap()).includes('title'));
 
   private idempotencyKey: string | null = null;
+  private lastCompiledSignature: string | null = null;
+  private lastStepForFocus: ImportStep = 'select';
+
+  constructor() {
+    effect(() => {
+      const current = this.step();
+      if (!this.open) {
+        this.lastStepForFocus = current;
+        return;
+      }
+      if (current !== this.lastStepForFocus) {
+        this.lastStepForFocus = current;
+        queueMicrotask(() => this.modal()?.focusTitle());
+      }
+    });
+  }
 
   readonly modalTitle = computed(() => {
     switch (this.step()) {
@@ -659,21 +685,32 @@ export class ImportDataModalComponent implements OnChanges {
 
   readonly sampleTasks = computed(() => this.parsed()?.tasks.slice(0, SAMPLE_TASK_LIMIT) ?? []);
 
-  readonly previewWarnings = computed(() => {
-    const data = this.parsed();
-    return data ? formatImportWarnings(data.warnings, YOTARA_IMPORT_MAX_WARNINGS) : [];
-  });
+  readonly previewWarnings = computed(() => this.parsed()?.warnings ?? []);
 
   readonly allDoneWarningsCount = computed(() => {
-    const clientWarnings = this.parsed()?.warnings ?? [];
+    const client = splitOverflowWarning(this.parsed()?.warnings ?? []);
     const serverWarnings = this.result()?.warnings ?? [];
-    return clientWarnings.length + serverWarnings.length;
+    return client.items.length + client.overflowCount + serverWarnings.length;
   });
 
   readonly doneWarnings = computed(() => {
-    const clientWarnings = this.parsed()?.warnings ?? [];
+    const client = splitOverflowWarning(this.parsed()?.warnings ?? []);
     const serverWarnings = this.result()?.warnings ?? [];
-    return formatImportWarnings([...clientWarnings, ...serverWarnings], YOTARA_IMPORT_MAX_WARNINGS);
+    if (client.overflowCount === 0) {
+      return formatImportWarnings([...client.items, ...serverWarnings], YOTARA_IMPORT_MAX_WARNINGS);
+    }
+    const visibleServer = serverWarnings.slice(0, YOTARA_IMPORT_MAX_WARNINGS);
+    const clientBudget = Math.max(0, YOTARA_IMPORT_MAX_WARNINGS - visibleServer.length);
+    const visibleClient = client.items.slice(0, clientBudget);
+    const totalHidden =
+      client.overflowCount +
+      (client.items.length - visibleClient.length) +
+      (serverWarnings.length - visibleServer.length);
+    return [
+      ...visibleClient,
+      ...visibleServer,
+      `+ ${totalHidden} more ${totalHidden === 1 ? 'warning' : 'warnings'}`,
+    ];
   });
 
   ngOnChanges(changes: SimpleChanges) {
@@ -770,6 +807,7 @@ export class ImportDataModalComponent implements OnChanges {
         const parsed = parseYotaraCsvImport(text, { delimiter: detectedDelimiter });
         this.parsed.set(parsed);
         this.isExternalImport.set(false);
+        this.lastCompiledSignature = null;
         this.idempotencyKey = crypto.randomUUID();
         this.result.set(null);
         this.step.set('preview');
@@ -799,6 +837,7 @@ export class ImportDataModalComponent implements OnChanges {
       this.parsed.set(null);
       this.result.set(null);
       this.idempotencyKey = null;
+      this.lastCompiledSignature = null;
       this.step.set('map');
     } catch (error) {
       if (error instanceof YotaraCsvImportError) {
@@ -860,9 +899,10 @@ export class ImportDataModalComponent implements OnChanges {
       if (table.length === 0) {
         return;
       }
+      const dataRows = table.slice(1);
       const uniqueHeaders = disambiguateCsvHeaders(table[0] ?? []);
       this.tableHeaders.set(uniqueHeaders);
-      this.tableRows.set(table.slice(1));
+      this.tableRows.set(dataRows);
       this.userValueMap.set({});
       this.detectedPreset.set(detectCsvImportPreset(uniqueHeaders) ?? null);
       this.applyPresetChoice(this.presetChoice(), uniqueHeaders);
@@ -937,9 +977,18 @@ export class ImportDataModalComponent implements OnChanges {
         config,
         { timeZone: getUserTimezone() },
       );
+      const signature = JSON.stringify({
+        projects: parsed.projects,
+        sections: parsed.sections,
+        labels: parsed.labels,
+        tasks: parsed.tasks,
+      });
+      if (!this.idempotencyKey || signature !== this.lastCompiledSignature) {
+        this.idempotencyKey = crypto.randomUUID();
+        this.lastCompiledSignature = signature;
+      }
       this.parsed.set(parsed);
-      // The payload changed, so a fresh key must mint a new import run.
-      this.idempotencyKey = crypto.randomUUID();
+      this.submitError.set(null);
       this.fileError.set(null);
       this.step.set('preview');
     } catch (error) {
@@ -1043,6 +1092,7 @@ export class ImportDataModalComponent implements OnChanges {
     this.isSubmitting.set(false);
     this.result.set(null);
     this.idempotencyKey = null;
+    this.lastCompiledSignature = null;
     this.sourceText.set('');
     this.tableHeaders.set([]);
     this.tableRows.set([]);
@@ -1058,4 +1108,19 @@ export class ImportDataModalComponent implements OnChanges {
     this.defaultProjectName.set('');
     this.isExternalImport.set(false);
   }
+}
+
+function splitOverflowWarning(warnings: readonly string[]): {
+  items: readonly string[];
+  overflowCount: number;
+} {
+  const last = warnings[warnings.length - 1];
+  const match = last ? /^\+ (\d+) more warnings?$/.exec(last) : null;
+  if (!match) {
+    return { items: warnings, overflowCount: 0 };
+  }
+  return {
+    items: warnings.slice(0, -1),
+    overflowCount: Number(match[1]),
+  };
 }

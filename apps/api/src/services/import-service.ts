@@ -117,6 +117,9 @@ function normalizeImportedTaskStatus(
   tz?: string,
 ): { status: TaskStatus; completed: boolean; archivedAt: string | null } {
   if (task.archivedAt) {
+    if (task.status === 'done' && task.completed) {
+      return { status: 'done', completed: true, archivedAt: task.archivedAt };
+    }
     return { status: 'archived', completed: true, archivedAt: task.archivedAt };
   }
 

@@ -2,6 +2,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   YOTARA_IMPORT_MAX_FILE_BYTES,
+  YOTARA_IMPORT_MAX_ROWS,
+  YOTARA_IMPORT_MAX_TASKS,
+  YOTARA_IMPORT_MAX_WARNINGS,
   buildYotaraCsvExportRows,
   getYotaraCsvColumns,
   type Label,
@@ -521,5 +524,393 @@ describe('ImportDataModalComponent', () => {
     expect(component.isExternalImport()).toBe(true);
     expect(fixture.nativeElement.querySelector('.modal-card-full-height')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.modal-body-scroll')).not.toBeNull();
+  });
+
+  it('rejects external CSVs exceeding YOTARA_IMPORT_MAX_ROWS on select without entering the mapper', async () => {
+    const header = 'Title,Priority';
+    const rows = Array.from({ length: YOTARA_IMPORT_MAX_ROWS }, (_, i) => `Task ${i},high`);
+    const csv = [header, ...rows].join('\n');
+
+    await component.processFile(new File([csv], 'huge.csv', { type: 'text/csv' }));
+    fixture.detectChanges();
+
+    expect(component.step()).toBe('select');
+    expect(component.fileError()).toContain('20,000-row limit');
+    expect(component.tableRows().length).toBe(0);
+  });
+
+  it('allows Todoist CSVs with >10,000 raw rows when skipped rows keep tasks under the limit', async () => {
+    const header = 'TYPE,CONTENT,DESCRIPTION,PRIORITY,INDENT,AUTHOR,RESPONSIBLE,DATE,DATE_LANG';
+    const noteRows = Array.from(
+      { length: YOTARA_IMPORT_MAX_TASKS + 5 },
+      (_, i) => `note,Ignored note ${i},,,,,,,,`,
+    );
+    const csv = [header, ...noteRows, 'task,Real task,,4,1,,,,'].join('\n');
+
+    await component.processFile(new File([csv], 'todoist-notes.csv', { type: 'text/csv' }));
+    fixture.detectChanges();
+
+    expect(component.step()).toBe('map');
+
+    (
+      fixture.nativeElement.querySelector('.footer-actions .primary-button') as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+
+    expect(component.step()).toBe('preview');
+    expect(component.parsed()?.tasks.length).toBe(1);
+    expect(component.parsed()?.tasks[0]?.title).toBe('Real task');
+  });
+
+  it('preserves pinned synthesized-entity summaries in previewWarnings when warnings exceed the cap', async () => {
+    const header = 'Type,ID,Title,Status,Priority,Completed,Due Date,Parent Task ID,Project';
+    const rows = Array.from(
+      { length: 30 },
+      (_, i) =>
+        `task,t-${i},Task ${i},inbox,medium,No,bad-date-${i},missing-parent-${i},${i === 0 ? 'MissingProj' : ''}`,
+    );
+    const csv = [header, ...rows].join('\n');
+
+    await component.processFile(new File([csv], 'warnings.csv', { type: 'text/csv' }));
+    fixture.detectChanges();
+
+    expect(component.step()).toBe('preview');
+    expect(component.previewWarnings().length).toBe(YOTARA_IMPORT_MAX_WARNINGS + 1);
+    expect(component.previewWarnings()).toContain(
+      'synthesized missing project "MissingProj" referenced without a project row.',
+    );
+    expect(component.previewWarnings()[YOTARA_IMPORT_MAX_WARNINGS]).toBe('+ 36 more warnings');
+  });
+
+  it('retains idempotencyKey when returning from preview to map without changing compiled output, and mints a new key on change', async () => {
+    const submittedKeys: string[] = [];
+    taskServiceSpy.importData.and.callFake(async (payload: YotaraImportPayload) => {
+      submittedKeys.push(payload.idempotencyKey);
+      if (submittedKeys.length === 1) {
+        throw new HttpErrorResponse({
+          status: 504,
+          error: { message: 'Gateway timeout' },
+        });
+      }
+      return defaultResult;
+    });
+
+    const csv = ['Title,Priority', 'Alpha,high'].join('\n');
+    await component.processFile(new File([csv], 'external.csv', { type: 'text/csv' }));
+    fixture.detectChanges();
+
+    const continueBtn = () =>
+      fixture.nativeElement.querySelector('.footer-actions .primary-button') as HTMLButtonElement;
+    continueBtn().click();
+    fixture.detectChanges();
+    expect(component.step()).toBe('preview');
+
+    // First submit fails (e.g. timeout after commit).
+    continueBtn().click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(component.step()).toBe('preview');
+
+    // Back to mapping -> Continue to preview without changes: must reuse the same key.
+    const backBtn = fixture.nativeElement.querySelector(
+      '.file-bar .secondary-button',
+    ) as HTMLButtonElement;
+    backBtn.click();
+    fixture.detectChanges();
+    expect(component.step()).toBe('map');
+
+    continueBtn().click();
+    fixture.detectChanges();
+    expect(component.step()).toBe('preview');
+
+    continueBtn().click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(submittedKeys.length).toBe(2);
+    expect(submittedKeys[0]).toBe(submittedKeys[1]);
+
+    // Changing defaultProject alters the compiled payload, so a fresh key must be minted.
+    component.open = false;
+    component.ngOnChanges({
+      open: {
+        currentValue: false,
+        previousValue: true,
+        firstChange: false,
+        isFirstChange: () => false,
+      },
+    });
+    component.open = true;
+    component.ngOnChanges({
+      open: {
+        currentValue: true,
+        previousValue: false,
+        firstChange: false,
+        isFirstChange: () => false,
+      },
+    });
+    fixture.detectChanges();
+
+    await component.processFile(new File([csv], 'external2.csv', { type: 'text/csv' }));
+    fixture.detectChanges();
+    continueBtn().click();
+    fixture.detectChanges();
+    const keysRound2: string[] = [];
+    taskServiceSpy.importData.and.callFake(async (payload: YotaraImportPayload) => {
+      keysRound2.push(payload.idempotencyKey);
+      if (keysRound2.length === 1) {
+        throw new HttpErrorResponse({ status: 500, error: { message: 'Err' } });
+      }
+      return defaultResult;
+    });
+    continueBtn().click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    (
+      fixture.nativeElement.querySelector('.file-bar .secondary-button') as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+    const defaultProjInput = fixture.nativeElement.querySelector(
+      'input[aria-label="Default project"]',
+    ) as HTMLInputElement;
+    defaultProjInput.value = 'Work';
+    defaultProjInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    continueBtn().click();
+    fixture.detectChanges();
+    continueBtn().click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(keysRound2.length).toBe(2);
+    expect(keysRound2[0]).not.toBe(keysRound2[1]);
+  });
+
+  it('moves focus to the modal title heading across step transitions', async () => {
+    const csv = ['Title,Priority', 'Alpha,high'].join('\n');
+    await component.processFile(new File([csv], 'focus.csv', { type: 'text/csv' }));
+    fixture.detectChanges();
+    await Promise.resolve();
+
+    const modalTitleEl = fixture.nativeElement.querySelector('.modal-header h2') as HTMLElement;
+    expect(component.step()).toBe('map');
+    expect(document.activeElement).toBe(modalTitleEl);
+
+    const continueBtn = fixture.nativeElement.querySelector(
+      '.footer-actions .primary-button',
+    ) as HTMLButtonElement;
+    continueBtn.click();
+    fixture.detectChanges();
+    await Promise.resolve();
+    expect(component.step()).toBe('preview');
+    expect(document.activeElement).toBe(modalTitleEl);
+
+    (
+      fixture.nativeElement.querySelector('.footer-actions .primary-button') as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await Promise.resolve();
+    expect(component.step()).toBe('done');
+    expect(document.activeElement).toBe(modalTitleEl);
+  });
+
+  it('merges overflowed client warnings and server warnings in doneWarnings for plural and singular hidden counts', async () => {
+    taskServiceSpy.importData.and.resolveTo({
+      ...defaultResult,
+      warnings: ['Server warning 1'],
+    });
+
+    const header = 'Type,ID,Title,Status,Priority,Completed,Due Date,Parent Task ID,Project';
+    const manyRows = Array.from(
+      { length: 30 },
+      (_, i) =>
+        `task,t-${i},Task ${i},inbox,medium,No,bad-date-${i},missing-parent-${i},${i === 0 ? 'MissingProj' : ''}`,
+    );
+    await component.processFile(
+      new File([[header, ...manyRows].join('\n')], 'many-warnings.csv', { type: 'text/csv' }),
+    );
+    fixture.detectChanges();
+
+    (
+      fixture.nativeElement.querySelector('.footer-actions .primary-button') as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.step()).toBe('done');
+    expect(component.allDoneWarningsCount()).toBe(62);
+    expect(component.doneWarnings().length).toBe(YOTARA_IMPORT_MAX_WARNINGS + 1);
+    expect(component.doneWarnings()).toContain('Server warning 1');
+    expect(component.doneWarnings()[YOTARA_IMPORT_MAX_WARNINGS]).toBe('+ 37 more warnings');
+
+    // Singular overflow case (+ 1 more warning) with zero server warnings.
+    (
+      fixture.nativeElement.querySelector('.footer-actions .primary-button') as HTMLButtonElement
+    ).click();
+    component.open = true;
+    component.ngOnChanges({
+      open: {
+        currentValue: true,
+        previousValue: false,
+        firstChange: false,
+        isFirstChange: () => false,
+      },
+    });
+    fixture.detectChanges();
+
+    taskServiceSpy.importData.and.resolveTo(defaultResult);
+    const singleOverflowRows = Array.from(
+      { length: 26 },
+      (_, i) => `task,s-${i},Task ${i},inbox,medium,No,bad-date-${i},,`,
+    );
+    await component.processFile(
+      new File([[header, ...singleOverflowRows].join('\n')], 'one-overflow.csv', {
+        type: 'text/csv',
+      }),
+    );
+    fixture.detectChanges();
+
+    (
+      fixture.nativeElement.querySelector('.footer-actions .primary-button') as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.step()).toBe('done');
+    expect(component.allDoneWarningsCount()).toBe(26);
+    expect(component.doneWarnings()[YOTARA_IMPORT_MAX_WARNINGS]).toBe('+ 1 more warning');
+  });
+
+  it('skips focus effect when modal is closed and handles empty files, drag-drop, and payload cap', async () => {
+    // Closing the modal before resetting step exercises the !this.open guard in the focus effect.
+    const csv = [
+      'Title,Priority,Completed,Labels,Due Date',
+      'Alpha,Urgent,Done,a;b,01/02/2026',
+    ].join('\n');
+    await component.processFile(new File([csv], 'close-test.csv', { type: 'text/csv' }));
+    fixture.detectChanges();
+    expect(component.step()).toBe('map');
+
+    component.open = false;
+    (fixture.nativeElement.querySelector('.secondary-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(component.step()).toBe('select');
+
+    component.open = true;
+    component.ngOnChanges({
+      open: {
+        currentValue: true,
+        previousValue: false,
+        firstChange: false,
+        isFirstChange: () => false,
+      },
+    });
+    fixture.detectChanges();
+
+    // Empty CSV rejection.
+    await component.processFile(new File([''], 'empty.csv', { type: 'text/csv' }));
+    fixture.detectChanges();
+    expect(component.fileError()).toBe('CSV file is empty.');
+
+    // Drag-and-drop handlers + resetToSelect button.
+    const dropzone = fixture.nativeElement.querySelector('.dropzone') as HTMLElement;
+    const dragOverEvent = new Event('dragover', { cancelable: true });
+    dropzone.dispatchEvent(dragOverEvent);
+    fixture.detectChanges();
+    expect(dropzone.classList.contains('dropzone-active')).toBeTrue();
+
+    dropzone.dispatchEvent(new Event('dragleave'));
+    fixture.detectChanges();
+    expect(dropzone.classList.contains('dropzone-active')).toBeFalse();
+
+    const longSummary =
+      'Very long task title exceeding forty-eight characters for sample truncation';
+    const richCsv = [
+      'Title;Status;Priority;Completed;Due Date;Labels',
+      ...Array.from(
+        { length: 7 },
+        (_, i) => `${longSummary} ${i};unknown-${i};pri-${i};comp-${i};01/02/2026;work|home`,
+      ),
+    ].join('\n');
+    const droppedFile = new File([richCsv], 'dropped.csv', { type: 'text/csv' });
+    const dt = new DataTransfer();
+    dt.items.add(droppedFile);
+    const dropEvent = new Event('drop', { cancelable: true });
+    Object.defineProperty(dropEvent, 'dataTransfer', { value: dt });
+    dropzone.dispatchEvent(dropEvent);
+    for (let i = 0; i < 20 && component.step() !== 'map'; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    fixture.detectChanges();
+    expect(component.step()).toBe('map');
+
+    // Exercise mapper delimiter, date order, and label separator selects.
+    const delimiterSelect = fixture.nativeElement.querySelector(
+      'select[aria-label="Delimiter"]',
+    ) as HTMLSelectElement;
+    delimiterSelect.value = ';';
+    delimiterSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const dateOrderSelect = fixture.nativeElement.querySelector(
+      'select[aria-label="Date order"]',
+    ) as HTMLSelectElement;
+    dateOrderSelect.value = 'DMY';
+    dateOrderSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const labelSepSelect = fixture.nativeElement.querySelector(
+      'select[aria-label="Labels separator"]',
+    ) as HTMLSelectElement;
+    labelSepSelect.value = '|';
+    labelSepSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    // Continue to preview, then use "Choose another file" (resetToSelect).
+    (
+      fixture.nativeElement.querySelector('.footer-actions .primary-button') as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+    expect(component.step()).toBe('preview');
+
+    const resetBtn = Array.from(
+      fixture.nativeElement.querySelectorAll(
+        '.file-bar .secondary-button',
+      ) as NodeListOf<HTMLButtonElement>,
+    ).find((btn) => btn.textContent?.includes('Choose another file'));
+    resetBtn?.click();
+    fixture.detectChanges();
+    expect(component.step()).toBe('select');
+
+    // Test file input change handler (onFileSelected) with a valid native CSV.
+    const fileInput = fixture.nativeElement.querySelector('input.file-input') as HTMLInputElement;
+    const nativeCsv = makeYotaraCsv([
+      {
+        id: 't-input',
+        title: 'Selected via input',
+        status: 'inbox',
+        priority: 'medium',
+        completed: false,
+        labels: [],
+        order: 0,
+        simpleMode: false,
+        permanentArchive: false,
+        subtaskCount: 0,
+        subtaskCompletedCount: 0,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      },
+    ]);
+    const inputDt = new DataTransfer();
+    inputDt.items.add(new File([nativeCsv], 'selected.csv', { type: 'text/csv' }));
+    Object.defineProperty(fileInput, 'files', { value: inputDt.files, configurable: true });
+    fileInput.dispatchEvent(new Event('change'));
+    for (let i = 0; i < 20 && component.step() !== 'preview'; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    fixture.detectChanges();
+    expect(component.step()).toBe('preview');
   });
 });
