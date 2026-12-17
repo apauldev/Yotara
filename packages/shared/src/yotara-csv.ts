@@ -1,203 +1,36 @@
 import type {
-  Label,
   Priority,
-  Project,
   ProjectColor,
   ProjectKind,
-  ProjectSection,
   RecurrenceFrequency,
   RecurrenceRule,
-  Task,
   TaskStatus,
 } from './domain.js';
+import type {
+  CsvDateOrder,
+  CsvImportRowGroups,
+  CsvImportSourceRow,
+  ImportLabelInput,
+  ImportProjectInput,
+  ImportSectionInput,
+  ImportTaskInput,
+  ParseYotaraCsvOptions,
+  ParsedYotaraCsvImport,
+  YotaraCsvColumnSpec,
+  YotaraCsvExportInput,
+  YotaraCsvExportOptions,
+  YotaraCsvImportDeps,
+  YotaraCsvRecordType,
+  YotaraCsvRow,
+} from './csv/types.js';
 import type { LabelIcon } from './label-icons.js';
 
-export type YotaraCsvRecordType = 'task' | 'project' | 'section' | 'label';
-
-export const YOTARA_IMPORT_MAX_FILE_BYTES = 10 * 1024 * 1024;
-export const YOTARA_IMPORT_MAX_PAYLOAD_BYTES = 25 * 1024 * 1024;
-export const YOTARA_IMPORT_MAX_TASKS = 10_000;
-export const YOTARA_IMPORT_MAX_PROJECTS = 1_000;
-export const YOTARA_IMPORT_MAX_SECTIONS = 1_000;
-export const YOTARA_IMPORT_MAX_LABELS = 1_000;
-export const YOTARA_IMPORT_MAX_COLUMNS = 100;
-export const YOTARA_IMPORT_MAX_ROWS = 20_000;
-export const YOTARA_IMPORT_MAX_CELL_CHARS = 100_000;
-export const YOTARA_IMPORT_MAX_WARNINGS = 25;
-export const YOTARA_IMPORT_MAX_TASK_LABELS = 50;
-
-export interface YotaraCsvExportOptions {
-  includeCompleted?: boolean;
-  includeSubtasks?: boolean;
-  includeDescriptions?: boolean;
-  includeArchived?: boolean;
-  includeRecurrence?: boolean;
-}
-
-export interface YotaraCsvExportInput {
-  tasks: readonly Task[];
-  projects: readonly Project[];
-  sections: readonly ProjectSection[];
-  labels: readonly Label[];
-  options?: YotaraCsvExportOptions;
-}
-
-export interface YotaraCsvRow {
-  type: YotaraCsvRecordType;
-  id: string;
-  title: string;
-  description: string;
-  status: string;
-  priority: string;
-  completed: string;
-  dueDate: string;
-  dueTime: string;
-  project: string;
-  section: string;
-  labels: string;
-  parentTaskId: string;
-  subtasks: string;
-  subtasksDone: string;
-  recurrence: string;
-  simpleMode: string;
-  color: string;
-  icon: string;
-  projectKind: string;
-  pinned: string;
-  totalTasks: string;
-  completedTasks: string;
-  openTasks: string;
-  order: string;
-  archivedAt: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface YotaraCsvColumnSpec {
-  key: keyof YotaraCsvRow;
-  label: string;
-}
-
-export interface ImportProjectInput {
-  sourceId: string;
-  name: string;
-  description?: string;
-  color?: ProjectColor;
-  kind: ProjectKind;
-  targetDate?: string | null;
-  completed: boolean;
-  completedAt?: string | null;
-  archivedAt?: string | null;
-  pinned: boolean;
-  sortOrder: number;
-}
-
-export interface ImportSectionInput {
-  sourceId: string;
-  projectSourceId?: string;
-  projectName: string;
-  name: string;
-  sortOrder: number;
-}
-
-export interface ImportLabelInput {
-  name: string;
-  color: string;
-  icon: LabelIcon;
-  pinned: boolean;
-}
-
-export interface ImportTaskInput {
-  sourceId: string;
-  title: string;
-  description?: string;
-  status: TaskStatus;
-  priority: Priority;
-  completed: boolean;
-  dueDate?: string;
-  dueTime?: string;
-  projectName?: string;
-  sectionName?: string;
-  labels: string[];
-  parentSourceId?: string;
-  recurrenceRule?: RecurrenceRule;
-  simpleMode: boolean;
-  order: number;
-  archivedAt?: string;
-}
-
-export interface YotaraImportPayload {
-  idempotencyKey: string;
-  projects: ImportProjectInput[];
-  sections: ImportSectionInput[];
-  labels: ImportLabelInput[];
-  tasks: ImportTaskInput[];
-}
-
-export interface YotaraImportResult {
-  created: { projects: number; sections: number; labels: number; tasks: number };
-  matched: { projects: number; sections: number; labels: number };
-  warnings: string[];
-}
-
-export interface ParsedYotaraCsvImport {
-  projects: ImportProjectInput[];
-  sections: ImportSectionInput[];
-  labels: ImportLabelInput[];
-  tasks: ImportTaskInput[];
-  subtaskCount: number;
-  warnings: string[];
-}
-
-export type CsvDelimiter = ',' | ';' | '\t';
-
-export interface ParseCsvTableOptions {
-  delimiter?: CsvDelimiter;
-  maxRows?: number;
-}
-
-/**
- * How numeric regional dates (e.g. `03/04/2026`) are read: `MDY` = month
- * first, `DMY` = day first. `auto` uses per-value evidence (a component
- * greater than 12 can only be a day) and falls back to `MDY` when a value
- * is genuinely ambiguous; callers that care should resolve `auto` first
- * with {@link inferCsvDateOrder} or an explicit user choice.
- */
-export type CsvDateOrder = 'MDY' | 'DMY';
-
-export interface ParseCsvDateOptions {
-  dateOrder?: CsvDateOrder | 'auto';
-  /** IANA zone used to localize zoned timestamps; defaults to the runtime zone. */
-  timeZone?: string;
-  /**
-   * Under `dateOrder: 'auto'`, controls numeric regional dates whose month/day
-   * components are both <= 12: `'mdy'` falls back to MDY (default), while
-   * `'reject'` returns `undefined` so ambiguous imports warn instead of guessing.
-   */
-  ambiguousAuto?: 'mdy' | 'reject';
-}
-
-export interface ParsedCsvDateValue {
-  /** ISO calendar date, `YYYY-MM-DD`. */
-  date: string;
-  /** Wall-clock time in the resolved zone, `HH:MM`, when the source carried one. */
-  time?: string;
-}
-
-export interface ParseYotaraCsvOptions {
-  nowIso?: string;
-  /** Column delimiter; `auto` detects from the sampled rows. Defaults to `,`. */
-  delimiter?: CsvDelimiter | 'auto';
-}
-
-export interface YotaraCsvImportDeps {
-  nameKey: (name: string) => string;
-  pickLabelColorForName: (name: string) => string;
-  defaultLabelIcon: LabelIcon;
-  isLabelIcon: (value: string) => value is LabelIcon;
-  isProjectColor: (value: string) => value is ProjectColor;
-  isProjectKind: (value: string) => value is ProjectKind;
-}
+const MAX_TASKS = 10_000;
+const MAX_PROJECTS = 1_000;
+const MAX_SECTIONS = 1_000;
+const MAX_LABELS = 1_000;
+const MAX_WARNINGS = 25;
+const MAX_TASK_LABELS = 50;
 
 const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 const WEEKDAY_BY_NAME = new Map<string, number>(
@@ -218,27 +51,9 @@ const VALID_STATUSES = new Set<TaskStatus>(['inbox', 'today', 'upcoming', 'done'
 const VALID_PRIORITIES = new Set<Priority>(['low', 'medium', 'high']);
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
-const HEX_COLOR_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
-const FORMULA_PREFIX_PATTERN = /^'*[=+\-@\t\r]/;
-const FORMULA_ESCAPE_PATTERN = /^'+[=+\-@\t\r]/;
-const PLAIN_SIGNED_NUMBER_PATTERN = /^[+-]?\d+(?:\.\d+)?$/;
-// Strip C0/DEL control chars (keeping \t, \n, \r), zero-width spaces, and BOMs.
-// ZWNJ/ZWJ (\u200C/\u200D) are deliberately preserved: they are meaningful in
-// emoji sequences and scripts such as Persian, so free text must keep them.
-// eslint-disable-next-line no-control-regex
-const CONTROL_CHAR_PATTERN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B\uFEFF]/g;
-
-export const YOTARA_EXPORT_FILENAME = 'yotara-export.csv';
 
 const NOT_YOTARA_CSV_MESSAGE =
   "This doesn't look like a Yotara export. If it came from another app, use the import mapper instead.";
-
-export class YotaraCsvImportError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'YotaraCsvImportError';
-  }
-}
 
 /**
  * Formats a Yotara recurrence rule into a human-readable string that preserves
@@ -410,982 +225,117 @@ function emptyCsvRow(type: YotaraCsvRecordType, id: string, title: string): Yota
   };
 }
 
-function formatTaskLabelToken(name: string): string {
-  return name.replace(/\\/g, '\\\\').replace(/;/g, '\\;');
-}
-
-function splitEscapedTaskLabels(raw: string): string[] {
-  const tokens: string[] = [];
-  let current = '';
-
-  for (let i = 0; i < raw.length; i += 1) {
-    const ch = raw.charAt(i);
-    if (ch === '\\' && i + 1 < raw.length) {
-      const next = raw.charAt(i + 1);
-      if (next === ';' || next === '\\') {
-        current += next;
-        i += 1;
-        continue;
-      }
-    }
-    if (ch === ';') {
-      const trimmed = current.trim();
-      if (trimmed) tokens.push(trimmed);
-      current = '';
-      continue;
-    }
-    current += ch;
-  }
-
-  const trimmed = current.trim();
-  if (trimmed) tokens.push(trimmed);
-  return tokens;
-}
-
 /**
  * Builds the normalized rows for Yotara's single unified CSV export:
  * tasks first, followed by project, section, and label definitions.
  */
-export function buildYotaraCsvExportRows(input: YotaraCsvExportInput): YotaraCsvRow[] {
-  const includeCompleted = input.options?.includeCompleted ?? true;
-  const includeSubtasks = input.options?.includeSubtasks ?? true;
-  const includeDescriptions = input.options?.includeDescriptions ?? true;
-  const includeArchived = input.options?.includeArchived ?? true;
-  const includeRecurrence = input.options?.includeRecurrence ?? true;
+export function createBuildYotaraCsvExportRows(
+  deps: Pick<YotaraCsvImportDeps, 'escapeSemicolonToken'>,
+) {
+  return function buildYotaraCsvExportRows(input: YotaraCsvExportInput): YotaraCsvRow[] {
+    const includeCompleted = input.options?.includeCompleted ?? true;
+    const includeSubtasks = input.options?.includeSubtasks ?? true;
+    const includeDescriptions = input.options?.includeDescriptions ?? true;
+    const includeArchived = input.options?.includeArchived ?? true;
+    const includeRecurrence = input.options?.includeRecurrence ?? true;
 
-  const archivedProjectIds = new Set(
-    input.projects.filter((project) => Boolean(project.archivedAt)).map((project) => project.id),
-  );
-  const filteredProjects = input.projects.filter(
-    (project) => includeArchived || !project.archivedAt,
-  );
-  const includedProjectIds = new Set(filteredProjects.map((project) => project.id));
+    const archivedProjectIds = new Set(
+      input.projects.filter((project) => Boolean(project.archivedAt)).map((project) => project.id),
+    );
+    const filteredProjects = input.projects.filter(
+      (project) => includeArchived || !project.archivedAt,
+    );
+    const includedProjectIds = new Set(filteredProjects.map((project) => project.id));
 
-  const projectNames = new Map<string, string>(input.projects.map((p) => [p.id, p.name]));
-  const sectionNames = new Map<string, string>(input.sections.map((s) => [s.id, s.name]));
-  const labelNames = new Map<string, string>(input.labels.map((l) => [l.id, l.name]));
+    const projectNames = new Map<string, string>(input.projects.map((p) => [p.id, p.name]));
+    const sectionNames = new Map<string, string>(input.sections.map((s) => [s.id, s.name]));
+    const labelNames = new Map<string, string>(input.labels.map((l) => [l.id, l.name]));
 
-  const filteredTasks = input.tasks.filter((task) => {
-    if (!includeCompleted && task.completed) return false;
-    if (!includeSubtasks && task.parentId) return false;
-    if (
-      !includeArchived &&
-      (task.archivedAt || (task.projectId && archivedProjectIds.has(task.projectId)))
-    ) {
-      return false;
-    }
-    return true;
-  });
+    const filteredTasks = input.tasks.filter((task) => {
+      if (!includeCompleted && task.completed) return false;
+      if (!includeSubtasks && task.parentId) return false;
+      if (
+        !includeArchived &&
+        (task.archivedAt || (task.projectId && archivedProjectIds.has(task.projectId)))
+      ) {
+        return false;
+      }
+      return true;
+    });
 
-  const taskRows: YotaraCsvRow[] = filteredTasks.map((task) => ({
-    ...emptyCsvRow('task', task.id, task.title),
-    description: includeDescriptions ? (task.description ?? '') : '',
-    status: task.status,
-    priority: task.priority,
-    completed: task.completed ? 'Yes' : 'No',
-    dueDate: task.dueDate ?? '',
-    dueTime: task.dueTime ?? '',
-    project: task.projectId ? (projectNames.get(task.projectId) ?? '') : '',
-    section: task.sectionId ? (sectionNames.get(task.sectionId) ?? '') : '',
-    labels: (task.labels ?? [])
-      .map((id) => formatTaskLabelToken(labelNames.get(id) ?? id))
-      .join('; '),
-    parentTaskId: task.parentId ?? '',
-    subtasks: task.subtaskCount !== undefined ? String(task.subtaskCount) : '',
-    subtasksDone:
-      task.subtaskCompletedCount !== undefined ? String(task.subtaskCompletedCount) : '',
-    recurrence: includeRecurrence ? formatYotaraRecurrence(task.recurrenceRule) : '',
-    simpleMode: task.simpleMode ? 'Yes' : 'No',
-    order: String(task.order),
-    archivedAt: task.archivedAt ?? '',
-    createdAt: task.createdAt,
-    updatedAt: task.updatedAt,
-  }));
-
-  const projectRows: YotaraCsvRow[] = filteredProjects.map((project) => ({
-    ...emptyCsvRow('project', project.id, project.name),
-    description: includeDescriptions ? (project.description ?? '') : '',
-    completed: project.completedAt ? 'Yes' : 'No',
-    dueDate: project.targetDate ?? '',
-    project: project.name,
-    color: project.color ?? '',
-    projectKind: project.kind,
-    pinned: project.pinned ? 'Yes' : 'No',
-    totalTasks: project.taskCount !== undefined ? String(project.taskCount) : '',
-    completedTasks:
-      project.completedTaskCount !== undefined ? String(project.completedTaskCount) : '',
-    openTasks: project.openTaskCount !== undefined ? String(project.openTaskCount) : '',
-    order: String(project.sortOrder),
-    archivedAt: project.archivedAt ?? '',
-    createdAt: project.createdAt,
-    updatedAt: project.updatedAt,
-  }));
-
-  const sectionRows: YotaraCsvRow[] = input.sections
-    .filter((section) => includedProjectIds.has(section.projectId))
-    .map((section) => ({
-      ...emptyCsvRow('section', section.id, section.name),
-      project: projectNames.get(section.projectId) ?? '',
-      section: section.name,
-      order: String(section.sortOrder),
-      createdAt: section.createdAt,
-      updatedAt: section.updatedAt,
+    const taskRows: YotaraCsvRow[] = filteredTasks.map((task) => ({
+      ...emptyCsvRow('task', task.id, task.title),
+      description: includeDescriptions ? (task.description ?? '') : '',
+      status: task.status,
+      priority: task.priority,
+      completed: task.completed ? 'Yes' : 'No',
+      dueDate: task.dueDate ?? '',
+      dueTime: task.dueTime ?? '',
+      project: task.projectId ? (projectNames.get(task.projectId) ?? '') : '',
+      section: task.sectionId ? (sectionNames.get(task.sectionId) ?? '') : '',
+      labels: (task.labels ?? [])
+        .map((id) => deps.escapeSemicolonToken(labelNames.get(id) ?? id))
+        .join('; '),
+      parentTaskId: task.parentId ?? '',
+      subtasks: task.subtaskCount !== undefined ? String(task.subtaskCount) : '',
+      subtasksDone:
+        task.subtaskCompletedCount !== undefined ? String(task.subtaskCompletedCount) : '',
+      recurrence: includeRecurrence ? formatYotaraRecurrence(task.recurrenceRule) : '',
+      simpleMode: task.simpleMode ? 'Yes' : 'No',
+      order: String(task.order),
+      archivedAt: task.archivedAt ?? '',
+      createdAt: task.createdAt,
+      updatedAt: task.updatedAt,
     }));
 
-  const labelRows: YotaraCsvRow[] = input.labels.map((label) => {
-    const totalTasks = label.totalTaskCount ?? label.taskCount;
-    return {
-      ...emptyCsvRow('label', label.id, label.name),
-      color: label.color,
-      icon: label.icon,
-      pinned: label.pinned ? 'Yes' : 'No',
-      totalTasks: totalTasks !== undefined ? String(totalTasks) : '',
+    const projectRows: YotaraCsvRow[] = filteredProjects.map((project) => ({
+      ...emptyCsvRow('project', project.id, project.name),
+      description: includeDescriptions ? (project.description ?? '') : '',
+      completed: project.completedAt ? 'Yes' : 'No',
+      dueDate: project.targetDate ?? '',
+      project: project.name,
+      color: project.color ?? '',
+      projectKind: project.kind,
+      pinned: project.pinned ? 'Yes' : 'No',
+      totalTasks: project.taskCount !== undefined ? String(project.taskCount) : '',
       completedTasks:
-        label.completedTaskCount !== undefined ? String(label.completedTaskCount) : '',
-      openTasks: label.openTaskCount !== undefined ? String(label.openTaskCount) : '',
-      createdAt: label.createdAt ?? '',
-      updatedAt: label.updatedAt ?? '',
-    };
-  });
+        project.completedTaskCount !== undefined ? String(project.completedTaskCount) : '',
+      openTasks: project.openTaskCount !== undefined ? String(project.openTaskCount) : '',
+      order: String(project.sortOrder),
+      archivedAt: project.archivedAt ?? '',
+      createdAt: project.createdAt,
+      updatedAt: project.updatedAt,
+    }));
 
-  return [...taskRows, ...projectRows, ...sectionRows, ...labelRows];
-}
+    const sectionRows: YotaraCsvRow[] = input.sections
+      .filter((section) => includedProjectIds.has(section.projectId))
+      .map((section) => ({
+        ...emptyCsvRow('section', section.id, section.name),
+        project: projectNames.get(section.projectId) ?? '',
+        section: section.name,
+        order: String(section.sortOrder),
+        createdAt: section.createdAt,
+        updatedAt: section.updatedAt,
+      }));
 
-/**
- * Checks whether a decoded CSV string exceeds `YOTARA_IMPORT_MAX_FILE_BYTES`
- * in UTF-8 without encoding short inputs unnecessarily.
- */
-function exceedsMaxCsvBytes(rawText: string, maxBytes = YOTARA_IMPORT_MAX_FILE_BYTES): boolean {
-  if (rawText.length > maxBytes) {
-    return true;
-  }
-  // Every JS code unit encodes to at most 3 UTF-8 bytes (or 4 for surrogate
-  // pairs, which take 2 code units = 2 bytes/code unit).
-  if (rawText.length * 3 <= maxBytes) {
-    return false;
-  }
-  return new TextEncoder().encode(rawText).byteLength > maxBytes;
-}
+    const labelRows: YotaraCsvRow[] = input.labels.map((label) => {
+      const totalTasks = label.totalTaskCount ?? label.taskCount;
+      return {
+        ...emptyCsvRow('label', label.id, label.name),
+        color: label.color,
+        icon: label.icon,
+        pinned: label.pinned ? 'Yes' : 'No',
+        totalTasks: totalTasks !== undefined ? String(totalTasks) : '',
+        completedTasks:
+          label.completedTaskCount !== undefined ? String(label.completedTaskCount) : '',
+        openTasks: label.openTaskCount !== undefined ? String(label.openTaskCount) : '',
+        createdAt: label.createdAt ?? '',
+        updatedAt: label.updatedAt ?? '',
+      };
+    });
 
-/**
- * Parses an RFC-4180 CSV document into a 2D array of string cells while
- * enforcing input byte size, row count, column count, and per-cell length bounds.
- */
-export function parseCsvTable(rawText: string, options: ParseCsvTableOptions = {}): string[][] {
-  if (exceedsMaxCsvBytes(rawText)) {
-    const maxMb = Math.round(YOTARA_IMPORT_MAX_FILE_BYTES / (1024 * 1024));
-    throw new YotaraCsvImportError(`CSV input exceeds the ${maxMb} MB file size limit.`);
-  }
-  if (rawText.includes('\0')) {
-    throw new YotaraCsvImportError('File contains binary data and cannot be parsed as CSV.');
-  }
-
-  const maxRows = options.maxRows ?? YOTARA_IMPORT_MAX_ROWS;
-
-  // An Excel `sep=` directive declares the delimiter when the caller did
-  // not pass an explicit one; an explicit option always wins.
-  const { text, sepDelimiter } = stripExcelSepDirective(rawText);
-  const delimiter = options.delimiter ?? sepDelimiter ?? ',';
-  if (delimiter !== ',' && delimiter !== ';' && delimiter !== '\t') {
-    throw new YotaraCsvImportError('Invalid CSV delimiter; expected ",", ";", or tab.');
-  }
-  if (text.trim().length === 0) {
-    return [];
-  }
-
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = '';
-  let inQuotes = false;
-
-  const pushCell = () => {
-    if (row.length + 1 > YOTARA_IMPORT_MAX_COLUMNS) {
-      throw new YotaraCsvImportError(
-        `CSV file exceeds the ${YOTARA_IMPORT_MAX_COLUMNS}-column limit.`,
-      );
-    }
-    row.push(cell);
-    cell = '';
+    return [...taskRows, ...projectRows, ...sectionRows, ...labelRows];
   };
-
-  const pushRow = () => {
-    if (row.length === 1 && row[0] === '') {
-      row = [];
-      return;
-    }
-    if (rows.length + 1 > maxRows) {
-      throw new YotaraCsvImportError(
-        `CSV file exceeds the ${maxRows.toLocaleString('en-US')}-row limit. Please split the CSV into smaller batches.`,
-      );
-    }
-    rows.push(row);
-    row = [];
-  };
-
-  const appendChar = (ch: string) => {
-    if (cell.length + ch.length > YOTARA_IMPORT_MAX_CELL_CHARS) {
-      throw new YotaraCsvImportError(
-        `Cell exceeds the ${YOTARA_IMPORT_MAX_CELL_CHARS.toLocaleString('en-US')}-character limit at row ${rows.length + 1}, column ${row.length + 1}.`,
-      );
-    }
-    cell += ch;
-  };
-
-  for (let i = 0; i < text.length; i += 1) {
-    const ch = text[i] ?? '';
-
-    if (inQuotes) {
-      if (ch === '"') {
-        if (text[i + 1] === '"') {
-          appendChar('"');
-          i += 1;
-        } else {
-          inQuotes = false;
-        }
-      } else {
-        appendChar(ch);
-      }
-      continue;
-    }
-
-    if (ch === '"') {
-      if (cell.length === 0) {
-        inQuotes = true;
-      } else {
-        appendChar(ch);
-      }
-      continue;
-    }
-
-    if (ch === delimiter) {
-      pushCell();
-      continue;
-    }
-
-    if (ch === '\r') {
-      if (text[i + 1] === '\n') {
-        i += 1;
-      }
-      pushCell();
-      pushRow();
-      continue;
-    }
-
-    if (ch === '\n') {
-      pushCell();
-      pushRow();
-      continue;
-    }
-
-    appendChar(ch);
-  }
-
-  if (inQuotes) {
-    throw new YotaraCsvImportError(
-      `Malformed CSV: unclosed quoted field starting before row ${rows.length + 1}.`,
-    );
-  }
-
-  if (cell.length > 0 || row.length > 0) {
-    pushCell();
-    pushRow();
-  }
-
-  return rows;
-}
-
-const CSV_DELIMITER_CANDIDATES: readonly CsvDelimiter[] = [',', ';', '\t'];
-const EXCEL_SEP_DIRECTIVE_PATTERN = /^sep=([,;\t])(?:\r\n|\r|\n|$)/i;
-
-function isCsvDelimiter(value: string): value is CsvDelimiter {
-  return value === ',' || value === ';' || value === '\t';
-}
-
-function stripExcelSepDirective(rawText: string): {
-  text: string;
-  sepDelimiter?: CsvDelimiter;
-} {
-  const withoutBom = rawText.startsWith('\uFEFF') ? rawText.slice(1) : rawText;
-  const match = EXCEL_SEP_DIRECTIVE_PATTERN.exec(withoutBom);
-  if (!match) {
-    return { text: withoutBom };
-  }
-  const candidate = match[1] ?? '';
-  return {
-    text: withoutBom.slice(match[0].length),
-    sepDelimiter: isCsvDelimiter(candidate) ? candidate : undefined,
-  };
-}
-
-/** True when the document opens with an Excel `sep=<char>` directive line. */
-export function hasExcelSepDirective(rawText: string): boolean {
-  return stripExcelSepDirective(rawText).sepDelimiter !== undefined;
-}
-
-/**
- * Sniffs the column delimiter (` , ` ; ` or tab) from the first few logical
- * rows of a CSV document, ignoring delimiter characters inside quotes.
- * Honors an Excel `sep=<char>` directive on line 1 when present.
- * The candidate appearing in the most sampled rows wins; ties break on
- * total occurrences, then on candidate order (comma first). Files with no
- * delimiter at all (single column) fall back to comma.
- */
-export function detectCsvDelimiter(rawText: string): CsvDelimiter {
-  const { text, sepDelimiter } = stripExcelSepDirective(rawText);
-  if (sepDelimiter) {
-    return sepDelimiter;
-  }
-  const maxSampleChars = 4096;
-  const maxSampleRows = 5;
-
-  const rowCounts: Array<Record<CsvDelimiter, number>> = [];
-  let current: Record<CsvDelimiter, number> = { ',': 0, ';': 0, '\t': 0 };
-  let inQuotes = false;
-  let atFieldStart = true;
-
-  const finishRow = () => {
-    rowCounts.push(current);
-    current = { ',': 0, ';': 0, '\t': 0 };
-    atFieldStart = true;
-  };
-
-  const sampleLength = Math.min(text.length, maxSampleChars);
-  for (let i = 0; i < sampleLength && rowCounts.length < maxSampleRows; i += 1) {
-    const ch = text[i] ?? '';
-
-    if (inQuotes) {
-      if (ch === '"') {
-        if (text[i + 1] === '"') {
-          i += 1;
-        } else {
-          inQuotes = false;
-        }
-      }
-      continue;
-    }
-
-    if (ch === '"' && atFieldStart) {
-      inQuotes = true;
-      continue;
-    }
-
-    if (isCsvDelimiter(ch)) {
-      current[ch] += 1;
-      atFieldStart = true;
-      continue;
-    }
-
-    if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && text[i + 1] === '\n') {
-        i += 1;
-      }
-      finishRow();
-      continue;
-    }
-
-    atFieldStart = false;
-  }
-
-  if (
-    rowCounts.length < maxSampleRows &&
-    (current[','] > 0 || current[';'] > 0 || current['\t'] > 0)
-  ) {
-    finishRow();
-  }
-
-  let best: CsvDelimiter = ',';
-  let bestCoverage = 0;
-  let bestTotal = 0;
-  for (const candidate of CSV_DELIMITER_CANDIDATES) {
-    let coverage = 0;
-    let total = 0;
-    for (const counts of rowCounts) {
-      total += counts[candidate];
-      if (counts[candidate] > 0) {
-        coverage += 1;
-      }
-    }
-    if (coverage > bestCoverage || (coverage === bestCoverage && total > bestTotal)) {
-      best = candidate;
-      bestCoverage = coverage;
-      bestTotal = total;
-    }
-  }
-
-  return best;
-}
-
-/**
- * Neutralizes spreadsheet formula injection (SEC-9) while doubling any leading
- * apostrophe before a formula trigger so literal `'=note` values round-trip cleanly.
- */
-export function escapeSec9Formula(value: string): string {
-  return FORMULA_PREFIX_PATTERN.test(value) && !PLAIN_SIGNED_NUMBER_PATTERN.test(value)
-    ? `'${value}`
-    : value;
-}
-
-/** Formats a single CSV cell with SEC-9 formula escaping and RFC-4180 quoting. */
-export function escapeCsvCell(value: string): string {
-  const safeValue = escapeSec9Formula(value);
-  if (
-    safeValue.includes(',') ||
-    safeValue.includes('"') ||
-    safeValue.includes('\n') ||
-    safeValue.includes('\r')
-  ) {
-    return `"${safeValue.replace(/"/g, '""')}"`;
-  }
-  return safeValue;
-}
-
-/** Reverses a single SEC-9 leading-apostrophe escape added by `escapeSec9Formula`. */
-export function unescapeSec9Formula(value: string): string {
-  return FORMULA_ESCAPE_PATTERN.test(value) ? value.slice(1) : value;
-}
-
-function cleanSingleLine(value: string): string {
-  return unescapeSec9Formula(value.replace(CONTROL_CHAR_PATTERN, ''))
-    .replace(/[\r\n\t\u00A0]+/g, ' ')
-    .trim();
-}
-
-function cleanMultiline(value: string): string | undefined {
-  const cleaned = unescapeSec9Formula(value.replace(CONTROL_CHAR_PATTERN, ''));
-  return cleaned.trim().length > 0 ? cleaned : undefined;
-}
-
-function parseBooleanCell(raw: string): boolean | undefined {
-  const normalized = raw.replace(CONTROL_CHAR_PATTERN, '').trim().toLowerCase();
-  if (!normalized) return undefined;
-  if (normalized === 'yes' || normalized === 'true' || normalized === '1') return true;
-  if (normalized === 'no' || normalized === 'false' || normalized === '0') return false;
-  return undefined;
-}
-
-function parseIntegerCell(raw: string, fallback: number): number {
-  const trimmed = raw.trim();
-  if (!trimmed) return fallback;
-  const parsed = Number.parseInt(trimmed, 10);
-  return Number.isFinite(parsed) ? parsed : fallback;
-}
-
-function normalizeDateCell(raw: string, regionalOrder?: CsvDateOrder | 'auto'): string | undefined {
-  const trimmed = raw.trim();
-  if (!trimmed) return undefined;
-  if (isValidCalendarDate(trimmed)) {
-    return trimmed;
-  }
-  if (/^\d{4}-\d{2}-\d{2}T/.test(trimmed)) {
-    const candidate = trimmed.slice(0, 10);
-    return isValidCalendarDate(candidate) ? candidate : undefined;
-  }
-  if (regionalOrder) {
-    return parseCsvDateValue(trimmed, { dateOrder: regionalOrder, ambiguousAuto: 'reject' })?.date;
-  }
-  return undefined;
-}
-
-function pad2(value: number): string {
-  return String(value).padStart(2, '0');
-}
-
-function to24Hour(hour: number, ampm: string | undefined): number | undefined {
-  if (ampm) {
-    const marker = ampm.toLowerCase();
-    if (hour < 1 || hour > 12) {
-      return undefined;
-    }
-    if (marker === 'pm') {
-      return hour === 12 ? 12 : hour + 12;
-    }
-    return hour === 12 ? 0 : hour;
-  }
-  return hour <= 23 ? hour : undefined;
-}
-
-interface ParsedTimeParts {
-  hour: number;
-  minute: number;
-  second: number;
-}
-
-function parseTimeParts(
-  hourRaw: string | undefined,
-  minuteRaw: string,
-  secondRaw: string | undefined,
-  ampm: string | undefined,
-): ParsedTimeParts | undefined {
-  const hour24 = to24Hour(Number(hourRaw ?? '0'), ampm);
-  const minute = Number(minuteRaw);
-  const second = secondRaw ? Number(secondRaw) : 0;
-  if (hour24 === undefined || minute > 59 || second > 59) {
-    return undefined;
-  }
-  return { hour: hour24, minute, second };
-}
-
-function formatTimeParts(parts: ParsedTimeParts): string {
-  return `${pad2(parts.hour)}:${pad2(parts.minute)}`;
-}
-
-/**
- * Converts an instant to a calendar date + wall-clock time in `timeZone`
- * (runtime zone when omitted). Returns `undefined` for an invalid zone.
- */
-function instantToParsedDate(instantMs: number, timeZone?: string): ParsedCsvDateValue | undefined {
-  let parts: Intl.DateTimeFormatPart[];
-  try {
-    parts = new Intl.DateTimeFormat('en-US', {
-      ...(timeZone ? { timeZone } : {}),
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).formatToParts(new Date(instantMs));
-  } catch {
-    return undefined;
-  }
-
-  const values = new Map(parts.map((part) => [part.type, part.value]));
-  const year = values.get('year');
-  const month = values.get('month');
-  const day = values.get('day');
-  const minute = values.get('minute');
-  let hour = values.get('hour');
-  if (!year || !month || !day || !hour || !minute) {
-    return undefined;
-  }
-  // Some engines report midnight as hour 24 with hour12: false.
-  if (hour === '24') {
-    hour = '00';
-  }
-  const date = `${year}-${month}-${day}`;
-  return isValidCalendarDate(date) ? { date, time: `${hour}:${minute}` } : undefined;
-}
-
-/**
- * Parses the date (and optional time) forms external CSV exports use:
- * ISO dates/timestamps (`YYYY-MM-DD`, `YYYY/MM/DD`, `…T09:30:00Z`,
- * `…T09:30:00.000+0000`, `… 09:30 +02:00`) and numeric regional dates
- * (`03/04/2026`, `03.04.2026`, `2026-04-03 9:30 PM`). Fractional seconds
- * are accepted and truncated. Natural-language phrases ("next Friday",
- * "morgen") are intentionally unsupported — callers surface them as
- * dropped-date warnings. Zoned timestamps are converted into
- * `options.timeZone`; naive timestamps keep their wall-clock time.
- */
-export function parseCsvDateValue(
-  raw: string,
-  options: ParseCsvDateOptions = {},
-): ParsedCsvDateValue | undefined {
-  const trimmed = raw.trim();
-  if (!trimmed) {
-    return undefined;
-  }
-
-  const finish = (
-    year: number,
-    month: number,
-    day: number,
-    time: ParsedTimeParts | undefined,
-    zone: string | undefined,
-  ): ParsedCsvDateValue | undefined => {
-    const date = `${String(year).padStart(4, '0')}-${pad2(month)}-${pad2(day)}`;
-    if (!isValidCalendarDate(date)) {
-      return undefined;
-    }
-    if (!time) {
-      return { date };
-    }
-    if (!zone) {
-      return { date, time: formatTimeParts(time) };
-    }
-    const offsetMinutes = (() => {
-      if (zone.toLowerCase() === 'z') {
-        return 0;
-      }
-      const sign = zone.startsWith('-') ? -1 : 1;
-      const digits = zone.slice(1).replace(':', '');
-      const offsetHours = Number(digits.slice(0, 2));
-      const offsetMins = Number(digits.slice(2, 4));
-      if (offsetHours > 23 || offsetMins > 59) {
-        return Number.NaN;
-      }
-      return sign * (offsetHours * 60 + offsetMins);
-    })();
-    if (!Number.isFinite(offsetMinutes)) {
-      return undefined;
-    }
-    const instantMs =
-      Date.UTC(year, month - 1, day, time.hour, time.minute, time.second) - offsetMinutes * 60_000;
-    return instantToParsedDate(instantMs, options.timeZone);
-  };
-
-  const splitDateAndTime = (
-    input: string,
-  ): { dateText: string; time?: ParsedTimeParts; zone?: string } | undefined => {
-    const colonIdx = input.indexOf(':');
-    if (colonIdx < 0) {
-      return { dateText: input };
-    }
-    let hourStart = colonIdx;
-    while (hourStart > 0 && colonIdx - hourStart < 2 && /\d/.test(input[hourStart - 1] ?? '')) {
-      hourStart -= 1;
-    }
-    const hourLen = colonIdx - hourStart;
-    if (hourLen === 0 || hourStart === 0) {
-      return undefined;
-    }
-    const sep = input[hourStart - 1];
-    if (sep !== 'T' && sep !== ' ') {
-      return undefined;
-    }
-    const dateText = input.slice(0, hourStart - 1).trimEnd();
-    if (!dateText) {
-      return undefined;
-    }
-    const timeTail = input.slice(hourStart);
-    const timeHead = /^(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?/.exec(timeTail);
-    if (!timeHead) {
-      return undefined;
-    }
-    let remainder = timeTail.slice(timeHead[0].length).trim();
-    let ampm: string | undefined;
-    const ampmPrefix = remainder.slice(0, 2).toLowerCase();
-    if (ampmPrefix === 'am' || ampmPrefix === 'pm') {
-      const nextCh = remainder[2];
-      if (nextCh === undefined || /[\szZ+-]/.test(nextCh)) {
-        ampm = remainder.slice(0, 2);
-        remainder = remainder.slice(2).trim();
-      }
-    }
-    let zone: string | undefined;
-    if (remainder) {
-      if (!/^(?:[Zz]|[+-]\d{2}:?\d{2})$/.test(remainder)) {
-        return undefined;
-      }
-      zone = remainder;
-    }
-    const time = parseTimeParts(timeHead[1], timeHead[2], timeHead[3], ampm);
-    if (!time) {
-      return undefined;
-    }
-    return { dateText, time, zone };
-  };
-
-  const excelSerialMatch = /^(\d{5})(?:\.(\d+))?$/.exec(trimmed);
-  if (excelSerialMatch) {
-    let serialDays = Number(excelSerialMatch[1]);
-    // Restrict to 1970-01-01..2100-01-01 so random small/year numbers are never coerced.
-    if (serialDays >= 25569 && serialDays <= 73051) {
-      const fraction = excelSerialMatch[2] ? Number(`0.${excelSerialMatch[2]}`) : 0;
-      let totalMinutes = fraction > 0 ? Math.round(fraction * 1440) : 0;
-      if (totalMinutes >= 1440) {
-        serialDays += 1;
-        totalMinutes -= 1440;
-      }
-      const dateObj = new Date(Date.UTC(1899, 11, 30) + serialDays * 86_400_000);
-      let time: ParsedTimeParts | undefined;
-      if (totalMinutes > 0) {
-        time = {
-          hour: Math.floor(totalMinutes / 60),
-          minute: totalMinutes % 60,
-          second: 0,
-        };
-      }
-      return finish(
-        dateObj.getUTCFullYear(),
-        dateObj.getUTCMonth() + 1,
-        dateObj.getUTCDate(),
-        time,
-        undefined,
-      );
-    }
-  }
-
-  const split = splitDateAndTime(trimmed);
-  if (!split) {
-    return undefined;
-  }
-  const { dateText, time, zone } = split;
-
-  const isoMatch = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(dateText);
-  if (isoMatch) {
-    const [, yearRaw, monthRaw, dayRaw] = isoMatch;
-    return finish(Number(yearRaw), Number(monthRaw), Number(dayRaw), time, zone);
-  }
-
-  const regionalMatch = /^(\d{1,2})([-./])(\d{1,2})\2(\d{2}|\d{4})$/.exec(dateText);
-  if (regionalMatch) {
-    const [, firstRaw, , secondComponentRaw, yearRaw] = regionalMatch;
-    const first = Number(firstRaw);
-    const second = Number(secondComponentRaw);
-    let month: number;
-    let day: number;
-    if (options.dateOrder === 'MDY' || options.dateOrder === 'DMY') {
-      month = options.dateOrder === 'MDY' ? first : second;
-      day = options.dateOrder === 'MDY' ? second : first;
-    } else if (first > 12 && second <= 12) {
-      day = first;
-      month = second;
-    } else if (first <= 12 && second > 12) {
-      month = first;
-      day = second;
-    } else if (options.ambiguousAuto === 'reject') {
-      return undefined;
-    } else {
-      // MDY evidence, or a genuinely ambiguous value: default to MDY.
-      month = first;
-      day = second;
-    }
-    let year = Number(yearRaw);
-    if (yearRaw.length === 2) {
-      year += year <= 69 ? 2000 : 1900;
-    }
-    return finish(year, month, day, time, zone);
-  }
-
-  const expandTwoDigitYear = (rawYear: string): number => {
-    const n = Number(rawYear);
-    return rawYear.length === 2 ? n + (n <= 69 ? 2000 : 1900) : n;
-  };
-  const collapsedDate = dateText.replace(/\s+/g, ' ');
-  const dmyMonthMatch =
-    /^(\d{1,2})(?:st|nd|rd|th)?[-/ ]([A-Za-z]+)(?:, ?|[-/ ])(\d{4}|\d{2})$/i.exec(collapsedDate);
-  if (dmyMonthMatch) {
-    const month = ENGLISH_MONTHS[dmyMonthMatch[2]?.toLowerCase() ?? ''];
-    if (month) {
-      return finish(
-        expandTwoDigitYear(dmyMonthMatch[3]),
-        month,
-        Number(dmyMonthMatch[1]),
-        time,
-        zone,
-      );
-    }
-  }
-
-  const mdyMonthMatch =
-    /^([A-Za-z]+)[-/ ](\d{1,2})(?:st|nd|rd|th)?(?:, ?|[-/ ])(\d{4}|\d{2})$/i.exec(collapsedDate);
-  if (mdyMonthMatch) {
-    const month = ENGLISH_MONTHS[mdyMonthMatch[1]?.toLowerCase() ?? ''];
-    if (month) {
-      return finish(
-        expandTwoDigitYear(mdyMonthMatch[3]),
-        month,
-        Number(mdyMonthMatch[2]),
-        time,
-        zone,
-      );
-    }
-  }
-
-  return undefined;
-}
-
-const ENGLISH_MONTHS: Readonly<Record<string, number>> = {
-  jan: 1,
-  january: 1,
-  feb: 2,
-  february: 2,
-  mar: 3,
-  march: 3,
-  apr: 4,
-  april: 4,
-  may: 5,
-  jun: 6,
-  june: 6,
-  jul: 7,
-  july: 7,
-  aug: 8,
-  august: 8,
-  sep: 9,
-  sept: 9,
-  september: 9,
-  oct: 10,
-  october: 10,
-  nov: 11,
-  november: 11,
-  dec: 12,
-  december: 12,
-};
-
-const REGIONAL_DATE_PREFIX_PATTERN = /^(\d{1,2})[-./](\d{1,2})[-./](\d{2}|\d{4})(?![-./]\d)/;
-
-/**
- * Infers the date order of numeric regional dates from sample values: a
- * first component above 12 can only be a day (DMY), a second component
- * above 12 can only be a day (MDY). Returns `undefined` when no sample
- * decides the order (all values ≤ 12 or no regional dates) or when
- * samples contradict each other — the caller should then ask the user
- * or fall back deliberately rather than guessing silently.
- */
-export function inferCsvDateOrder(values: Iterable<string>): CsvDateOrder | undefined {
-  let evidence: CsvDateOrder | undefined;
-  for (const value of values) {
-    const match = REGIONAL_DATE_PREFIX_PATTERN.exec(value.trim());
-    if (!match) {
-      continue;
-    }
-    const first = Number(match[1]);
-    const second = Number(match[2]);
-    const valueEvidence: CsvDateOrder | undefined =
-      first > 12 && second <= 12 ? 'DMY' : second > 12 && first <= 12 ? 'MDY' : undefined;
-    if (valueEvidence && evidence && valueEvidence !== evidence) {
-      return undefined;
-    }
-    if (valueEvidence) {
-      evidence = valueEvidence;
-    }
-  }
-  return evidence;
-}
-
-function normalizeIsoTimestampCell(raw: string): string | undefined {
-  const trimmed = raw.trim();
-  if (!trimmed) return undefined;
-  const ms = Date.parse(trimmed);
-  return Number.isNaN(ms) ? undefined : new Date(ms).toISOString();
-}
-
-function normalizeColorHex(raw: string): string | undefined {
-  const trimmed = raw.trim().toLowerCase();
-  if (!HEX_COLOR_PATTERN.test(trimmed)) {
-    return undefined;
-  }
-  if (trimmed.length === 4) {
-    const [, r, g, b] = trimmed;
-    return `#${r}${r}${g}${g}${b}${b}`;
-  }
-  return trimmed;
-}
-
-/**
- * Caps warning lists to `limit` entries with a trailing overflow summary line.
- */
-export function formatImportWarnings(
-  warnings: readonly string[],
-  limit = YOTARA_IMPORT_MAX_WARNINGS,
-): string[] {
-  if (warnings.length <= limit) {
-    return [...warnings];
-  }
-  const remaining = warnings.length - limit;
-  return [
-    ...warnings.slice(0, limit),
-    `+ ${remaining} more ${remaining === 1 ? 'warning' : 'warnings'}`,
-  ];
-}
-
-/**
- * Collects per-row import warnings and collapses repeats of the same
- * reason into one line listing the affected rows, so a file with
- * thousands of identical problems (e.g. natural-language dates an
- * importer cannot parse) produces a readable preview instead of
- * thousands of near-identical strings. Reasons are the warning text
- * without any `Row N:` prefix.
- */
-export class ImportWarningAggregator {
-  private readonly groups = new Map<
-    string,
-    { reason: string; rows: number[]; unrowedCount: number }
-  >();
-
-  add(rowNumber: number, reason: string): this {
-    const group = this.groupFor(reason);
-    group.rows.push(rowNumber);
-    return this;
-  }
-
-  addUnrowed(reason: string): this {
-    this.groupFor(reason).unrowedCount += 1;
-    return this;
-  }
-
-  /** Accepts an already-formatted warning, e.g. `Row 12: invalid Due Date …`. */
-  addMessage(message: string): this {
-    const match = /^Row (\d+):\s*(.*)$/s.exec(message);
-    if (match) {
-      return this.add(Number(match[1]), match[2] ?? message);
-    }
-    return this.addUnrowed(message);
-  }
-
-  get size(): number {
-    let total = 0;
-    for (const group of this.groups.values()) {
-      total += group.rows.length + group.unrowedCount;
-    }
-    return total;
-  }
-
-  toArray(limit = YOTARA_IMPORT_MAX_WARNINGS): string[] {
-    const rendered: string[] = [];
-    for (const group of this.groups.values()) {
-      rendered.push(renderWarningGroup(group));
-    }
-    return formatImportWarnings(rendered, limit);
-  }
-
-  private groupFor(reason: string): { reason: string; rows: number[]; unrowedCount: number } {
-    let group = this.groups.get(reason);
-    if (!group) {
-      group = { reason, rows: [], unrowedCount: 0 };
-      this.groups.set(reason, group);
-    }
-    return group;
-  }
-}
-
-function renderWarningGroup(group: {
-  reason: string;
-  rows: number[];
-  unrowedCount: number;
-}): string {
-  const total = group.rows.length + group.unrowedCount;
-  if (group.rows.length === 0) {
-    return total > 1 ? `${group.reason} (x${total})` : group.reason;
-  }
-  if (group.rows.length === 1 && group.unrowedCount === 0) {
-    return `Row ${group.rows[0]}: ${group.reason}`;
-  }
-  const shown = group.rows.slice(0, 3).join(', ');
-  const overflow = group.rows.length > 3 ? ` (+${group.rows.length - 3} more)` : '';
-  const unrowedSuffix = group.unrowedCount > 0 ? ` (x${group.unrowedCount} unrowed)` : '';
-  return `Rows ${shown}${overflow}: ${group.reason}${unrowedSuffix}`;
-}
-
-/**
- * One source row for the CSV import normalizer, addressed by canonical
- * (lowercase) field name: `title`, `project`, `due date`, `parent task id`,
- * and so on. Missing fields read as `''`. The native Yotara parser builds
- * these from a parsed table; external-format mappers build them from
- * their own column/value mapping, then share this exact normalization —
- * cleaning, synthesis, 1-level subtask flattening, and entity caps.
- *
- * Canonical formats are the caller's responsibility: `due date` is an ISO
- * calendar date (`YYYY-MM-DD`) and `due time` is `HH:MM` (24-hour), so
- * external mappers must pre-parse source dates with
- * `parseCsvDateValue(..., { dateOrder, timeZone })` and split the result
- * across those two fields before building rows. (A full ISO timestamp
- * supplied as `due date` is truncated to its date part and its time is
- * dropped — populate `due time` explicitly when the source carries one.)
- * Likewise `archived at` is an ISO timestamp, booleans are `Yes`/`No`,
- * and task `labels` are `;`-separated with `\;` escaping.
- */
-export interface CsvImportSourceRow {
-  rowNumber: number;
-  get: (field: string) => string;
-}
-
-/** Source rows already grouped by record type, ready for normalization. */
-export interface CsvImportRowGroups {
-  projects: CsvImportSourceRow[];
-  sections: CsvImportSourceRow[];
-  labels: CsvImportSourceRow[];
-  tasks: CsvImportSourceRow[];
 }
 
 /**
@@ -1406,6 +356,16 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
     isLabelIcon,
     isProjectColor,
     isProjectKind,
+    YotaraCsvImportError,
+    ImportWarningAggregator,
+    cleanSingleLine,
+    cleanMultiline,
+    splitEscapedSemicolonTokens,
+    parseBooleanCell,
+    parseIntegerCell,
+    normalizeIsoTimestampCell,
+    normalizeColorHex,
+    normalizeDateCell,
   } = deps;
 
   return function normalizeCsvImportRows(
@@ -1886,14 +846,14 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
       const taskLabelNames: string[] = [];
       const taskLabelKeys = new Set<string>();
       if (rawLabels) {
-        for (const labelName of splitEscapedTaskLabels(rawLabels)) {
+        for (const labelName of splitEscapedSemicolonTokens(rawLabels, { trimAndFilter: true })) {
           if (!labelName) continue;
           const label = ensureLabel(labelName);
           const key = nameKey(label.name);
           if (taskLabelKeys.has(key)) continue;
-          if (taskLabelNames.length >= YOTARA_IMPORT_MAX_TASK_LABELS) {
+          if (taskLabelNames.length >= MAX_TASK_LABELS) {
             warnings.push(
-              `Row ${row.rowNumber}: exceeded ${YOTARA_IMPORT_MAX_TASK_LABELS} labels on one task; extra labels dropped.`,
+              `Row ${row.rowNumber}: exceeded ${MAX_TASK_LABELS} labels on one task; extra labels dropped.`,
             );
             break;
           }
@@ -1943,24 +903,24 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
       });
     }
 
-    if (projects.length > YOTARA_IMPORT_MAX_PROJECTS) {
+    if (projects.length > MAX_PROJECTS) {
       throw new YotaraCsvImportError(
-        `Import exceeds the ${YOTARA_IMPORT_MAX_PROJECTS.toLocaleString('en-US')}-project limit (${projects.length} projects).`,
+        `Import exceeds the ${MAX_PROJECTS.toLocaleString('en-US')}-project limit (${projects.length} projects).`,
       );
     }
-    if (sections.length > YOTARA_IMPORT_MAX_SECTIONS) {
+    if (sections.length > MAX_SECTIONS) {
       throw new YotaraCsvImportError(
-        `Import exceeds the ${YOTARA_IMPORT_MAX_SECTIONS.toLocaleString('en-US')}-section limit (${sections.length} sections).`,
+        `Import exceeds the ${MAX_SECTIONS.toLocaleString('en-US')}-section limit (${sections.length} sections).`,
       );
     }
-    if (labels.length > YOTARA_IMPORT_MAX_LABELS) {
+    if (labels.length > MAX_LABELS) {
       throw new YotaraCsvImportError(
-        `Import exceeds the ${YOTARA_IMPORT_MAX_LABELS.toLocaleString('en-US')}-label limit (${labels.length} labels).`,
+        `Import exceeds the ${MAX_LABELS.toLocaleString('en-US')}-label limit (${labels.length} labels).`,
       );
     }
-    if (provisionalTasks.length > YOTARA_IMPORT_MAX_TASKS) {
+    if (provisionalTasks.length > MAX_TASKS) {
       throw new YotaraCsvImportError(
-        `Import exceeds the ${YOTARA_IMPORT_MAX_TASKS.toLocaleString('en-US')}-task limit (${provisionalTasks.length} tasks).`,
+        `Import exceeds the ${MAX_TASKS.toLocaleString('en-US')}-task limit (${provisionalTasks.length} tasks).`,
       );
     }
 
@@ -2085,7 +1045,7 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
       ...(options.preWarnings ?? []),
       ...warningAggregator.toArray(Number.POSITIVE_INFINITY),
     ];
-    const available = Math.max(0, YOTARA_IMPORT_MAX_WARNINGS - synthesizedSummaryLines.length);
+    const available = Math.max(0, MAX_WARNINGS - synthesizedSummaryLines.length);
     const shownBodyWarnings = allBodyWarnings.slice(0, available);
     const hiddenBodyCount = allBodyWarnings.length - shownBodyWarnings.length;
     const finalWarnings = [
@@ -2115,6 +1075,15 @@ export function createNormalizeCsvImportRows(deps: YotaraCsvImportDeps) {
  */
 export function createParseYotaraCsvImport(deps: YotaraCsvImportDeps) {
   const normalizeCsvImportRows = createNormalizeCsvImportRows(deps);
+  const {
+    detectCsvDelimiter,
+    parseCsvTable,
+    YotaraCsvImportError,
+    cleanSingleLine,
+    hasExcelSepDirective,
+    inferCsvDateOrder,
+    ImportWarningAggregator,
+  } = deps;
 
   return function parseYotaraCsvImport(
     csvText: string,

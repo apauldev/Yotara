@@ -1,32 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { pickLabelColorForName } from '../src/label-colors.ts';
 import {
-  isProjectColor,
-  isProjectKind,
   type Label,
   type Project,
   type ProjectSection,
   type RecurrenceRule,
   type Task,
 } from '../src/domain.ts';
-import { pickLabelColorForName } from '../src/label-colors.ts';
-import { DEFAULT_LABEL_ICON, isLabelIcon } from '../src/label-icons.ts';
-import { nameKey } from '../src/name-key.ts';
 import {
-  ImportWarningAggregator,
-  buildYotaraCsvExportRows,
-  createNormalizeCsvImportRows,
-  createParseYotaraCsvImport,
-  detectCsvDelimiter,
-  escapeCsvCell,
-  formatImportWarnings,
-  formatYotaraRecurrence,
-  getYotaraCsvColumns,
-  inferCsvDateOrder,
-  parseCsvDateValue,
-  parseCsvTable,
-  parseYotaraRecurrence,
   YOTARA_IMPORT_MAX_CELL_CHARS,
   YOTARA_IMPORT_MAX_COLUMNS,
   YOTARA_IMPORT_MAX_FILE_BYTES,
@@ -35,17 +18,21 @@ import {
   YOTARA_IMPORT_MAX_TASKS,
   YOTARA_IMPORT_MAX_WARNINGS,
   YotaraCsvImportError,
-  type CsvImportSourceRow,
+} from '../src/csv/constants.ts';
+import { inferCsvDateOrder, parseCsvDateValue } from '../src/csv/dates.ts';
+import { detectCsvDelimiter } from '../src/csv/table.ts';
+import { escapeCsvCell } from '../src/csv/tokens.ts';
+import type { CsvImportSourceRow } from '../src/csv/types.ts';
+import { ImportWarningAggregator, formatImportWarnings } from '../src/csv/warnings.ts';
+import {
+  formatYotaraRecurrence,
+  getYotaraCsvColumns,
+  parseYotaraRecurrence,
 } from '../src/yotara-csv.ts';
+import { csvTestRuntime } from './csv-test-runtime.ts';
 
-const parseYotaraCsvImport = createParseYotaraCsvImport({
-  nameKey,
-  pickLabelColorForName,
-  defaultLabelIcon: DEFAULT_LABEL_ICON,
-  isLabelIcon,
-  isProjectColor,
-  isProjectKind,
-});
+const { buildYotaraCsvExportRows, normalizeCsvImportRows, parseCsvTable, parseYotaraCsvImport } =
+  csvTestRuntime;
 
 function serializeRowsForTest(
   rows: ReturnType<typeof buildYotaraCsvExportRows>,
@@ -734,14 +721,6 @@ test('ImportWarningAggregator caps the rendered list like formatImportWarnings',
 });
 
 test('normalizeCsvImportRows normalizes grouped canonical rows without CSV text', () => {
-  const normalizeCsvImportRows = createNormalizeCsvImportRows({
-    nameKey,
-    pickLabelColorForName,
-    defaultLabelIcon: DEFAULT_LABEL_ICON,
-    isLabelIcon,
-    isProjectColor,
-    isProjectKind,
-  });
   const sourceRow = (rowNumber: number, fields: Record<string, string>): CsvImportSourceRow => ({
     rowNumber,
     get: (field: string) => fields[field] ?? '',

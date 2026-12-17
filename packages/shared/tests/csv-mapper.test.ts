@@ -2,65 +2,27 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  YOTARA_IMPORT_MAX_FILE_BYTES,
+  YOTARA_IMPORT_MAX_ROWS,
+  YOTARA_IMPORT_MAX_WARNINGS,
+  YotaraCsvImportError,
+} from '../src/csv/constants.ts';
+import { decodeCsvBytes } from '../src/csv/table.ts';
+import { normalizeCsvHeaderKey } from '../src/csv/tokens.ts';
+import type { CsvImportTable } from '../src/csv/types.ts';
+import { csvTestRuntime } from './csv-test-runtime.ts';
+
+const {
   autoMapCsvColumns,
   buildPresetCsvMapping,
-  createCompileExternalCsvImport,
-  createIsCsvValueAutoResolved,
-  createParseExternalRecurrence,
-  createResolveCsvMappedValue,
-  decodeCsvBytes,
+  compileExternalCsvImport: compile,
   detectCsvImportPreset,
   disambiguateCsvHeaders,
+  isCsvValueAutoResolved,
   isNativeYotaraCsvHeaders,
-  normalizeCsvHeaderKey,
-  type CsvImportTable,
-  type CsvMapperDeps,
-} from '../src/csv-mapper.ts';
-import { pickLabelColorForName } from '../src/label-colors.ts';
-import { DEFAULT_LABEL_ICON, isLabelIcon } from '../src/label-icons.ts';
-import { isProjectColor, isProjectKind } from '../src/domain.ts';
-import { nameKey } from '../src/name-key.ts';
-import {
-  ImportWarningAggregator,
-  YOTARA_IMPORT_MAX_FILE_BYTES,
-  YOTARA_IMPORT_MAX_ROWS,
-  YOTARA_IMPORT_MAX_WARNINGS,
-  YotaraCsvImportError,
-  createNormalizeCsvImportRows,
-  formatYotaraRecurrence,
-  inferCsvDateOrder,
-  parseCsvDateValue,
-  parseYotaraRecurrence,
-  type YotaraCsvImportDeps,
-} from '../src/yotara-csv.ts';
-
-const csvDeps: YotaraCsvImportDeps = {
-  nameKey,
-  pickLabelColorForName,
-  defaultLabelIcon: DEFAULT_LABEL_ICON,
-  isLabelIcon,
-  isProjectColor,
-  isProjectKind,
-};
-
-const mapperDeps: CsvMapperDeps = {
-  ...csvDeps,
-  normalizeCsvImportRows: createNormalizeCsvImportRows(csvDeps),
-  parseCsvDateValue,
-  inferCsvDateOrder,
-  formatYotaraRecurrence,
-  parseYotaraRecurrence,
-  ImportWarningAggregator,
-  YOTARA_IMPORT_MAX_FILE_BYTES,
-  YOTARA_IMPORT_MAX_ROWS,
-  YOTARA_IMPORT_MAX_WARNINGS,
-  YotaraCsvImportError,
-};
-
-const compile = createCompileExternalCsvImport(mapperDeps);
-const parseExternalRecurrence = createParseExternalRecurrence(mapperDeps);
-const resolveCsvMappedValue = createResolveCsvMappedValue(mapperDeps);
-const isCsvValueAutoResolved = createIsCsvValueAutoResolved(mapperDeps);
+  parseExternalRecurrence,
+  resolveCsvMappedValue,
+} = csvTestRuntime;
 
 function table(headers: string[], rows: string[][]): CsvImportTable {
   return { headers, rows };
