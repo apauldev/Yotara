@@ -691,4 +691,202 @@ describe('ImportDataModalComponent', () => {
     expect(component.step()).toBe('done');
     expect(document.activeElement).toBe(modalTitleEl);
   });
+
+  it('merges overflowed client warnings and server warnings in doneWarnings for plural and singular hidden counts', async () => {
+    taskServiceSpy.importData.and.resolveTo({
+      ...defaultResult,
+      warnings: ['Server warning 1'],
+    });
+
+    const header = 'Type,ID,Title,Status,Priority,Completed,Due Date,Parent Task ID,Project';
+    const manyRows = Array.from(
+      { length: 30 },
+      (_, i) =>
+        `task,t-${i},Task ${i},inbox,medium,No,bad-date-${i},missing-parent-${i},${i === 0 ? 'MissingProj' : ''}`,
+    );
+    await component.processFile(
+      new File([[header, ...manyRows].join('\n')], 'many-warnings.csv', { type: 'text/csv' }),
+    );
+    fixture.detectChanges();
+
+    (
+      fixture.nativeElement.querySelector('.footer-actions .primary-button') as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.step()).toBe('done');
+    expect(component.allDoneWarningsCount()).toBe(62);
+    expect(component.doneWarnings().length).toBe(YOTARA_IMPORT_MAX_WARNINGS + 1);
+    expect(component.doneWarnings()).toContain('Server warning 1');
+    expect(component.doneWarnings()[YOTARA_IMPORT_MAX_WARNINGS]).toBe('+ 37 more warnings');
+
+    // Singular overflow case (+ 1 more warning) with zero server warnings.
+    (
+      fixture.nativeElement.querySelector('.footer-actions .primary-button') as HTMLButtonElement
+    ).click();
+    component.open = true;
+    component.ngOnChanges({
+      open: {
+        currentValue: true,
+        previousValue: false,
+        firstChange: false,
+        isFirstChange: () => false,
+      },
+    });
+    fixture.detectChanges();
+
+    taskServiceSpy.importData.and.resolveTo(defaultResult);
+    const singleOverflowRows = Array.from(
+      { length: 26 },
+      (_, i) => `task,s-${i},Task ${i},inbox,medium,No,bad-date-${i},,`,
+    );
+    await component.processFile(
+      new File([[header, ...singleOverflowRows].join('\n')], 'one-overflow.csv', {
+        type: 'text/csv',
+      }),
+    );
+    fixture.detectChanges();
+
+    (
+      fixture.nativeElement.querySelector('.footer-actions .primary-button') as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.step()).toBe('done');
+    expect(component.allDoneWarningsCount()).toBe(26);
+    expect(component.doneWarnings()[YOTARA_IMPORT_MAX_WARNINGS]).toBe('+ 1 more warning');
+  });
+
+  it('skips focus effect when modal is closed and handles empty files, drag-drop, and payload cap', async () => {
+    // Closing the modal before resetting step exercises the !this.open guard in the focus effect.
+    const csv = [
+      'Title,Priority,Completed,Labels,Due Date',
+      'Alpha,Urgent,Done,a;b,01/02/2026',
+    ].join('\n');
+    await component.processFile(new File([csv], 'close-test.csv', { type: 'text/csv' }));
+    fixture.detectChanges();
+    expect(component.step()).toBe('map');
+
+    component.open = false;
+    (fixture.nativeElement.querySelector('.secondary-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(component.step()).toBe('select');
+
+    component.open = true;
+    component.ngOnChanges({
+      open: {
+        currentValue: true,
+        previousValue: false,
+        firstChange: false,
+        isFirstChange: () => false,
+      },
+    });
+    fixture.detectChanges();
+
+    // Empty CSV rejection.
+    await component.processFile(new File([''], 'empty.csv', { type: 'text/csv' }));
+    fixture.detectChanges();
+    expect(component.fileError()).toBe('CSV file is empty.');
+
+    // Drag-and-drop handlers + resetToSelect button.
+    const dropzone = fixture.nativeElement.querySelector('.dropzone') as HTMLElement;
+    const dragOverEvent = new Event('dragover', { cancelable: true });
+    dropzone.dispatchEvent(dragOverEvent);
+    fixture.detectChanges();
+    expect(dropzone.classList.contains('dropzone-active')).toBeTrue();
+
+    dropzone.dispatchEvent(new Event('dragleave'));
+    fixture.detectChanges();
+    expect(dropzone.classList.contains('dropzone-active')).toBeFalse();
+
+    const longSummary =
+      'Very long task title exceeding forty-eight characters for sample truncation';
+    const richCsv = [
+      'Title;Status;Priority;Completed;Due Date;Labels',
+      ...Array.from(
+        { length: 7 },
+        (_, i) => `${longSummary} ${i};unknown-${i};pri-${i};comp-${i};01/02/2026;work|home`,
+      ),
+    ].join('\n');
+    const droppedFile = new File([richCsv], 'dropped.csv', { type: 'text/csv' });
+    const dt = new DataTransfer();
+    dt.items.add(droppedFile);
+    const dropEvent = new Event('drop', { cancelable: true });
+    Object.defineProperty(dropEvent, 'dataTransfer', { value: dt });
+    dropzone.dispatchEvent(dropEvent);
+    for (let i = 0; i < 20 && component.step() !== 'map'; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    fixture.detectChanges();
+    expect(component.step()).toBe('map');
+
+    // Exercise mapper delimiter, date order, and label separator selects.
+    const delimiterSelect = fixture.nativeElement.querySelector(
+      'select[aria-label="Delimiter"]',
+    ) as HTMLSelectElement;
+    delimiterSelect.value = ';';
+    delimiterSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const dateOrderSelect = fixture.nativeElement.querySelector(
+      'select[aria-label="Date order"]',
+    ) as HTMLSelectElement;
+    dateOrderSelect.value = 'DMY';
+    dateOrderSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const labelSepSelect = fixture.nativeElement.querySelector(
+      'select[aria-label="Labels separator"]',
+    ) as HTMLSelectElement;
+    labelSepSelect.value = '|';
+    labelSepSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    // Continue to preview, then use "Choose another file" (resetToSelect).
+    (
+      fixture.nativeElement.querySelector('.footer-actions .primary-button') as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+    expect(component.step()).toBe('preview');
+
+    const resetBtn = Array.from(
+      fixture.nativeElement.querySelectorAll(
+        '.file-bar .secondary-button',
+      ) as NodeListOf<HTMLButtonElement>,
+    ).find((btn) => btn.textContent?.includes('Choose another file'));
+    resetBtn?.click();
+    fixture.detectChanges();
+    expect(component.step()).toBe('select');
+
+    // Test file input change handler (onFileSelected) with a valid native CSV.
+    const fileInput = fixture.nativeElement.querySelector('input.file-input') as HTMLInputElement;
+    const nativeCsv = makeYotaraCsv([
+      {
+        id: 't-input',
+        title: 'Selected via input',
+        status: 'inbox',
+        priority: 'medium',
+        completed: false,
+        labels: [],
+        order: 0,
+        simpleMode: false,
+        permanentArchive: false,
+        subtaskCount: 0,
+        subtaskCompletedCount: 0,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      },
+    ]);
+    const inputDt = new DataTransfer();
+    inputDt.items.add(new File([nativeCsv], 'selected.csv', { type: 'text/csv' }));
+    Object.defineProperty(fileInput, 'files', { value: inputDt.files, configurable: true });
+    fileInput.dispatchEvent(new Event('change'));
+    for (let i = 0; i < 20 && component.step() !== 'preview'; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    fixture.detectChanges();
+    expect(component.step()).toBe('preview');
+  });
 });

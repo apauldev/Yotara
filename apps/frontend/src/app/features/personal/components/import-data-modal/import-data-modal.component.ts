@@ -815,11 +815,7 @@ export class ImportDataModalComponent implements OnChanges {
         return;
       }
 
-      if (dataRows.length > YOTARA_IMPORT_MAX_TASKS) {
-        throw new YotaraCsvImportError(
-          `Import exceeds the ${YOTARA_IMPORT_MAX_TASKS.toLocaleString('en-US')}-task limit (${dataRows.length.toLocaleString('en-US')} rows). Please split the CSV into smaller batches.`,
-        );
-      }
+      this.assertWithinTaskRowLimit(dataRows.length);
 
       if (dataRows.every((row) => row.every((cell) => !cell.trim()))) {
         throw new YotaraCsvImportError('CSV file contains headers only and has no rows to import.');
@@ -877,6 +873,14 @@ export class ImportDataModalComponent implements OnChanges {
     this.applyPresetChoice(choice, this.tableHeaders());
   }
 
+  private assertWithinTaskRowLimit(rowCount: number): void {
+    if (rowCount > YOTARA_IMPORT_MAX_TASKS) {
+      throw new YotaraCsvImportError(
+        `Import exceeds the ${YOTARA_IMPORT_MAX_TASKS.toLocaleString('en-US')}-task limit (${rowCount.toLocaleString('en-US')} rows). Please split the CSV into smaller batches.`,
+      );
+    }
+  }
+
   private applyPresetChoice(choice: string, headers: readonly string[]): void {
     const preset =
       choice === 'auto'
@@ -907,11 +911,7 @@ export class ImportDataModalComponent implements OnChanges {
         return;
       }
       const dataRows = table.slice(1);
-      if (dataRows.length > YOTARA_IMPORT_MAX_TASKS) {
-        throw new YotaraCsvImportError(
-          `Import exceeds the ${YOTARA_IMPORT_MAX_TASKS.toLocaleString('en-US')}-task limit (${dataRows.length.toLocaleString('en-US')} rows). Please split the CSV into smaller batches.`,
-        );
-      }
+      this.assertWithinTaskRowLimit(dataRows.length);
       const uniqueHeaders = disambiguateCsvHeaders(table[0] ?? []);
       this.tableHeaders.set(uniqueHeaders);
       this.tableRows.set(dataRows);
