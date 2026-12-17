@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.103.1](https://github.com/apauldev/Yotara/compare/v0.103.0...v0.103.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **frontend:** cap raw CSV rows at maxRows rather than maxTasks ([80d8f24](https://github.com/apauldev/Yotara/commit/80d8f247c8fa0672bf6d753956fab3bcd7666ebe))
+* **import:** harden CSV bounds, ID reservation, warning caps, focus, and idempotency ([43ff6db](https://github.com/apauldev/Yotara/commit/43ff6dbc753a2c54175a5e6cd2111af04b33945a))
+* **import:** preserve done status for completed tasks with archivedAt ([ac75efd](https://github.com/apauldev/Yotara/commit/ac75efd7b78c052a236b33824f3779a6a5c8a106))
+
+
+### Refactoring
+
+* **shared:** extract CSV leaf modules and centralize runtime wiring ([7f493e1](https://github.com/apauldev/Yotara/commit/7f493e156619831de5b9df92e9f78db63d1956e4))
+* **shared:** split CSV pipelines and consolidate constants ([c9b59b5](https://github.com/apauldev/Yotara/commit/c9b59b5ca57222e0ac4a6e50e5d6f8ed361b4bb3))
+
+
+### Tests
+
+* **frontend:** increase import modal and mapper patch coverage ([db98632](https://github.com/apauldev/Yotara/commit/db98632394fadd82c37916c3a468e47f8c98238e))
+
 ## [0.103.0](https://github.com/apauldev/Yotara/compare/v0.102.0...v0.103.0) (2026-12-17)
 
 
