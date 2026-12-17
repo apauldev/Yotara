@@ -13,11 +13,11 @@ export const DEFAULT_BLOG_IMAGE = 'assets/blog/security-hardening.webp';
 export const SITE_AUTHOR = { name: 'apauldev', avatar: 'assets/author-thumb.jpg' };
 
 export const STATIC_SITEMAP_URLS = [
-  { loc: `${SITE_URL}/`, lastmod: '2026-12-06', changefreq: 'weekly', priority: '1.0' },
-  { loc: `${SITE_URL}/features`, lastmod: '2026-12-06', changefreq: 'monthly', priority: '0.9' },
+  { loc: `${SITE_URL}/`, lastmod: '2026-12-17', changefreq: 'weekly', priority: '1.0' },
+  { loc: `${SITE_URL}/features`, lastmod: '2026-12-17', changefreq: 'monthly', priority: '0.9' },
   { loc: `${SITE_URL}/install`, lastmod: '2026-12-06', changefreq: 'monthly', priority: '0.9' },
   { loc: `${SITE_URL}/blog`, lastmod: null, changefreq: 'weekly', priority: '0.8' },
-  { loc: `${SITE_URL}/privacy/`, lastmod: '2026-12-06', changefreq: 'yearly', priority: '0.5' },
+  { loc: `${SITE_URL}/privacy/`, lastmod: '2026-12-17', changefreq: 'yearly', priority: '0.5' },
 ];
 
 export function escapeHtml(str) {

@@ -6,7 +6,7 @@
     <title>Features — Quick Capture, Calendar & Themes | Yotara</title>
     <meta
       name="description"
-      content="Explore Yotara features: natural-language capture, Today and month Calendar views, color-coded labels, recurring tasks, Markdown notes, and JSON/CSV export."
+      content="Explore Yotara features: natural-language capture, keyboard shortcuts, Today and month Calendar views, color-coded labels, recurring tasks, Markdown notes, and unified CSV import/export."
     />
     <meta name="theme-color" content="#0d2a1d" />
     <link rel="canonical" href="https://yotara.website/features" />
@@ -23,7 +23,7 @@
     <meta property="og:title" content="Features — Quick Capture, Calendar & Themes | Yotara" />
     <meta
       property="og:description"
-      content="Explore Yotara features: natural-language capture, Today and month Calendar views, color-coded labels, recurring tasks, Markdown notes, and JSON/CSV export."
+      content="Explore Yotara features: natural-language capture, keyboard shortcuts, Today and month Calendar views, color-coded labels, recurring tasks, Markdown notes, and unified CSV import/export."
     />
     <meta property="og:url" content="https://yotara.website/features" />
     <meta property="og:type" content="website" />
@@ -41,7 +41,7 @@
     <meta name="twitter:title" content="Features — Quick Capture, Calendar & Themes | Yotara" />
     <meta
       name="twitter:description"
-      content="Explore Yotara features: natural-language capture, Today and month Calendar views, color-coded labels, recurring tasks, Markdown notes, and JSON/CSV export."
+      content="Explore Yotara features: natural-language capture, keyboard shortcuts, Today and month Calendar views, color-coded labels, recurring tasks, Markdown notes, and unified CSV import/export."
     />
     <meta name="twitter:image" content="https://yotara.website/assets/today.webp" />
     <link
@@ -1330,27 +1330,17 @@
         </div>
       </section>
 
-      <section class="py-24 bg-surface animate-in-left">
+      <section class="py-24 bg-surface animate-in-right">
         <div class="max-w-7xl mx-auto px-8">
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-            <div class="order-last lg:order-first screenshot-frame">
-              <img
-                src="assets/data-export.webp"
-                srcset="assets/data-export-640.webp 640w, assets/data-export.webp 1200w"
-                sizes="(max-width: 1023px) 92vw, 576px"
-                alt="Yotara Settings data export panel for JSON and CSV downloads"
-                width="1200"
-                height="1021"
-                loading="lazy"
-              />
-            </div>
             <div>
               <h2 class="text-[2rem] font-display font-bold text-on-surface mb-4 tracking-tight">
-                Your data, your rules
+                Move at keyboard speed
               </h2>
               <p class="text-lg text-on-surface-variant mb-6 leading-relaxed">
-                Export everything as JSON or CSV with one click. Self-hosted means your data never
-                leaves your server. No vendor lock-in. No surprises.
+                Capture, navigate, triage, and reschedule without lifting your hands from the
+                keyboard. Press <kbd class="kbd-key">?</kbd> anywhere inside Yotara to pull up the
+                live shortcut reference.
               </p>
               <ul class="space-y-3">
                 <li class="flex items-start gap-3">
@@ -1359,7 +1349,9 @@
                     aria-hidden="true"
                     >check</span
                   ><span class="text-on-surface-variant"
-                    >Export all tasks to JSON — full fidelity, machine-readable.</span
+                    >Global shortcuts from anywhere — press <kbd class="kbd-key">Q</kbd> for quick
+                    capture, <kbd class="kbd-key">/</kbd> to search, <kbd class="kbd-key">M</kbd> to
+                    toggle the sidebar, and <kbd class="kbd-key">?</kbd> for help.</span
                   >
                 </li>
                 <li class="flex items-start gap-3">
@@ -1368,7 +1360,12 @@
                     aria-hidden="true"
                     >check</span
                   ><span class="text-on-surface-variant"
-                    >Export to CSV — open in any spreadsheet application.</span
+                    >Two-key go-to chords — press <kbd class="kbd-key">G</kbd> followed by
+                    <kbd class="kbd-key">I</kbd>, <kbd class="kbd-key">T</kbd>,
+                    <kbd class="kbd-key">U</kbd>, <kbd class="kbd-key">C</kbd>,
+                    <kbd class="kbd-key">P</kbd>, <kbd class="kbd-key">L</kbd>,
+                    <kbd class="kbd-key">A</kbd>, or <kbd class="kbd-key">S</kbd> to jump between
+                    views.</span
                   >
                 </li>
                 <li class="flex items-start gap-3">
@@ -1377,7 +1374,160 @@
                     aria-hidden="true"
                     >check</span
                   ><span class="text-on-surface-variant"
-                    >Direct SQLite database access — query your data directly.</span
+                    >Task list focus &amp; triage — move with <kbd class="kbd-key">J</kbd> /
+                    <kbd class="kbd-key">K</kbd>, open with <kbd class="kbd-key">Enter</kbd>,
+                    complete with <kbd class="kbd-key">E</kbd>, open quick actions with
+                    <kbd class="kbd-key">A</kbd>, or set priority with <kbd class="kbd-key">1</kbd>
+                    <kbd class="kbd-key">2</kbd> <kbd class="kbd-key">3</kbd>.</span
+                  >
+                </li>
+                <li class="flex items-start gap-3">
+                  <span
+                    class="material-symbols-outlined text-primary text-xl mt-0.5"
+                    aria-hidden="true"
+                    >check</span
+                  ><span class="text-on-surface-variant"
+                    >Calendar &amp; modal control — step months with <kbd class="kbd-key">P</kbd> /
+                    <kbd class="kbd-key">N</kbd>, jump to today with <kbd class="kbd-key">T</kbd>,
+                    and save tasks with <kbd class="kbd-key">Cmd/Ctrl</kbd> +
+                    <kbd class="kbd-key">Enter</kbd>.</span
+                  >
+                </li>
+              </ul>
+            </div>
+            <div class="arch-card space-y-3">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-bold tracking-wide text-primary"
+                  >Built-in shortcut reference (?)</span
+                >
+                <span class="text-xs text-on-surface-variant">Mac &amp; Windows/Linux</span>
+              </div>
+              <div class="arch-node justify-between">
+                <div>
+                  <div class="font-bold text-on-surface text-sm">Quick capture &amp; search</div>
+                  <div class="text-xs text-on-surface-variant">
+                    Capture anywhere, focus search, toggle sidebar
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <kbd class="kbd-key">Q</kbd>
+                  <kbd class="kbd-key">/</kbd>
+                  <kbd class="kbd-key">M</kbd>
+                  <kbd class="kbd-key">?</kbd>
+                </div>
+              </div>
+              <div class="arch-node justify-between">
+                <div>
+                  <div class="font-bold text-on-surface text-sm">View navigation</div>
+                  <div class="text-xs text-on-surface-variant">
+                    Inbox, Today, Upcoming, Calendar, Projects, Labels
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <kbd class="kbd-key">G</kbd>
+                  <span class="text-xs text-on-surface-variant">then</span>
+                  <kbd class="kbd-key">I</kbd>
+                  <kbd class="kbd-key">T</kbd>
+                  <kbd class="kbd-key">C</kbd>
+                </div>
+              </div>
+              <div class="arch-node justify-between">
+                <div>
+                  <div class="font-bold text-on-surface text-sm">Focused task actions</div>
+                  <div class="text-xs text-on-surface-variant">
+                    Navigate, complete, quick actions, priority
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <kbd class="kbd-key">J</kbd>
+                  <kbd class="kbd-key">K</kbd>
+                  <kbd class="kbd-key">E</kbd>
+                  <kbd class="kbd-key">A</kbd>
+                  <kbd class="kbd-key">1–3</kbd>
+                </div>
+              </div>
+              <div class="arch-node arch-node-server justify-between">
+                <div>
+                  <div class="font-bold text-on-surface text-sm">Calendar navigation</div>
+                  <div class="text-xs text-on-surface-variant">
+                    Previous/next month, jump to today, move across days
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <kbd class="kbd-key">P</kbd>
+                  <kbd class="kbd-key">N</kbd>
+                  <kbd class="kbd-key">T</kbd>
+                  <kbd class="kbd-key">←↑↓→</kbd>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="py-24 bg-surface-container-low animate-in-left">
+        <div class="max-w-7xl mx-auto px-8">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+            <div class="order-last lg:order-first screenshot-frame">
+              <img
+                src="assets/data-export.webp"
+                srcset="assets/data-export-640.webp 640w, assets/data-export.webp 1200w"
+                sizes="(max-width: 1023px) 92vw, 576px"
+                alt="Yotara Settings data section for unified CSV export and import"
+                width="1200"
+                height="896"
+                loading="lazy"
+              />
+            </div>
+            <div>
+              <h2 class="text-[2rem] font-display font-bold text-on-surface mb-4 tracking-tight">
+                Your data, your rules
+              </h2>
+              <p class="text-lg text-on-surface-variant mb-6 leading-relaxed">
+                Export everything into one clean CSV with a single click, or bring tasks in from
+                Yotara, Todoist, TickTick, and custom CSVs. Self-hosted means your data never leaves
+                your server. No vendor lock-in. No surprises.
+              </p>
+              <ul class="space-y-3">
+                <li class="flex items-start gap-3">
+                  <span
+                    class="material-symbols-outlined text-primary text-xl mt-0.5"
+                    aria-hidden="true"
+                    >check</span
+                  ><span class="text-on-surface-variant"
+                    >Unified CSV export — projects, sections, labels, tasks, and recurrence rules in
+                    one file (up to 10,000 tasks), with filters and formula-injection
+                    protection.</span
+                  >
+                </li>
+                <li class="flex items-start gap-3">
+                  <span
+                    class="material-symbols-outlined text-primary text-xl mt-0.5"
+                    aria-hidden="true"
+                    >check</span
+                  ><span class="text-on-surface-variant"
+                    >Direct Yotara CSV import — restore or move between instances from Settings or
+                    the onboarding wizard.</span
+                  >
+                </li>
+                <li class="flex items-start gap-3">
+                  <span
+                    class="material-symbols-outlined text-primary text-xl mt-0.5"
+                    aria-hidden="true"
+                    >check</span
+                  ><span class="text-on-surface-variant"
+                    >Experimental external CSV mapper — auto-detected presets for Todoist and
+                    TickTick plus column and value mapping for custom CSVs, parsed locally in your
+                    browser first.</span
+                  >
+                </li>
+                <li class="flex items-start gap-3">
+                  <span
+                    class="material-symbols-outlined text-primary text-xl mt-0.5"
+                    aria-hidden="true"
+                    >check</span
+                  ><span class="text-on-surface-variant"
+                    >Direct SQLite database access — query and back up your data directly.</span
                   >
                 </li>
                 <li class="flex items-start gap-3">
@@ -1447,7 +1597,7 @@
                     Single SQLite File (yotara.db)
                   </div>
                   <div class="text-xs text-on-surface-variant">
-                    WAL mode, easy one-file backups, full JSON/CSV export
+                    WAL mode, easy one-file backups, unified CSV export &amp; import
                   </div>
                 </div>
               </div>
@@ -1495,6 +1645,17 @@
                     >check</span
                   ><span class="text-on-surface-variant"
                     >Full SQLite database access — inspect and back up freely.</span
+                  >
+                </li>
+                <li class="flex items-start gap-3">
+                  <span
+                    class="material-symbols-outlined text-primary text-xl mt-0.5"
+                    aria-hidden="true"
+                    >check</span
+                  ><span class="text-on-surface-variant"
+                    >Hardened sessions and strict ownership checks — configurable absolute session
+                    lifetime caps (30 days by default) and fresh-session checks for sensitive
+                    changes.</span
                   >
                 </li>
                 <li class="flex items-start gap-3">

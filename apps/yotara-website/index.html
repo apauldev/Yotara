@@ -110,12 +110,13 @@
         "isAccessibleForFree": true,
         "featureList": [
           "Natural-language task capture",
+          "Keyboard shortcuts for capture, navigation, and calendar",
           "Inbox, Today, Upcoming, and Calendar views",
           "Color-coded projects and customizable labels",
           "Recurring tasks and local in-app reminders",
           "Markdown task notes",
           "9 built-in themes",
-          "SQLite storage and JSON/CSV export"
+          "SQLite storage, unified CSV export, and CSV import (with experimental Todoist & TickTick mapping)"
         ],
         "softwareVersion": "0.102.0",
         "offers": {
@@ -191,7 +192,7 @@
             "name": "Can I move my tasks from another tool?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Import isn't available yet, but you can export all your tasks as JSON or CSV from the settings page at any time. If you're switching from another tool, export from there first so you keep a copy of everything."
+              "text": "Yes. You can import a Yotara CSV directly, or use the experimental CSV column mapper in Settings or during onboarding — with auto-detected presets for Todoist and TickTick, plus custom column and value mapping for any spreadsheet CSV. You can also export all your tasks, projects, sections, labels, and recurrence rules into a single CSV file at any time."
             }
           },
           {
@@ -510,8 +511,8 @@
               </h3>
               <p class="text-on-surface-variant leading-relaxed">
                 Your tasks live in a single SQLite file you can back up, copy, or move anywhere.
-                Export to JSON whenever you like. No account to lose, no service that can shut down
-                under you.
+                Export everything to a single CSV whenever you like, or bring tasks in from another
+                tool. No account to lose, no service that can shut down under you.
               </p>
             </div>
             <div
@@ -542,9 +543,9 @@
               What you get
             </h2>
             <p class="text-xl text-on-surface-variant leading-relaxed">
-              Quick capture, a month calendar, projects, labels, recurring tasks, due dates and
-              times, markdown, themes, and self-hosted privacy. Everything you need, nothing you
-              don't.
+              Quick capture, keyboard shortcuts, a month calendar, projects, labels, recurring
+              tasks, due dates and times, markdown, themes, CSV import/export, and self-hosted
+              privacy. Everything you need, nothing you don't.
             </p>
           </div>
           <div class="stagger-container grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -557,11 +558,13 @@
               >
                 <span class="material-symbols-outlined text-3xl text-primary">bolt</span>
               </div>
-              <h3 class="text-xl font-bold mb-3 font-headline text-on-surface">Quick Capture</h3>
+              <h3 class="text-xl font-bold mb-3 font-headline text-on-surface">
+                Quick Capture &amp; Shortcuts
+              </h3>
               <p class="text-on-surface-variant leading-relaxed">
                 Type your task with natural dates ('tomorrow at 3pm'), <code>#labels</code>,
-                <code>@projects</code>, or <code>!high</code> priority — with a live preview before
-                you save.
+                <code>@projects</code>, or <code>!high</code> priority — or press <code>Q</code> to
+                capture, <code>/</code> to search, and <code>?</code> for keyboard shortcuts.
               </p>
             </div>
             <div
@@ -670,9 +673,28 @@
                     >download</span
                   >
                   <span class="text-on-surface-variant"
-                    ><strong class="text-on-surface">Export anytime.</strong> Download your tasks,
-                    projects, and labels as CSV or JSON from Settings whenever you like — no
-                    request, no wait.</span
+                    ><strong class="text-on-surface">Unified CSV export.</strong> Download your
+                    tasks, projects, sections, labels, and recurrence rules into one CSV from
+                    Settings whenever you like — no request, no wait.</span
+                  >
+                </li>
+                <li class="flex items-start gap-3">
+                  <svg
+                    class="w-6 h-6 shrink-0 text-primary mt-0.5"
+                    viewBox="0 -960 960 960"
+                    width="24"
+                    height="24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M440-320v-326L336-542l-56-58 200-200 200 200-56 58-104-104v326h-80ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z"
+                    />
+                  </svg>
+                  <span class="text-on-surface-variant"
+                    ><strong class="text-on-surface">Import your tasks.</strong> Restore from a
+                    Yotara CSV or use experimental column mapping for Todoist, TickTick, and custom
+                    CSVs in Settings or onboarding — parsed locally in your browser first.</span
                   >
                 </li>
                 <li class="flex items-start gap-3">
@@ -702,9 +724,9 @@
                 src="assets/data-export.webp"
                 srcset="assets/data-export-640.webp 640w, assets/data-export.webp 1200w"
                 sizes="(max-width: 1023px) 92vw, 576px"
-                alt="Settings data export showing CSV and JSON download options"
+                alt="Yotara Settings data section for unified CSV export and import"
                 width="1200"
-                height="1021"
+                height="896"
                 loading="lazy"
                 class="w-full h-auto"
               />
@@ -921,9 +943,11 @@
                 >
               </summary>
               <p class="text-on-surface-variant leading-relaxed mt-4">
-                Import isn't available yet, but you can export all your tasks as JSON or CSV from
-                the settings page at any time. If you're switching from another tool, export from
-                there first so you keep a copy of everything.
+                Yes. You can import a Yotara CSV directly, or use the experimental CSV column mapper
+                in Settings or during onboarding — with auto-detected presets for Todoist and
+                TickTick, plus custom column and value mapping for any spreadsheet CSV. You can also
+                export all your tasks, projects, sections, labels, and recurrence rules into a
+                single CSV file at any time.
               </p>
             </details>
             <details class="group rounded-2xl bg-surface p-6">
@@ -997,7 +1021,7 @@
                 aria-hidden="true"
                 >download</span
               >
-              Export as CSV or JSON
+              Unified CSV export &amp; import
             </span>
             <span class="inline-flex items-center gap-2">
               <span

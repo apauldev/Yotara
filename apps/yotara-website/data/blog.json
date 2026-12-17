@@ -1,5 +1,31 @@
 [
   {
+    "date": "2026-12-17",
+    "title": "One CSV In, One CSV Out",
+    "image": "assets/blog/csv-import-export.webp",
+    "author": { "name": "apauldev", "avatar": "assets/author-thumb.jpg" },
+    "excerpt": "Yotara now exports everything into one CSV file, and lets you bring tasks in from Yotara, Todoist, TickTick, or your own spreadsheet.",
+    "content": [
+      "For a while, exporting your data from Yotara meant downloading separate files for tasks, projects, and labels. It got the job done as a backup, but splitting everything apart made moving your list feel clunkier than it should be. And if you were coming from another app, there wasn't an importer at all.",
+      "So I rolled export into one single CSV file that keeps your projects, sections, labels, tasks, and repeating schedules together, and built an importer around that same format. In Settings, you can pick what to include before downloading, and anything that looks like a spreadsheet formula is safely escaped so Excel or Sheets won't accidentally run it.",
+      "Importing starts right in your browser before anything touches the server. If you drop in a Yotara CSV from Settings or during onboarding, it goes straight to a quick preview. If you're bringing a file from Todoist, TickTick, or a custom spreadsheet, an experimental mapper helps line up columns, priorities, and dates, handling everyday spreadsheet quirks like semicolons, European date formats, and Excel encodings along the way.",
+      "Once the preview looks right, the browser sends the cleaned-up list over and the server saves everything in one atomic step, so either your whole import lands cleanly or nothing is left half-written."
+    ]
+  },
+  {
+    "date": "2026-12-17",
+    "title": "Keeping Your Hands on the Keyboard",
+    "image": "assets/blog/keyboard-shortcuts.webp",
+    "author": { "name": "apauldev", "avatar": "assets/author-thumb.jpg" },
+    "excerpt": "Capture tasks, jump between views, check things off, and move around the calendar without reaching for the mouse.",
+    "content": [
+      "Quick capture is great, right up until you have to reach for the mouse to open it, switch from Inbox to Today, or check off three errands in a row. So I added keyboard shortcuts across Yotara, along with a '?' cheatsheet whenever you forget a key.",
+      "The everyday keys work from anywhere: press 'Q' to capture a task, '/' to search, and 'M' to tuck away the sidebar. To jump between views without crowding single keys, press 'G' followed by a letter ('I' for Inbox, 'T' for Today, 'U' for Upcoming, 'C' for Calendar, and so on). In a task list, 'J' and 'K' move up and down, 'E' checks things off, and '1', '2', or '3' sets priority. On the calendar, 'P' and 'N' flip months and arrow keys move day by day.",
+      "The tricky part with single-letter shortcuts isn't wiring up the keys. It's knowing when to stay quiet. Shortcuts back off automatically whenever you're typing in a field, using an accented or multi-keystroke input method, holding system keys like Ctrl or Cmd, or looking at an open popup or menu.",
+      "Small details like '?' needing Shift on some keyboards and not others are handled quietly in the background too, and the '?' modal reads from the exact same list as the shortcuts themselves so the help screen never falls out of date."
+    ]
+  },
+  {
     "date": "2026-12-06",
     "title": "A Quiet Month Locking All the Side Doors",
     "image": "assets/blog/security-hardening.webp",
