@@ -182,7 +182,7 @@ test.describe('Projects Overhaul E2E Journeys', () => {
     await editModal.getByRole('button', { name: 'Save Changes' }).click();
     await expect(editModal).not.toBeVisible();
 
-    await expect(row).toContainText('A calm place for the work that belongs together.');
+    await expect(row.locator('.description-line')).toHaveCount(0);
     await expect(row).not.toContainText('Description to clear');
   });
 
