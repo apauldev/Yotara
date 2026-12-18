@@ -38,7 +38,7 @@ test.describe('Projects Overhaul E2E Journeys', () => {
     await dismissTip(page);
 
     // Header and action button
-    await expect(page.getByRole('heading', { name: 'Project Directory' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: '+ New Project' })).toBeVisible();
 
     // Tabs: Active, Completed, Archived, Trash
@@ -133,9 +133,7 @@ test.describe('Projects Overhaul E2E Journeys', () => {
     await expect(markdownContent.getByText('Ship overhaul')).toBeVisible();
 
     // Verify Empty State
-    await expect(
-      page.getByRole('heading', { name: 'Start with one meaningful step' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'No tasks in this project yet' })).toBeVisible();
 
     // Verify pinned group in sidebar
     const pinnedGroup = page.locator('.pinned-group');
@@ -184,7 +182,7 @@ test.describe('Projects Overhaul E2E Journeys', () => {
     await editModal.getByRole('button', { name: 'Save Changes' }).click();
     await expect(editModal).not.toBeVisible();
 
-    await expect(row).toContainText('A calm place for the work that belongs together.');
+    await expect(row.locator('.description-line')).toHaveCount(0);
     await expect(row).not.toContainText('Description to clear');
   });
 

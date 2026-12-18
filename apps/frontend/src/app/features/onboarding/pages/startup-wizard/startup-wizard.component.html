@@ -44,10 +44,10 @@
     @switch (step()) {
       @case ('welcome') {
         <div class="step-body">
-          <p class="lead">A calm place for what matters today.</p>
-          <p class="copy">Yotara keeps capture, planning, and finishing in one quiet workspace.</p>
+          <p class="lead">Tasks and projects, in one place.</p>
+          <p class="copy">Capture tasks, plan your day, and track projects in Yotara.</p>
           <p class="copy">
-            This takes about a minute. Everything can be changed later in Settings.
+            Setup takes about a minute. You can change these choices later in Settings.
           </p>
 
           @if (accountCreated()) {
@@ -128,37 +128,6 @@
               </label>
             }
           </div>
-
-          <section class="settings-section" aria-labelledby="wizard-labels-heading">
-            <h2 id="wizard-labels-heading">Label display</h2>
-            <label class="settings-item">
-              <span class="settings-item-copy">
-                <strong>Show label names in task lists</strong>
-                <span>
-                  On, task cards show each label's name beside its icon. Off, labels appear as icons
-                  only; use the ⋯ button to see the names.
-                </span>
-              </span>
-              <input
-                type="checkbox"
-                class="toggle-input"
-                [checked]="draft().showLabelNames"
-                (change)="setShowLabelNames($event)"
-              />
-            </label>
-            <label class="settings-item">
-              <span class="settings-item-copy">
-                <strong>Color-first labels</strong>
-                <span>Fill label chips with their color instead of a soft tint.</span>
-              </span>
-              <input
-                type="checkbox"
-                class="toggle-input"
-                [checked]="draft().colorFirstLabels"
-                (change)="setColorFirstLabels($event)"
-              />
-            </label>
-          </section>
         </div>
       }
 
@@ -197,90 +166,6 @@
                 class="toggle-input"
                 [checked]="draft().archiveAutoDelete"
                 (change)="setArchiveAutoDelete($event)"
-              />
-            </label>
-
-            <label class="settings-item">
-              <span class="settings-item-copy">
-                <strong>Ask before completing tasks</strong>
-                <span>Show a confirmation dialog when you check a task off.</span>
-              </span>
-              <input
-                type="checkbox"
-                class="toggle-input"
-                [checked]="draft().askBeforeComplete"
-                (change)="setAskBeforeComplete($event)"
-              />
-            </label>
-          </section>
-
-          <section class="settings-section" aria-labelledby="wizard-notifications-heading">
-            <h2 id="wizard-notifications-heading">Notifications and prompts</h2>
-
-            <label class="settings-item">
-              <span class="settings-item-copy">
-                <strong>Task completion notifications</strong>
-                <span>Show a confirmation toast when you check a task as done.</span>
-              </span>
-              <input
-                type="checkbox"
-                class="toggle-input"
-                [checked]="draft().actionNotifications"
-                (change)="setActionNotifications($event)"
-              />
-            </label>
-
-            <label class="settings-item">
-              <span class="settings-item-copy">
-                <strong>Desktop notifications</strong>
-                <span>
-                  @if (!notificationService.isSupported) {
-                    Not supported in this browser.
-                  } @else if (notificationService.permission() === 'denied') {
-                    Blocked — enable in browser settings.
-                  } @else {
-                    Browser notifications for tasks that come due. Only while Yotara is open — not
-                    push notifications, so nothing arrives when Yotara is closed.
-                  }
-                </span>
-              </span>
-              @if (
-                notificationService.isSupported && notificationService.permission() !== 'denied'
-              ) {
-                <input
-                  type="checkbox"
-                  class="toggle-input"
-                  [checked]="draft().desktopNotifications"
-                  (change)="setDesktopNotifications($event)"
-                />
-              } @else {
-                <span class="coming-soon">Off</span>
-              }
-            </label>
-
-            <label class="settings-item">
-              <span class="settings-item-copy">
-                <strong>Daily insights</strong>
-                <span>Show Daily Clarity and Yotara Journal prompts in the page header.</span>
-              </span>
-              <input
-                type="checkbox"
-                class="toggle-input"
-                [checked]="draft().dailyInsights"
-                (change)="setDailyInsights($event)"
-              />
-            </label>
-
-            <label class="settings-item">
-              <span class="settings-item-copy">
-                <strong>Show login tips</strong>
-                <span>Display productivity tips after signing in.</span>
-              </span>
-              <input
-                type="checkbox"
-                class="toggle-input"
-                [checked]="draft().showLoginTips"
-                (change)="setShowLoginTips($event)"
               />
             </label>
           </section>
@@ -583,34 +468,6 @@
               <dt>Completed tasks</dt>
               <dd>
                 {{ draft().archiveAutoDelete ? 'Auto-clear after 30 days' : 'Keep indefinitely' }}
-                <button type="button" class="edit-link" (click)="editStep('defaults')">Edit</button>
-              </dd>
-            </div>
-            <div class="summary-row">
-              <dt>Completion confirmation</dt>
-              <dd>
-                {{ draft().askBeforeComplete ? 'On' : 'Off' }}
-                <button type="button" class="edit-link" (click)="editStep('defaults')">Edit</button>
-              </dd>
-            </div>
-            <div class="summary-row">
-              <dt>Notifications</dt>
-              <dd>
-                {{ notificationSummary() }}
-                <button type="button" class="edit-link" (click)="editStep('defaults')">Edit</button>
-              </dd>
-            </div>
-            <div class="summary-row">
-              <dt>Daily insights</dt>
-              <dd>
-                {{ draft().dailyInsights ? 'On' : 'Off' }}
-                <button type="button" class="edit-link" (click)="editStep('defaults')">Edit</button>
-              </dd>
-            </div>
-            <div class="summary-row">
-              <dt>Login tips</dt>
-              <dd>
-                {{ draft().showLoginTips ? 'On' : 'Off' }}
                 <button type="button" class="edit-link" (click)="editStep('defaults')">Edit</button>
               </dd>
             </div>

@@ -221,7 +221,7 @@ describe('SettingsPageComponent', () => {
     const toggles = fixture.debugElement.queryAll(By.css('.settings-toggle'));
     for (const toggle of toggles) {
       const strong = toggle.query(By.css('.settings-item-copy strong'));
-      if (strong?.nativeElement.textContent.includes('Complete task confirmation')) {
+      if (strong?.nativeElement.textContent.includes('Ask before completing tasks')) {
         return toggle.query(By.css('input[type="checkbox"]'))?.nativeElement ?? null;
       }
     }
@@ -261,17 +261,17 @@ describe('SettingsPageComponent', () => {
     });
   });
 
-  describe('Complete task confirmation toggle', () => {
+  describe('Ask before completing tasks toggle', () => {
     beforeEach(() => {
       localStorage.clear();
     });
 
-    it('renders the complete task confirmation toggle', () => {
+    it('renders the ask before completing tasks toggle', () => {
       expect(getCompleteConfirmToggle()).toBeTruthy();
     });
 
     it('defaults to showing confirmation when no localStorage key is set', () => {
-      expect(getCompleteConfirmToggle()?.checked).toBeFalse();
+      expect(getCompleteConfirmToggle()?.checked).toBeTrue();
     });
 
     it('reflects localStorage key when already set before component creation', () => {
@@ -280,18 +280,18 @@ describe('SettingsPageComponent', () => {
       comp = fixture.componentInstance as any;
       fixture.detectChanges();
 
-      expect(getCompleteConfirmToggle()?.checked).toBeTrue();
+      expect(getCompleteConfirmToggle()?.checked).toBeFalse();
     });
 
-    it('saves to localStorage when toggled on', () => {
+    it('disables confirmation when toggled off', () => {
       getCompleteConfirmToggle()?.click();
       fixture.detectChanges();
 
       expect(preferences.skipCompleteConfirm()).toBeTrue();
-      expect(getCompleteConfirmToggle()?.checked).toBeTrue();
+      expect(getCompleteConfirmToggle()?.checked).toBeFalse();
     });
 
-    it('removes from localStorage when toggled off', () => {
+    it('re-enables confirmation when toggled on', () => {
       preferences.setSkipCompleteConfirm(true);
       fixture = TestBed.createComponent(SettingsPageComponent);
       comp = fixture.componentInstance as any;
@@ -301,7 +301,7 @@ describe('SettingsPageComponent', () => {
       fixture.detectChanges();
 
       expect(preferences.skipCompleteConfirm()).toBeFalse();
-      expect(getCompleteConfirmToggle()?.checked).toBeFalse();
+      expect(getCompleteConfirmToggle()?.checked).toBeTrue();
     });
   });
 
@@ -636,7 +636,7 @@ describe('SettingsPageComponent', () => {
       expect(text).not.toContain('admin@yotara.local');
     });
 
-    it('toggles keyboard shortcuts preference from Behavior settings', () => {
+    it('toggles keyboard shortcuts preference from Workflow settings', () => {
       const prefs = TestBed.inject(PreferencesStore);
       const toggle = fixture.debugElement.query(
         By.css('input[aria-label="Toggle keyboard shortcuts"]'),

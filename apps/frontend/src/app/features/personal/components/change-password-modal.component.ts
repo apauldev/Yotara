@@ -29,7 +29,7 @@ import { checkPasswordPolicy } from '../../auth/password-policy';
       (close)="onClose()"
     >
       <form class="password-form" (submit)="onSubmit($event)">
-        <p class="form-description">Update your account password to keep your sanctuary secure.</p>
+        <p class="form-description">Update your account password.</p>
 
         @if (error()) {
           <div class="error-banner">

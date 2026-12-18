@@ -39,7 +39,7 @@ import { TaskStackComponent } from '../../../../shared/components/task-stack/tas
 import { CalendarEventChipComponent } from '../../components/calendar-event-chip/calendar-event-chip.component';
 import { CalendarEventDetailComponent } from '../../components/calendar-event-detail/calendar-event-detail.component';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
-import { faPlus, faSun, faCalendarDay, faCloud, faTag } from '@fortawesome/free-solid-svg-icons';
+import { faPlus, faSun, faCalendarDay, faInbox, faTag } from '@fortawesome/free-solid-svg-icons';
 import { parseTaskCommand } from '../../utils/task-command-parser';
 import { taskCreationNotification } from '../../utils/task-creation-notification';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
@@ -97,7 +97,7 @@ export class TaskListPageComponent implements OnInit {
   protected readonly faPlus = faPlus;
   protected readonly faSun = faSun;
   protected readonly faCalendarDay = faCalendarDay;
-  protected readonly faCloud = faCloud;
+  protected readonly faInbox = faInbox;
   protected readonly faTag = faTag;
   protected readonly todayKey = startOfToday().toISODate() ?? '';
   protected readonly selectedCalendarEvent = signal<CalendarEventDto | null>(null);
@@ -258,7 +258,7 @@ export class TaskListPageComponent implements OnInit {
   protected readonly pageSubtitle = computed(() => {
     switch (this.viewMode()) {
       case 'today':
-        return `${this.dateLabel()} - ${this.progressLabel()}`;
+        return `${this.dateLabel()} · ${this.progressLabel()}`;
       case 'upcoming':
         return this.upcomingLabel();
       default:
@@ -268,7 +268,7 @@ export class TaskListPageComponent implements OnInit {
 
   protected readonly upcomingLabel = computed(() => {
     const total = this.taskService.upcomingTasks().length;
-    return total === 0 ? 'a clear horizon' : `${total} ${total === 1 ? 'task' : 'tasks'} ahead`;
+    return total === 0 ? '' : `${total} ${total === 1 ? 'task' : 'tasks'}`;
   });
 
   // --- Inbox Logic ---
@@ -538,11 +538,7 @@ export class TaskListPageComponent implements OnInit {
       this.taskService.todayCompletedTasks().length;
     const completed = this.taskService.todayCompletedTasks().length;
 
-    return total === 0
-      ? this.todayEvents().length > 0
-        ? 'no tasks due'
-        : 'a clear page'
-      : `${completed} of ${total} done`;
+    return total === 0 ? 'No tasks' : `${completed} of ${total} completed`;
   });
 
   constructor() {

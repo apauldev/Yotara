@@ -185,11 +185,11 @@ export class LabelsPageComponent implements OnInit {
     const name = this.selectedLabel()?.name ?? 'this label';
     switch (this.paneFilter()) {
       case 'completed':
-        return `No completed tasks in ${name}`;
+        return `No completed tasks with ${name}`;
       case 'all':
-        return `No tasks in ${name}`;
+        return `No tasks with ${name}`;
       default:
-        return `No open tasks in ${name}`;
+        return `No open tasks with ${name}`;
     }
   });
 

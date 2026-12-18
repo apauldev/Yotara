@@ -67,8 +67,8 @@ describe('TrashListComponent', () => {
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent;
-    expect(text).toContain('removed permanently after 30 days');
-    expect(text).toContain('restores the whole project with its tasks');
+    expect(text).toContain('permanently removed after 30 days');
+    expect(text).toContain('Restore a project to recover its tasks');
     expect(text).toContain('Trash is empty');
     expect(fixture.debugElement.query(By.directive(EmptyStateComponent))).toBeTruthy();
   });
@@ -157,7 +157,7 @@ describe('TrashListComponent', () => {
     const fixture = TestBed.createComponent(TrashListComponent);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Loading your trashed tasks');
+    expect(fixture.nativeElement.textContent).toContain('Loading Trash');
 
     pending.next(paginatedResponse([]));
     pending.complete();

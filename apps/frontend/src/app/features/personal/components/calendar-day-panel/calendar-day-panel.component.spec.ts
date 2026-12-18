@@ -65,7 +65,7 @@ describe('CalendarDayPanelComponent', () => {
 
     expect(el('.cal-panel-title').textContent).toContain('Friday, Oct 17, 2026');
     expect(el('.cal-panel-count').textContent?.trim()).toBe('0 tasks');
-    expect(el('.cal-panel-empty').textContent).toContain('Nothing due on this day.');
+    expect(el('.cal-panel-empty').textContent).toContain('No tasks due on this date.');
   });
 
   it('renders a chip per task with a singular count', () => {

@@ -7,6 +7,7 @@ import { ArchivePageComponent } from './archive-page.component';
 import { TaskService } from '../../../core/services/task.service';
 import { ProjectService } from '../../../core/services/project.service';
 import { LabelService } from '../../../core/services/label.service';
+import { AuthStateService } from '../../../core/services/auth-state.service';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { PaginatedResponse, Task } from '@yotara/shared';
 
@@ -59,7 +60,10 @@ describe('ArchivePageComponent', () => {
     clearCompletedTasks: jasmine.Spy;
   };
 
+  let userSignal: ReturnType<typeof signal<{ archiveAutoDelete: boolean }>>;
+
   beforeEach(async () => {
+    userSignal = signal({ archiveAutoDelete: true });
     mockTaskService = {
       loading: signal(false),
       error: signal<string | null>(null),
@@ -96,6 +100,7 @@ describe('ArchivePageComponent', () => {
         { provide: TaskService, useValue: mockTaskService },
         { provide: ProjectService, useValue: projectServiceStub },
         { provide: LabelService, useValue: labelServiceStub },
+        { provide: AuthStateService, useValue: { user: userSignal } },
       ],
     }).compileComponents();
   });
@@ -117,7 +122,7 @@ describe('ArchivePageComponent', () => {
       const fixture = TestBed.createComponent(ArchivePageComponent);
       fixture.detectChanges();
 
-      expect(fixture.nativeElement.textContent).toContain('Loading your recent completions');
+      expect(fixture.nativeElement.textContent).toContain('Loading completed tasks');
 
       pending.next(paginatedResponse([]));
       pending.complete();
@@ -147,11 +152,23 @@ describe('ArchivePageComponent', () => {
 
       const component = emptyState.componentInstance as EmptyStateComponent;
       expect(component.title).toBe('No completed tasks yet');
-      expect(component.description).toContain('Finished tasks will appear here for 30 days');
+      expect(component.description).toBe(
+        'Completed tasks are automatically deleted after 30 days.',
+      );
 
       const text = fixture.nativeElement.textContent;
       expect(text).toContain('No completed tasks yet');
-      expect(text).toContain('Finished tasks will appear here for 30 days');
+      expect(text).toContain('Completed tasks are automatically deleted after 30 days.');
+    });
+
+    it('shows indefinite retention copy when archiveAutoDelete is false', () => {
+      userSignal.set({ archiveAutoDelete: false });
+      const fixture = TestBed.createComponent(ArchivePageComponent);
+      fixture.detectChanges();
+
+      const component = fixture.debugElement.query(By.directive(EmptyStateComponent))
+        .componentInstance as EmptyStateComponent;
+      expect(component.description).toBe('Completed tasks stay here until you clear them.');
     });
 
     it('does not render the empty state when there are completed tasks', () => {

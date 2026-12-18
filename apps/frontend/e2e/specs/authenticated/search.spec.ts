@@ -8,10 +8,10 @@ test.describe('Search', () => {
     await page.waitForLoadState('networkidle');
     await dismissTip(page);
 
-    await expect(page.getByRole('heading', { name: 'Search' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Search', exact: true })).toBeVisible();
 
     await expect(
-      page.getByPlaceholder('Search tasks, projects, and status keywords...'),
+      page.getByPlaceholder('Search tasks, projects, and labels', { exact: true }),
     ).toBeVisible();
 
     await expect(page.getByRole('button', { name: 'Search' }).first()).toBeVisible();
@@ -35,7 +35,9 @@ test.describe('Search', () => {
     await page.waitForLoadState('networkidle');
     await dismissTip(page);
 
-    const searchInput = page.getByPlaceholder('Search tasks, projects, and status keywords...');
+    const searchInput = page.getByPlaceholder('Search tasks, projects, and labels', {
+      exact: true,
+    });
     await searchInput.fill(name);
     await searchInput.press('Enter');
     await page.waitForLoadState('networkidle');
@@ -51,7 +53,9 @@ test.describe('Search', () => {
     await page.waitForLoadState('networkidle');
     await dismissTip(page);
 
-    const searchInput = page.getByPlaceholder('Search tasks, projects, and status keywords...');
+    const searchInput = page.getByPlaceholder('Search tasks, projects, and labels', {
+      exact: true,
+    });
     await searchInput.fill('xyznonexistentgibberish2024');
     await searchInput.press('Enter');
     await page.waitForLoadState('networkidle');
@@ -92,8 +96,12 @@ test.describe('Search', () => {
     await page.waitForLoadState('networkidle');
     await dismissTip(page);
 
-    await page.getByPlaceholder('Search tasks, projects, and status keywords...').fill(taskName);
-    await page.getByPlaceholder('Search tasks, projects, and status keywords...').press('Enter');
+    await page
+      .getByPlaceholder('Search tasks, projects, and labels', { exact: true })
+      .fill(taskName);
+    await page
+      .getByPlaceholder('Search tasks, projects, and labels', { exact: true })
+      .press('Enter');
     await page.waitForLoadState('networkidle');
 
     // "All" tab should be active by default
@@ -130,8 +138,12 @@ test.describe('Search', () => {
     await page.waitForLoadState('networkidle');
     await dismissTip(page);
 
-    await page.getByPlaceholder('Search tasks, projects, and status keywords...').fill(projectName);
-    await page.getByPlaceholder('Search tasks, projects, and status keywords...').press('Enter');
+    await page
+      .getByPlaceholder('Search tasks, projects, and labels', { exact: true })
+      .fill(projectName);
+    await page
+      .getByPlaceholder('Search tasks, projects, and labels', { exact: true })
+      .press('Enter');
     await page.waitForLoadState('networkidle');
 
     // Project should appear in the "All" tab results
@@ -159,8 +171,12 @@ test.describe('Search', () => {
     await page.waitForLoadState('networkidle');
     await dismissTip(page);
 
-    await page.getByPlaceholder('Search tasks, projects, and status keywords...').fill(labelName);
-    await page.getByPlaceholder('Search tasks, projects, and status keywords...').press('Enter');
+    await page
+      .getByPlaceholder('Search tasks, projects, and labels', { exact: true })
+      .fill(labelName);
+    await page
+      .getByPlaceholder('Search tasks, projects, and labels', { exact: true })
+      .press('Enter');
     await page.waitForLoadState('networkidle');
 
     // Switch to Labels tab
@@ -201,8 +217,12 @@ test.describe('Search', () => {
     await page.waitForLoadState('networkidle');
     await dismissTip(page);
 
-    await page.getByPlaceholder('Search tasks, projects, and status keywords...').fill(taskName);
-    await page.getByPlaceholder('Search tasks, projects, and status keywords...').press('Enter');
+    await page
+      .getByPlaceholder('Search tasks, projects, and labels', { exact: true })
+      .fill(taskName);
+    await page
+      .getByPlaceholder('Search tasks, projects, and labels', { exact: true })
+      .press('Enter');
     await page.waitForLoadState('networkidle');
 
     // The task should not appear in active results (it's completed)
@@ -241,8 +261,10 @@ test.describe('Search', () => {
     await page.waitForLoadState('networkidle');
     await dismissTip(page);
 
-    await page.getByPlaceholder('Search tasks, projects, and status keywords...').fill(prefix);
-    await page.getByPlaceholder('Search tasks, projects, and status keywords...').press('Enter');
+    await page.getByPlaceholder('Search tasks, projects, and labels', { exact: true }).fill(prefix);
+    await page
+      .getByPlaceholder('Search tasks, projects, and labels', { exact: true })
+      .press('Enter');
     await page.waitForLoadState('networkidle');
 
     // "All" tab shows only up to 5 tasks (the cap)

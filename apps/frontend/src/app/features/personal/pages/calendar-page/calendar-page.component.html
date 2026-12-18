@@ -20,7 +20,7 @@
     />
 
     @if (showInitialLoading()) {
-      <div class="cal-loading" role="status" aria-live="polite">Loading your calendar…</div>
+      <div class="cal-loading" role="status" aria-live="polite">Loading calendar…</div>
     }
 
     @if (limitExceeded()) {
@@ -48,7 +48,7 @@
 
       @if (calendarDataReady() && !monthHasTasks() && !monthHasEvents()) {
         <p class="cal-month-empty">
-          No tasks or events in {{ monthLabel() }} yet. Give a task a due date or connect a calendar
+          No tasks or events in {{ monthLabel() }}. Add a due date to a task or connect a calendar
           in Settings.
         </p>
       }

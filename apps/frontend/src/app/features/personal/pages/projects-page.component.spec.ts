@@ -262,13 +262,10 @@ describe('ProjectsPageComponent', () => {
     ]);
   });
 
-  it('builds focus copy from active projects and switches tab lists', () => {
+  it('switches project tab lists', () => {
     const fixture = TestBed.createComponent(ProjectsPageComponent);
     fixture.detectChanges();
     const cmp = fixture.componentInstance as any;
-
-    expect(cmp.focusHeadline()).toContain('Launch Yotara MVP');
-    expect(cmp.focusBody()).toContain('11');
 
     cmp.setTab('archived');
     expect(cmp.currentTabProjects()).toEqual([]);

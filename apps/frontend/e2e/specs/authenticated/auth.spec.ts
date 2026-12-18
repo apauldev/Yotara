@@ -19,9 +19,9 @@ test.describe('Authenticated session', () => {
     await page.waitForLoadState('networkidle');
     await dismissTip(page);
     await page.locator('.settings-link-danger').first().click();
-    await expect(page.getByRole('heading', { name: 'Leave the Sanctuary?' })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Log out?' })).toBeVisible({
       timeout: 3000,
     });
-    await page.getByRole('button', { name: 'Stay and Focus' }).click();
+    await page.getByRole('button', { name: 'Stay signed in' }).click();
   });
 });

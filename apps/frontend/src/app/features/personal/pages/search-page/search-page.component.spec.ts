@@ -223,7 +223,7 @@ describe('SearchPageComponent', () => {
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent;
-    expect(text).toContain('Start with a title, project, or keyword');
+    expect(text).toContain('Search tasks, projects, and labels');
   });
 
   it('shows an empty state when the query matches nothing', fakeAsync(() => {

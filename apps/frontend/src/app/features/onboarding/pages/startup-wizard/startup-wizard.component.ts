@@ -32,7 +32,6 @@ import { DEFAULT_THEME, THEMES, type Theme } from '../../../../core/constants/th
 import { WIZARD_QUICK_ADD_TIPS, WIZARD_TIPS } from '../../../../core/constants/tips';
 import { AuthStateService } from '../../../../core/services/auth-state.service';
 import { LogService } from '../../../../core/services/log.service';
-import { NotificationService } from '../../../../core/services/notification.service';
 import { PreferencesStore } from '../../../../core/services/preferences-store.service';
 import { StatusService } from '../../../../core/services/status.service';
 import { TaskService } from '../../../../core/services/task.service';
@@ -75,15 +74,8 @@ interface WizardImportCounts {
 interface WizardDraft {
   step: WizardStep;
   theme: Theme;
-  showLabelNames: boolean;
-  colorFirstLabels: boolean;
   captureBehavior: CaptureBehavior;
   archiveAutoDelete: boolean;
-  askBeforeComplete: boolean;
-  actionNotifications: boolean;
-  desktopNotifications: boolean;
-  dailyInsights: boolean;
-  showLoginTips: boolean;
   avatarDataUrl: string | null;
   avatarTouched: boolean;
   starterProjects: StarterProjectDraft[];
@@ -96,7 +88,7 @@ interface WizardDraft {
 const WIZARD_STEPS: readonly { id: WizardStep; title: string }[] = [
   { id: 'welcome', title: 'Welcome' },
   { id: 'look', title: 'Look and feel' },
-  { id: 'defaults', title: 'Workflow and notifications' },
+  { id: 'defaults', title: 'Workflow' },
   { id: 'starter', title: 'Starter projects and labels' },
   { id: 'tips', title: 'Tips' },
   { id: 'ready', title: 'Ready' },
@@ -144,7 +136,6 @@ export class StartupWizardComponent {
   private readonly taskService = inject(TaskService);
   private readonly statusService = inject(StatusService);
   protected readonly calendarService = inject(CalendarService);
-  protected readonly notificationService = inject(NotificationService);
 
   private readonly stepHeading = viewChild<ElementRef<HTMLHeadingElement>>('stepHeading');
   private readonly calendarConnectButton =
@@ -219,16 +210,6 @@ export class StartupWizardComponent {
   readonly welcomeHeading = computed(() => {
     const firstName = this.user()?.name?.trim().split(/\s+/)[0];
     return firstName ? `Welcome, ${firstName}` : 'Welcome to Yotara';
-  });
-  readonly notificationSummary = computed(() => {
-    const draft = this.draft();
-    const parts = [draft.actionNotifications ? 'Completion toasts on' : 'Completion toasts off'];
-
-    if (this.notificationService.isSupported) {
-      parts.push(draft.desktopNotifications ? 'desktop on' : 'desktop off');
-    }
-
-    return parts.join(' · ');
   });
   readonly selectedProjects = computed(() =>
     this.draft().starterProjects.filter((project) => project.selected),
@@ -344,14 +325,6 @@ export class StartupWizardComponent {
     this.patchDraft({ theme });
   }
 
-  setShowLabelNames(event: Event): void {
-    this.patchDraft({ showLabelNames: isChecked(event) });
-  }
-
-  setColorFirstLabels(event: Event): void {
-    this.patchDraft({ colorFirstLabels: isChecked(event) });
-  }
-
   setCaptureBehavior(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
     this.patchDraft({ captureBehavior: value === 'capture' ? 'capture' : 'quick' });
@@ -359,46 +332,6 @@ export class StartupWizardComponent {
 
   setArchiveAutoDelete(event: Event): void {
     this.patchDraft({ archiveAutoDelete: isChecked(event) });
-  }
-
-  setAskBeforeComplete(event: Event): void {
-    this.patchDraft({ askBeforeComplete: isChecked(event) });
-  }
-
-  setActionNotifications(event: Event): void {
-    this.patchDraft({ actionNotifications: isChecked(event) });
-  }
-
-  async setDesktopNotifications(event: Event): Promise<void> {
-    const enabled = isChecked(event);
-
-    if (!this.notificationService.isSupported) {
-      this.patchDraft({ desktopNotifications: false });
-      return;
-    }
-
-    if (enabled && this.notificationService.permission() === 'default') {
-      const permission = await this.notificationService.requestPermission();
-      if (permission !== 'granted') {
-        this.patchDraft({ desktopNotifications: false });
-        return;
-      }
-    }
-
-    if (enabled && this.notificationService.permission() === 'denied') {
-      this.patchDraft({ desktopNotifications: false });
-      return;
-    }
-
-    this.patchDraft({ desktopNotifications: enabled });
-  }
-
-  setDailyInsights(event: Event): void {
-    this.patchDraft({ dailyInsights: isChecked(event) });
-  }
-
-  setShowLoginTips(event: Event): void {
-    this.patchDraft({ showLoginTips: isChecked(event) });
   }
 
   onProjectInput(event: Event): void {
@@ -645,20 +578,11 @@ export class StartupWizardComponent {
       });
 
       this.themeService.setTheme(draft.theme);
-      this.preferences.setShowLabelNames(draft.showLabelNames);
-      this.preferences.setColorFirstLabels(draft.colorFirstLabels);
-      this.preferences.setSkipCompleteConfirm(!draft.askBeforeComplete);
-      this.preferences.setActionNotifications(draft.actionNotifications);
-      this.preferences.setDesktopNotifications(draft.desktopNotifications);
-      this.preferences.setInsightDismissed(!draft.dailyInsights);
-      // Persist the person's choice permanently (including re-enabling tips
-      // after a previous "off", which must write 'false'), then suppress the
-      // tip for this session only so the shell does not open a modal right
-      // after the wizard that just showed tips.
-      this.preferences.setLoginTipDismissed(!draft.showLoginTips, true);
-      if (draft.showLoginTips) {
-        this.preferences.setLoginTipDismissed(true, false);
-      }
+      // Display, workflow and notification preferences are no longer asked here:
+      // they keep their defaults (or the person's existing Settings values).
+      // Suppress the login-tip modal for this session only, since the wizard
+      // just showed the tips, without changing the persisted preference.
+      this.preferences.setLoginTipDismissed(true, false);
       this.preferences.setWorkspaceType('personal');
       this.preferences.setOnboardingCompleted();
       this.clearDraft();
@@ -778,20 +702,8 @@ export class StartupWizardComponent {
     return {
       step: 'welcome',
       theme: this.themeService.theme() ?? DEFAULT_THEME,
-      showLabelNames: this.preferences.showLabelNames(),
-      colorFirstLabels: this.preferences.colorFirstLabels(),
       captureBehavior: user?.captureBehavior ?? 'quick',
       archiveAutoDelete: user?.archiveAutoDelete ?? true,
-      // Ask-before-complete reflects PreferencesStore's skipCompleteConfirm
-      // (false => confirmation dialog on, so askBeforeComplete defaults to true).
-      askBeforeComplete: !this.preferences.skipCompleteConfirm(),
-      actionNotifications: this.preferences.actionNotifications(),
-      desktopNotifications:
-        this.notificationService.isSupported && this.notificationService.permission() !== 'denied'
-          ? this.preferences.desktopNotifications()
-          : false,
-      dailyInsights: !this.preferences.insightDismissed(),
-      showLoginTips: !this.preferences.loginTipDismissed(),
       avatarDataUrl: userImage && isSafeAvatarImage(userImage) ? userImage : null,
       avatarTouched: false,
       starterProjects: defaultProjectDrafts(true),
@@ -816,15 +728,8 @@ export class StartupWizardComponent {
       theme: THEMES.some((option) => option.id === stored.theme)
         ? (stored.theme as Theme)
         : base.theme,
-      showLabelNames: booleanOr(stored.showLabelNames, base.showLabelNames),
-      colorFirstLabels: booleanOr(stored.colorFirstLabels, base.colorFirstLabels),
       captureBehavior: stored.captureBehavior === 'capture' ? 'capture' : base.captureBehavior,
       archiveAutoDelete: booleanOr(stored.archiveAutoDelete, base.archiveAutoDelete),
-      askBeforeComplete: booleanOr(stored.askBeforeComplete, base.askBeforeComplete),
-      actionNotifications: booleanOr(stored.actionNotifications, base.actionNotifications),
-      desktopNotifications: booleanOr(stored.desktopNotifications, base.desktopNotifications),
-      dailyInsights: booleanOr(stored.dailyInsights, base.dailyInsights),
-      showLoginTips: booleanOr(stored.showLoginTips, base.showLoginTips),
       avatarDataUrl,
       avatarTouched: booleanOr(stored.avatarTouched, base.avatarTouched),
       starterProjects: mergeStarterProjects(stored.starterProjects),

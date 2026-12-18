@@ -100,11 +100,11 @@ test.describe('Settings', () => {
     await page.locator('.settings-link-danger').first().click();
 
     // Verify confirmation modal
-    await expect(page.getByRole('heading', { name: 'Leave the Sanctuary?' })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Log out?' })).toBeVisible({
       timeout: 3_000,
     });
 
     // Stay — don't actually log out (would invalidate session for subsequent tests)
-    await page.getByRole('button', { name: 'Stay and Focus' }).click();
+    await page.getByRole('button', { name: 'Stay signed in' }).click();
   });
 });

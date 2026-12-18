@@ -43,7 +43,7 @@
       <section class="no-labels-state" aria-label="No labels yet">
         <app-empty-state
           title="No labels yet"
-          description="Labels are conditions of work, not places — they cross-cut projects. Use New Label to add one."
+          description="Create labels to group related tasks across projects."
           [icon]="faTag"
         />
       </section>
@@ -51,7 +51,7 @@
       <section class="no-labels-state" aria-label="Label not found">
         <app-empty-state
           title="Label not found"
-          description="This label no longer exists. It may have been deleted from another session."
+          description="This label may have been deleted or is no longer available."
           [icon]="faInbox"
         />
         <button type="button" class="new-label-button" (click)="selectLabelId(null)">
@@ -240,7 +240,7 @@
             } @else if (paneTasks().length === 0) {
               <app-empty-state
                 [title]="paneEmptyTitle()"
-                description="Nothing here right now. Add a task and it will carry this label automatically."
+                description="New tasks added here will include this label."
                 [icon]="faInbox"
               >
                 <button

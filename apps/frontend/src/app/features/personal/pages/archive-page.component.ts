@@ -7,6 +7,7 @@ import { catchError, combineLatest, finalize, of, switchMap, tap } from 'rxjs';
 import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog/confirm-dialog.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { TaskService } from '../../../core/services/task.service';
+import { AuthStateService } from '../../../core/services/auth-state.service';
 import { LogService } from '../../../core/services/log.service';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { PersonalTaskCardComponent } from '../components/personal-task-card.component';
@@ -47,22 +48,26 @@ import { PaginatedResponse, Task } from '@yotara/shared';
         </app-page-header>
 
         @if (loadingArchive()) {
-          <p class="status-copy">Loading your recent completions...</p>
+          <p class="status-copy">Loading completed tasks…</p>
         } @else if (archiveError()) {
           <p class="status-copy">{{ archiveError() }}</p>
         } @else if (archiveResponse().data.length === 0 && totalArchived() === 0) {
           <app-empty-state
             title="No completed tasks yet"
-            description="Finished tasks will appear here for 30 days. Mark one “Keep forever” to save it from auto-clearing."
+            [description]="
+              archiveAutoDelete()
+                ? 'Completed tasks are automatically deleted after 30 days.'
+                : 'Completed tasks stay here until you clear them.'
+            "
             [icon]="faBoxArchive"
           />
         } @else if (archiveResponse().data.length === 0 && totalArchived() > 0) {
           <div class="archive-summary">
             <span>{{ totalArchived() }} completed tasks</span>
-            <p>Mark a task “Keep forever” to save it from auto-clearing.</p>
+            <p>{{ archiveRetentionCopy() }}</p>
           </div>
 
-          <p class="status-copy">This page is empty — try a different page.</p>
+          <p class="status-copy">No tasks on this page. Try another page.</p>
 
           @if (totalArchived() > pageSize()) {
             <div class="pagination-wrap">
@@ -77,7 +82,7 @@ import { PaginatedResponse, Task } from '@yotara/shared';
         } @else {
           <div class="archive-summary">
             <span>{{ totalArchived() }} completed tasks</span>
-            <p>Completed tasks auto-clear after 30 days. Marked “Keep forever” tasks never do.</p>
+            <p>{{ archiveRetentionCopy() }}</p>
           </div>
 
           <div class="task-stack">
@@ -249,7 +254,16 @@ import { PaginatedResponse, Task } from '@yotara/shared';
 })
 export class ArchivePageComponent {
   protected readonly taskService = inject(TaskService);
+  private readonly authState = inject(AuthStateService);
   private readonly logService = inject(LogService);
+  protected readonly archiveAutoDelete = computed(
+    () => this.authState.user()?.archiveAutoDelete !== false,
+  );
+  protected readonly archiveRetentionCopy = computed(() =>
+    this.archiveAutoDelete()
+      ? 'Tasks are deleted after 30 days unless marked “Keep forever.”'
+      : 'Tasks stay here until you clear them. “Keep forever” tasks are not cleared.',
+  );
   protected readonly faTrash = faTrash;
   protected readonly faBoxArchive = faBoxArchive;
   protected readonly deletingTask = signal(false);

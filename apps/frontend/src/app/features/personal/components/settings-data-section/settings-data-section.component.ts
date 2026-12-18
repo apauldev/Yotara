@@ -19,7 +19,7 @@ import { ImportDataModalComponent } from '../import-data-modal/import-data-modal
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="settings-section">
-      <h3 class="section-title">Data</h3>
+      <h2 class="section-title">Data</h2>
 
       <div class="settings-item">
         <div class="settings-item-copy">
@@ -111,6 +111,11 @@ import { ImportDataModalComponent } from '../import-data-modal/import-data-modal
   `,
   styles: [
     `
+      :host {
+        display: block;
+        scroll-margin-top: 1rem;
+      }
+
       .settings-section {
         display: flex;
         flex-direction: column;
@@ -119,11 +124,13 @@ import { ImportDataModalComponent } from '../import-data-modal/import-data-modal
 
       .section-title {
         margin: 0;
-        font-size: 0.85rem;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: var(--on-surface-subtle);
-        padding-left: 0.5rem;
+        padding: 0 0.5rem 0.65rem;
+        border-bottom: 1px solid var(--outline-variant);
+        color: var(--on-surface);
+        font-size: 1rem;
+        font-weight: 800;
+        line-height: 1.3;
+        letter-spacing: -0.01em;
       }
 
       .settings-item {

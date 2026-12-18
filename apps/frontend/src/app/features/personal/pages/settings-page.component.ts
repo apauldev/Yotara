@@ -51,8 +51,8 @@ import { SettingsDataSectionComponent } from '../components/settings-data-sectio
       <app-page-header title="Settings" />
 
       <div class="settings-card">
-        <div class="settings-section">
-          <h3 class="section-title">Appearance</h3>
+        <div class="settings-section" id="appearance">
+          <h2 class="section-title">Appearance</h2>
           <div class="settings-item">
             <div class="settings-item-copy">
               <strong>Application theme</strong>
@@ -75,8 +75,8 @@ import { SettingsDataSectionComponent } from '../components/settings-data-sectio
             <div class="settings-item-copy">
               <strong>Show label names in task lists</strong>
               <span>
-                On, task cards show each label's name beside its icon. Off, labels appear as icons
-                only; use the ⋯ button to see the names.
+                On, task cards show up to two label names beside their icons, with a +N button for
+                the rest. Off, labels are icons only; use the ⋯ button to reveal all names.
               </span>
             </div>
             <input
@@ -103,8 +103,8 @@ import { SettingsDataSectionComponent } from '../components/settings-data-sectio
           </label>
         </div>
 
-        <div class="settings-section">
-          <h3 class="section-title">Behavior</h3>
+        <div class="settings-section" id="workflow">
+          <h2 class="section-title">Workflow</h2>
           <label class="settings-item settings-toggle">
             <div class="settings-item-copy">
               <strong>Auto-clear completed tasks</strong>
@@ -139,43 +139,15 @@ import { SettingsDataSectionComponent } from '../components/settings-data-sectio
 
           <label class="settings-item settings-toggle">
             <div class="settings-item-copy">
-              <strong>Complete task confirmation</strong>
-              <span>When disabled, tasks complete immediately without a confirmation dialog.</span>
+              <strong>Ask before completing tasks</strong>
+              <span>Show a confirmation before marking a task complete.</span>
             </div>
             <input
               type="checkbox"
               class="toggle-input"
-              [checked]="skipCompleteConfirm()"
-              (change)="onSkipCompleteConfirmChange($event)"
-              aria-label="Toggle complete confirmation dialog"
-            />
-          </label>
-
-          <label class="settings-item settings-toggle">
-            <div class="settings-item-copy">
-              <strong>Task completion notifications</strong>
-              <span>Show a confirmation toast when you check a task as done.</span>
-            </div>
-            <input
-              type="checkbox"
-              class="toggle-input"
-              [checked]="actionNotifications()"
-              (change)="onActionNotificationsChange($event)"
-              aria-label="Toggle task completion notifications"
-            />
-          </label>
-
-          <label class="settings-item settings-toggle">
-            <div class="settings-item-copy">
-              <strong>Daily insights</strong>
-              <span>Show Daily Clarity and Yotara Journal prompts in the page header.</span>
-            </div>
-            <input
-              type="checkbox"
-              class="toggle-input"
-              [checked]="showInsights()"
-              (change)="onShowInsightsChange($event)"
-              aria-label="Toggle daily insights"
+              [checked]="!skipCompleteConfirm()"
+              (change)="onCompleteConfirmChange($event)"
+              aria-label="Toggle ask before completing tasks"
             />
           </label>
 
@@ -195,18 +167,22 @@ import { SettingsDataSectionComponent } from '../components/settings-data-sectio
               aria-label="Toggle keyboard shortcuts"
             />
           </label>
+        </div>
+
+        <div class="settings-section" id="notifications">
+          <h2 class="section-title">Notifications</h2>
 
           <label class="settings-item settings-toggle">
             <div class="settings-item-copy">
-              <strong>Show login tips</strong>
-              <span>Display productivity tips after signing in.</span>
+              <strong>Task completion notifications</strong>
+              <span>Show a confirmation toast when you check a task as done.</span>
             </div>
             <input
               type="checkbox"
               class="toggle-input"
-              [checked]="showLoginTips()"
-              (change)="onShowLoginTipsChange($event)"
-              aria-label="Toggle login tips"
+              [checked]="actionNotifications()"
+              (change)="onActionNotificationsChange($event)"
+              aria-label="Toggle task completion notifications"
             />
           </label>
 
@@ -246,6 +222,38 @@ import { SettingsDataSectionComponent } from '../components/settings-data-sectio
           </div> -->
         </div>
 
+        <div class="settings-section" id="prompts">
+          <h2 class="section-title">Prompts</h2>
+
+          <label class="settings-item settings-toggle">
+            <div class="settings-item-copy">
+              <strong>Daily insights</strong>
+              <span>Show Daily Clarity and Yotara Journal prompts in the page header.</span>
+            </div>
+            <input
+              type="checkbox"
+              class="toggle-input"
+              [checked]="showInsights()"
+              (change)="onShowInsightsChange($event)"
+              aria-label="Toggle daily insights"
+            />
+          </label>
+
+          <label class="settings-item settings-toggle">
+            <div class="settings-item-copy">
+              <strong>Show login tips</strong>
+              <span>Show tips about Yotara after you sign in.</span>
+            </div>
+            <input
+              type="checkbox"
+              class="toggle-input"
+              [checked]="showLoginTips()"
+              (change)="onShowLoginTipsChange($event)"
+              aria-label="Toggle login tips"
+            />
+          </label>
+        </div>
+
         <!-- <div class="settings-section">
           <h3 class="section-title">Preferences</h3>
           <div class="settings-item settings-item-disabled">
@@ -264,8 +272,8 @@ import { SettingsDataSectionComponent } from '../components/settings-data-sectio
           </div>
         </div> -->
 
-        <div class="settings-section">
-          <h3 class="section-title">Account</h3>
+        <div class="settings-section" id="account">
+          <h2 class="section-title">Account</h2>
           <div class="settings-item">
             <div class="settings-item-copy">
               <strong>Profile photo</strong>
@@ -343,7 +351,7 @@ import { SettingsDataSectionComponent } from '../components/settings-data-sectio
             (click)="isLogoutConfirmOpen.set(true)"
           >
             <div class="settings-item-copy">
-              <strong>Logout</strong>
+              <strong>Log out</strong>
               <span>Sign out of your account.</span>
             </div>
           </button>
@@ -362,10 +370,10 @@ import { SettingsDataSectionComponent } from '../components/settings-data-sectio
           </button>
         </div>
 
-        <app-settings-data-section />
+        <app-settings-data-section id="data" />
 
         <div class="settings-section" id="calendars">
-          <h3 class="section-title">Calendars</h3>
+          <h2 class="section-title">Calendars</h2>
           <p class="calendar-explainer">
             Events come from your calendar and are read-only. Tasks are yours to complete. No
             calendars connected? Tasks and events will appear together here.
@@ -430,7 +438,7 @@ import { SettingsDataSectionComponent } from '../components/settings-data-sectio
             <p class="calendar-notice" role="status">{{ calendarNotice() }}</p>
           }
           <div class="calendar-add-wrap">
-            <h4>Add a calendar</h4>
+            <h3>Add a calendar</h3>
             <app-calendar-source-form (connected)="onCalendarConnected($event)" />
           </div>
         </div>
@@ -453,8 +461,8 @@ import { SettingsDataSectionComponent } from '../components/settings-data-sectio
           </button>
         </div> -->
 
-        <div class="settings-section">
-          <h3 class="section-title">About</h3>
+        <div class="settings-section" id="about">
+          <h2 class="section-title">About</h2>
           <div class="settings-item">
             <div class="settings-item-copy">
               <strong>Version</strong>
@@ -540,6 +548,10 @@ import { SettingsDataSectionComponent } from '../components/settings-data-sectio
         display: flex;
         flex-direction: column;
         gap: 1rem;
+      }
+
+      .settings-section[id] {
+        scroll-margin-top: 1rem;
       }
 
       .calendar-explainer,
@@ -635,12 +647,13 @@ import { SettingsDataSectionComponent } from '../components/settings-data-sectio
 
       .section-title {
         margin: 0;
-        font-size: 0.8rem;
+        padding: 0 0.5rem 0.65rem;
+        border-bottom: 1px solid var(--outline-variant);
+        color: var(--on-surface);
+        font-size: 1rem;
         font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.12em;
-        color: var(--on-surface-subtle);
-        padding-left: 0.5rem;
+        line-height: 1.3;
+        letter-spacing: -0.01em;
       }
 
       .settings-item {
@@ -1070,8 +1083,8 @@ export class SettingsPageComponent implements AfterViewInit {
     }
   }
 
-  protected onSkipCompleteConfirmChange(event: Event) {
-    this.preferences.setSkipCompleteConfirm((event.target as HTMLInputElement).checked);
+  protected onCompleteConfirmChange(event: Event) {
+    this.preferences.setSkipCompleteConfirm(!(event.target as HTMLInputElement).checked);
   }
 
   protected onShowLabelNamesChange(event: Event) {

@@ -54,7 +54,7 @@ test.describe('Calendar', () => {
     await dismissTip(page);
 
     await page.getByRole('button', { name: /No date/ }).click();
-    await expect(page.getByRole('heading', { name: 'No date', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Undated tasks', exact: true })).toBeVisible();
   });
 
   test('creates a task for a selected day and it persists after reload', async ({ page }) => {
@@ -100,7 +100,7 @@ test.describe('Calendar', () => {
     await expect(page.getByText(`Due ${expectedPreview}`)).toBeVisible();
 
     const name = taskName('cell');
-    await page.getByPlaceholder('Redesign sanctuary garden layout').fill(name);
+    await page.getByPlaceholder('Book a dentist appointment').fill(name);
     await page.getByRole('button', { name: 'Create Task' }).click();
     await expect(page.getByRole('dialog')).not.toBeVisible();
 
@@ -200,7 +200,7 @@ test.describe('Calendar', () => {
     await page.getByRole('button', { name: 'Add task with details' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible({ timeout: 5_000 });
-    await page.getByPlaceholder('Redesign sanctuary garden layout').fill(name);
+    await page.getByPlaceholder('Book a dentist appointment').fill(name);
     await page.getByRole('button', { name: 'Create Task' }).click();
     await expect(dialog).not.toBeVisible();
 

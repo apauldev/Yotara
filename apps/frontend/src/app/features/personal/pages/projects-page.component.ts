@@ -199,28 +199,6 @@ export class ProjectsPageComponent {
 
   protected readonly constrainDragPreview = constrainDragPreviewToViewport;
 
-  protected readonly focusHeadline = computed(() => {
-    const projects = this.activeProjects();
-    if (projects.length === 0) {
-      return 'A project becomes useful the moment the next step is visible.';
-    }
-
-    const busiest = [...projects].sort(
-      (left, right) => right.openTaskCount - left.openTaskCount,
-    )[0];
-    return `${busiest.name} holds ${busiest.openTaskCount} active steps right now.`;
-  });
-
-  protected readonly focusBody = computed(() => {
-    const projects = this.activeProjects();
-    if (projects.length === 0) {
-      return 'Create one focused space, then let Today and Upcoming guide the daily rhythm.';
-    }
-
-    const completed = projects.reduce((sum, project) => sum + project.completedTaskCount, 0);
-    return `Completed work now adds up to ${completed} steps across your active projects. Keep the next action visible and the rest will follow.`;
-  });
-
   private async loadArchivedProjects() {
     try {
       const archived = await this.projectService.getProjectsByStatus('archived');

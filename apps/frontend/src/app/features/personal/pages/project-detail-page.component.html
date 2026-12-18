@@ -257,53 +257,28 @@
           completedProjectTasks().length === 0 &&
           sections().length === 0
         ) {
-          @if (currentProject.kind === 'ongoing') {
-            <app-empty-state
-              title="Add the first task for this area"
-              description="A continuing space for work and routines that belong together."
-              [icon]="faFolderOpen"
+          <app-empty-state
+            title="No tasks in this project yet"
+            description="Add a task or section to get started."
+            [icon]="faFolderOpen"
+          >
+            <button
+              empty-state-actions
+              type="button"
+              class="empty-button"
+              (click)="workspace.openCreateTaskModal()"
             >
-              <button
-                empty-state-actions
-                type="button"
-                class="empty-button"
-                (click)="workspace.openCreateTaskModal()"
-              >
-                Add First Task
-              </button>
-              <button
-                empty-state-actions
-                type="button"
-                class="empty-button secondary-empty-button"
-                (click)="startCreateSection()"
-              >
-                Add Section
-              </button>
-            </app-empty-state>
-          } @else {
-            <app-empty-state
-              title="Start with one meaningful step"
-              description="A project becomes useful the moment the next step is visible."
-              [icon]="faFolderOpen"
+              Add First Task
+            </button>
+            <button
+              empty-state-actions
+              type="button"
+              class="empty-button secondary-empty-button"
+              (click)="startCreateSection()"
             >
-              <button
-                empty-state-actions
-                type="button"
-                class="empty-button"
-                (click)="workspace.openCreateTaskModal()"
-              >
-                Add First Task
-              </button>
-              <button
-                empty-state-actions
-                type="button"
-                class="empty-button secondary-empty-button"
-                (click)="startCreateSection()"
-              >
-                Add Section
-              </button>
-            </app-empty-state>
-          }
+              Add Section
+            </button>
+          </app-empty-state>
         } @else {
           <section
             class="task-section"
@@ -587,7 +562,7 @@
     } @else {
       <app-empty-state
         title="Project not found"
-        description="This project may have moved, or it is not available in your sanctuary yet."
+        description="This project may have been deleted or is no longer available."
         [icon]="faFolderOpen"
       >
         <a empty-state-actions routerLink="/projects" class="empty-button">Back to Projects</a>
