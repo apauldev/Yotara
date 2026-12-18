@@ -133,9 +133,7 @@ test.describe('Projects Overhaul E2E Journeys', () => {
     await expect(markdownContent.getByText('Ship overhaul')).toBeVisible();
 
     // Verify Empty State
-    await expect(
-      page.getByRole('heading', { name: 'Start with one meaningful step' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'No tasks in this project yet' })).toBeVisible();
 
     // Verify pinned group in sidebar
     const pinnedGroup = page.locator('.pinned-group');
