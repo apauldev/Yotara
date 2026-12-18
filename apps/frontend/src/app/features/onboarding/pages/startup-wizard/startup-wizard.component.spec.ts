@@ -6,7 +6,6 @@ import { RequestError } from '@yotara/shared';
 import type { Theme } from '../../../../core/constants/themes';
 import { AuthStateService } from '../../../../core/services/auth-state.service';
 import { LogService } from '../../../../core/services/log.service';
-import { NotificationService } from '../../../../core/services/notification.service';
 import { PreferencesStore } from '../../../../core/services/preferences-store.service';
 import { StatusService } from '../../../../core/services/status.service';
 import { TaskService } from '../../../../core/services/task.service';
@@ -28,15 +27,8 @@ interface MockUser {
 interface MockDraft {
   step?: string;
   theme?: string;
-  showLabelNames?: boolean;
-  colorFirstLabels?: boolean;
   captureBehavior?: 'quick' | 'capture';
   archiveAutoDelete?: boolean;
-  askBeforeComplete?: boolean;
-  actionNotifications?: boolean;
-  desktopNotifications?: boolean;
-  dailyInsights?: boolean;
-  showLoginTips?: boolean;
   starterProjects?: unknown[];
   starterLabels?: unknown[];
 }
@@ -59,12 +51,6 @@ describe('StartupWizardComponent', () => {
   };
   let themeSignal: WritableSignal<Theme>;
   let themeService: { theme: WritableSignal<Theme>; setTheme: jasmine.Spy };
-  let permissionSignal: WritableSignal<NotificationPermission>;
-  let notificationService: {
-    isSupported: boolean;
-    permission: WritableSignal<NotificationPermission>;
-    requestPermission: jasmine.Spy;
-  };
   let logService: { error: jasmine.Spy; warn: jasmine.Spy };
   let taskService: { createTask: jasmine.Spy; importData: jasmine.Spy };
   let statusService: { show: jasmine.Spy };
@@ -88,14 +74,9 @@ describe('StartupWizardComponent', () => {
       storedDraft?: { savedAt: number; draft: MockDraft };
       theme?: Theme;
       user?: Partial<MockUser>;
-      skipCompleteConfirm?: boolean;
     } = {},
   ): Promise<void> {
     localStorage.clear();
-
-    if (options.skipCompleteConfirm !== undefined) {
-      localStorage.setItem('yotara_skipCompleteConfirm', String(options.skipCompleteConfirm));
-    }
 
     if (options.storedDraft) {
       localStorage.setItem(
@@ -144,13 +125,6 @@ describe('StartupWizardComponent', () => {
         .and.callFake((theme: Theme) => themeSignal.set(theme)),
     };
 
-    permissionSignal = signal<NotificationPermission>('granted');
-    notificationService = {
-      isSupported: true,
-      permission: permissionSignal,
-      requestPermission: jasmine.createSpy('requestPermission').and.resolveTo('granted'),
-    };
-
     logService = {
       error: jasmine.createSpy('error'),
       warn: jasmine.createSpy('warn'),
@@ -175,7 +149,6 @@ describe('StartupWizardComponent', () => {
         { provide: Router, useValue: router },
         { provide: ActivatedRoute, useValue: route },
         { provide: ThemeService, useValue: themeService },
-        { provide: NotificationService, useValue: notificationService },
         { provide: LogService, useValue: logService },
         { provide: TaskService, useValue: taskService },
         { provide: StatusService, useValue: statusService },
@@ -263,34 +236,23 @@ describe('StartupWizardComponent', () => {
     expect(component.draft().theme).toBe('coastal-calm');
     expect(component.draft().captureBehavior).toBe('capture');
     expect(component.draft().archiveAutoDelete).toBeFalse();
-    expect(component.draft().showLabelNames).toBeTrue();
-    expect(component.draft().colorFirstLabels).toBeFalse();
-    expect(component.draft().askBeforeComplete).toBeTrue();
-    expect(component.draft().dailyInsights).toBeTrue();
-    expect(component.draft().showLoginTips).toBeTrue();
     expect(component.draft().starterProjects.length).toBe(7);
     expect(component.draft().starterLabels.length).toBe(6);
     expect(component.draft().starterProjects.every((project) => project.selected)).toBeTrue();
     expect(component.draft().starterLabels.every((label) => label.selected)).toBeTrue();
   });
 
-  it('initializes askBeforeComplete to false when skipCompleteConfirm is already enabled in preferences', async () => {
-    await create({ skipCompleteConfirm: true });
-
-    expect(component.draft().askBeforeComplete).toBeFalse();
-  });
-
   it('advances and retreats without losing choices', async () => {
     await create();
 
     component.selectTheme('dark-forest');
-    component.setShowLabelNames(checkbox(false));
+    component.setCaptureBehavior(select('capture'));
     component.goNext();
     component.goNext();
 
     expect(component.step()).toBe('defaults');
     expect(component.draft().theme).toBe('dark-forest');
-    expect(component.draft().showLabelNames).toBeFalse();
+    expect(component.draft().captureBehavior).toBe('capture');
 
     component.goBack();
 
@@ -307,19 +269,12 @@ describe('StartupWizardComponent', () => {
     expect(component.draft().theme).toBe('ember-hearth');
   });
 
-  it('completes with one profile patch, writes local choices, and clears the draft', async () => {
+  it('completes with one profile patch, applies the theme, and clears the draft', async () => {
     await create();
 
     component.selectTheme('dark-forest');
-    component.setShowLabelNames(checkbox(false));
-    component.setColorFirstLabels(checkbox(true));
     component.setCaptureBehavior(select('capture'));
     component.setArchiveAutoDelete(checkbox(false));
-    component.setAskBeforeComplete(checkbox(true));
-    component.setActionNotifications(checkbox(false));
-    await component.setDesktopNotifications(checkbox(true));
-    component.setDailyInsights(checkbox(false));
-    component.setShowLoginTips(checkbox(false));
 
     expect(localStorage.getItem(DRAFT_KEY)).not.toBeNull();
 
@@ -343,19 +298,30 @@ describe('StartupWizardComponent', () => {
     expect(payload.starterContent.projects.length).toBe(7);
     expect(payload.starterContent.labels.length).toBe(6);
     expect(payload.image).toBeUndefined();
-    expect(preferences.showLabelNames()).toBeFalse();
-    expect(preferences.colorFirstLabels()).toBeTrue();
-    expect(preferences.skipCompleteConfirm()).toBeFalse();
-    expect(preferences.actionNotifications()).toBeFalse();
-    expect(preferences.desktopNotifications()).toBeTrue();
-    expect(preferences.insightDismissed()).toBeTrue();
     expect(preferences.loginTipDismissed()).toBeTrue();
-    expect(localStorage.getItem('yotara_loginTipDismissed')).toBe('true');
+    expect(localStorage.getItem('yotara_loginTipDismissed')).toBeNull();
     expect(preferences.workspaceType()).toBe('personal');
     expect(preferences.onboardingCompleted()).toBeTrue();
     expect(themeService.setTheme).toHaveBeenCalledWith('dark-forest');
     expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
     expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/inbox');
+  });
+
+  it('leaves Settings-only preferences untouched on completion', async () => {
+    await create();
+    preferences.setShowLabelNames(false);
+    preferences.setColorFirstLabels(true);
+    preferences.setSkipCompleteConfirm(true);
+    preferences.setActionNotifications(false);
+    preferences.setInsightDismissed(true);
+
+    await component.complete();
+
+    expect(preferences.showLabelNames()).toBeFalse();
+    expect(preferences.colorFirstLabels()).toBeTrue();
+    expect(preferences.skipCompleteConfirm()).toBeTrue();
+    expect(preferences.actionNotifications()).toBeFalse();
+    expect(preferences.insightDismissed()).toBeTrue();
   });
 
   it('skip completes with an empty starter selection', async () => {
@@ -370,14 +336,14 @@ describe('StartupWizardComponent', () => {
     expect(component.draft().firstTaskTitle).toBe('');
   });
 
-  it('persists the login-tip choice and still suppresses the first-session tip', async () => {
+  it('suppresses the first-session tip without persisting a login-tip choice', async () => {
     await create();
 
-    // Default choice: login tips stay on for later sessions.
     await component.complete();
 
     expect(preferences.loginTipDismissed()).toBeTrue();
-    expect(localStorage.getItem('yotara_loginTipDismissed')).toBe('false');
+    expect(sessionStorage.getItem('yotara_loginTipDismissed')).toBe('true');
+    expect(localStorage.getItem('yotara_loginTipDismissed')).toBeNull();
   });
 
   it('deselecting a default project removes it from the payload', async () => {
@@ -557,7 +523,6 @@ describe('StartupWizardComponent', () => {
 
   it('keeps the wizard open and writes no completion flag when saving fails', async () => {
     await create();
-    component.setActionNotifications(checkbox(true));
     authState.completeOnboarding.and.rejectWith(new Error('save failed'));
 
     await component.complete();
@@ -595,17 +560,6 @@ describe('StartupWizardComponent', () => {
     expect(preferences.onboardingCompleted()).toBeFalse();
   });
 
-  it('stores desktop notifications as off when permission is denied', async () => {
-    await create();
-    permissionSignal.set('default');
-    notificationService.requestPermission.and.resolveTo('denied');
-
-    await component.setDesktopNotifications(checkbox(true));
-
-    expect(component.draft().desktopNotifications).toBeFalse();
-    expect(preferences.desktopNotifications()).toBeFalse();
-  });
-
   it('restores a saved step and choices and reapplies the theme', async () => {
     await create({
       storedDraft: {
@@ -613,24 +567,16 @@ describe('StartupWizardComponent', () => {
         draft: {
           step: 'defaults',
           theme: 'ember-hearth',
-          showLabelNames: false,
           captureBehavior: 'capture',
           archiveAutoDelete: false,
-          askBeforeComplete: true,
-          actionNotifications: false,
-          desktopNotifications: true,
-          dailyInsights: false,
-          showLoginTips: false,
         },
       },
     });
 
     expect(component.step()).toBe('defaults');
     expect(component.draft().theme).toBe('ember-hearth');
-    expect(component.draft().showLabelNames).toBeFalse();
     expect(component.draft().captureBehavior).toBe('capture');
     expect(component.draft().archiveAutoDelete).toBeFalse();
-    expect(component.draft().askBeforeComplete).toBeTrue();
     expect(themeService.setTheme).toHaveBeenCalledWith('ember-hearth');
   });
 
@@ -811,7 +757,6 @@ describe('StartupWizardComponent', () => {
     fixture.detectChanges();
     expect(component.primaryLabel()).toBe('Enter Yotara');
     expect(component.themeLabel()).toBe('Light Forest');
-    expect(component.notificationSummary()).toContain('Completion toasts on');
     expect(component.starterSummary()).toContain('projects');
     expect(component.starterIsEmpty()).toBeFalse();
 

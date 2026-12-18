@@ -375,13 +375,6 @@
   cursor: pointer;
 }
 
-.coming-soon {
-  flex: 0 0 auto;
-  color: var(--on-surface-subtle);
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
 .summary {
   margin: 1.3rem 0 0;
   border-radius: 1rem;

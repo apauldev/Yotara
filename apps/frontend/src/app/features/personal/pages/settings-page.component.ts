@@ -75,8 +75,8 @@ import { SettingsDataSectionComponent } from '../components/settings-data-sectio
             <div class="settings-item-copy">
               <strong>Show label names in task lists</strong>
               <span>
-                On, task cards show each label's name beside its icon. Off, labels appear as icons
-                only; use the ⋯ button to see the names.
+                On, task cards show up to two label names beside their icons, with a +N button for
+                the rest. Off, labels are icons only; use the ⋯ button to reveal all names.
               </span>
             </div>
             <input
@@ -145,8 +145,8 @@ import { SettingsDataSectionComponent } from '../components/settings-data-sectio
             <input
               type="checkbox"
               class="toggle-input"
-              [checked]="skipCompleteConfirm()"
-              (change)="onSkipCompleteConfirmChange($event)"
+              [checked]="!skipCompleteConfirm()"
+              (change)="onCompleteConfirmChange($event)"
               aria-label="Toggle complete confirmation dialog"
             />
           </label>
@@ -1070,8 +1070,8 @@ export class SettingsPageComponent implements AfterViewInit {
     }
   }
 
-  protected onSkipCompleteConfirmChange(event: Event) {
-    this.preferences.setSkipCompleteConfirm((event.target as HTMLInputElement).checked);
+  protected onCompleteConfirmChange(event: Event) {
+    this.preferences.setSkipCompleteConfirm(!(event.target as HTMLInputElement).checked);
   }
 
   protected onShowLabelNamesChange(event: Event) {

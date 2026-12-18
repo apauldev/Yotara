@@ -271,7 +271,7 @@ describe('SettingsPageComponent', () => {
     });
 
     it('defaults to showing confirmation when no localStorage key is set', () => {
-      expect(getCompleteConfirmToggle()?.checked).toBeFalse();
+      expect(getCompleteConfirmToggle()?.checked).toBeTrue();
     });
 
     it('reflects localStorage key when already set before component creation', () => {
@@ -280,18 +280,18 @@ describe('SettingsPageComponent', () => {
       comp = fixture.componentInstance as any;
       fixture.detectChanges();
 
-      expect(getCompleteConfirmToggle()?.checked).toBeTrue();
+      expect(getCompleteConfirmToggle()?.checked).toBeFalse();
     });
 
-    it('saves to localStorage when toggled on', () => {
+    it('disables confirmation when toggled off', () => {
       getCompleteConfirmToggle()?.click();
       fixture.detectChanges();
 
       expect(preferences.skipCompleteConfirm()).toBeTrue();
-      expect(getCompleteConfirmToggle()?.checked).toBeTrue();
+      expect(getCompleteConfirmToggle()?.checked).toBeFalse();
     });
 
-    it('removes from localStorage when toggled off', () => {
+    it('re-enables confirmation when toggled on', () => {
       preferences.setSkipCompleteConfirm(true);
       fixture = TestBed.createComponent(SettingsPageComponent);
       comp = fixture.componentInstance as any;
@@ -301,7 +301,7 @@ describe('SettingsPageComponent', () => {
       fixture.detectChanges();
 
       expect(preferences.skipCompleteConfirm()).toBeFalse();
-      expect(getCompleteConfirmToggle()?.checked).toBeFalse();
+      expect(getCompleteConfirmToggle()?.checked).toBeTrue();
     });
   });
 
