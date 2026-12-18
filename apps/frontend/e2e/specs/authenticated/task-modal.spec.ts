@@ -119,7 +119,7 @@ test.describe('Task Modal CRUD', () => {
     // Verify modal opens with all key fields
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 });
     await expect(page.getByRole('heading', { name: 'Capture a new task' })).toBeVisible();
-    await expect(page.getByPlaceholder('Redesign sanctuary garden layout')).toBeVisible();
+    await expect(page.getByPlaceholder('Book a dentist appointment')).toBeVisible();
 
     // Close modal
     await page.getByRole('button', { name: 'Cancel' }).click();
@@ -284,7 +284,7 @@ test.describe('Task Modal CRUD', () => {
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 });
 
     // Fill title
-    await page.getByPlaceholder('Redesign sanctuary garden layout').fill(name);
+    await page.getByPlaceholder('Book a dentist appointment').fill(name);
 
     // Select high priority
     await page.getByRole('button', { name: 'high priority' }).click();
@@ -374,7 +374,7 @@ test.describe('Task Modal CRUD', () => {
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 });
 
     // Edit title
-    const titleInput = page.getByPlaceholder('Redesign sanctuary garden layout');
+    const titleInput = page.getByPlaceholder('Book a dentist appointment');
     await titleInput.clear();
     await titleInput.fill(updatedName);
 
@@ -401,7 +401,7 @@ test.describe('Task Modal CRUD', () => {
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 });
 
     // Clear the pre-filled title to trigger validation
-    await page.getByPlaceholder('Redesign sanctuary garden layout').clear();
+    await page.getByPlaceholder('Book a dentist appointment').clear();
     // Submit with empty title
     await page.getByRole('button', { name: 'Create Task' }).click();
 
@@ -423,7 +423,7 @@ test.describe('Task Modal CRUD', () => {
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 });
 
     // Fill title
-    await page.getByPlaceholder('Redesign sanctuary garden layout').fill(name);
+    await page.getByPlaceholder('Book a dentist appointment').fill(name);
 
     // Click "Add subtask"
     await page.getByRole('button', { name: 'Add subtask' }).click();

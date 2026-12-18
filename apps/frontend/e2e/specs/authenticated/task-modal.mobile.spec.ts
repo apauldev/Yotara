@@ -2,7 +2,7 @@ import { test, expect, dismissTip } from '../../fixtures/auth';
 import type { Page } from '@playwright/test';
 
 const taskName = (label: string) => `${label}-mobile-${Date.now()}`;
-const titlePlaceholder = 'Redesign sanctuary garden layout';
+const titlePlaceholder = 'Book a dentist appointment';
 const detailsButtonName = 'Add task with details';
 
 async function openCreateModal(page: Page, viewport?: { width: number; height: number }) {

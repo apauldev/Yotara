@@ -84,7 +84,7 @@ test.describe('Onboarding', () => {
 
     // Verify the welcome step is visible
     await expect(page.getByRole('heading', { name: /^Welcome,/ })).toBeVisible();
-    await expect(page.getByText('A calm place for what matters today.')).toBeVisible();
+    await expect(page.getByText('Tasks and projects, in one place.')).toBeVisible();
   });
 
   test('completes the wizard and continues to tasks', async ({ page }) => {

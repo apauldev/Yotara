@@ -48,7 +48,7 @@ test.describe('Sidebar & Navigation', () => {
     await dismissTip(page);
 
     // Find the sidebar search input
-    const searchInput = page.getByPlaceholder('Search tasks and projects...');
+    const searchInput = page.getByPlaceholder('Search tasks, projects, and labels…');
     await expect(searchInput).toBeVisible();
 
     // Type a query and submit

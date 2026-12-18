@@ -68,7 +68,7 @@ describe('TrashListComponent', () => {
 
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('permanently removed after 30 days');
-    expect(text).toContain('restores the whole project with its tasks');
+    expect(text).toContain('Restore a project to recover its tasks');
     expect(text).toContain('Trash is empty');
     expect(fixture.debugElement.query(By.directive(EmptyStateComponent))).toBeTruthy();
   });

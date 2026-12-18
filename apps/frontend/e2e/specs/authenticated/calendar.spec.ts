@@ -100,7 +100,7 @@ test.describe('Calendar', () => {
     await expect(page.getByText(`Due ${expectedPreview}`)).toBeVisible();
 
     const name = taskName('cell');
-    await page.getByPlaceholder('Redesign sanctuary garden layout').fill(name);
+    await page.getByPlaceholder('Book a dentist appointment').fill(name);
     await page.getByRole('button', { name: 'Create Task' }).click();
     await expect(page.getByRole('dialog')).not.toBeVisible();
 
@@ -200,7 +200,7 @@ test.describe('Calendar', () => {
     await page.getByRole('button', { name: 'Add task with details' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible({ timeout: 5_000 });
-    await page.getByPlaceholder('Redesign sanctuary garden layout').fill(name);
+    await page.getByPlaceholder('Book a dentist appointment').fill(name);
     await page.getByRole('button', { name: 'Create Task' }).click();
     await expect(dialog).not.toBeVisible();
 
