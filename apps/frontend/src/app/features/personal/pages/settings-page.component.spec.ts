@@ -221,7 +221,7 @@ describe('SettingsPageComponent', () => {
     const toggles = fixture.debugElement.queryAll(By.css('.settings-toggle'));
     for (const toggle of toggles) {
       const strong = toggle.query(By.css('.settings-item-copy strong'));
-      if (strong?.nativeElement.textContent.includes('Complete task confirmation')) {
+      if (strong?.nativeElement.textContent.includes('Ask before completing tasks')) {
         return toggle.query(By.css('input[type="checkbox"]'))?.nativeElement ?? null;
       }
     }
@@ -261,12 +261,12 @@ describe('SettingsPageComponent', () => {
     });
   });
 
-  describe('Complete task confirmation toggle', () => {
+  describe('Ask before completing tasks toggle', () => {
     beforeEach(() => {
       localStorage.clear();
     });
 
-    it('renders the complete task confirmation toggle', () => {
+    it('renders the ask before completing tasks toggle', () => {
       expect(getCompleteConfirmToggle()).toBeTruthy();
     });
 
@@ -636,7 +636,7 @@ describe('SettingsPageComponent', () => {
       expect(text).not.toContain('admin@yotara.local');
     });
 
-    it('toggles keyboard shortcuts preference from Behavior settings', () => {
+    it('toggles keyboard shortcuts preference from Workflow settings', () => {
       const prefs = TestBed.inject(PreferencesStore);
       const toggle = fixture.debugElement.query(
         By.css('input[aria-label="Toggle keyboard shortcuts"]'),
