@@ -129,7 +129,7 @@ describe('TaskListPageComponent', () => {
       fixture.detectChanges();
 
       expect(fixture.nativeElement.textContent).toContain('Inbox');
-      expect(fixture.nativeElement.textContent).toContain('Clear skies');
+      expect(fixture.nativeElement.textContent).toContain('Inbox is empty');
     });
 
     it('renders the today view when requested', () => {
@@ -139,7 +139,7 @@ describe('TaskListPageComponent', () => {
 
       expect(fixture.nativeElement.textContent).toContain('Today');
       const text = fixture.nativeElement.textContent;
-      expect(text.toLowerCase()).toMatch(/daily clarity|the yotara journal/);
+      expect(text).toContain('No tasks due today');
     });
 
     it('renders Completed today section header and toggles collapse when today has completed tasks', () => {
@@ -236,7 +236,7 @@ describe('TaskListPageComponent', () => {
       fixture.detectChanges();
 
       expect(fixture.nativeElement.textContent).toContain('Upcoming');
-      expect(fixture.nativeElement.textContent).toContain('Nothing is crowding the horizon');
+      expect(fixture.nativeElement.textContent).toContain('No upcoming tasks');
     });
 
     it('shows all groups in upcoming view without pagination controls', () => {
@@ -412,7 +412,7 @@ describe('TaskListPageComponent', () => {
       const fixture = TestBed.createComponent(TaskListPageComponent);
       fixture.detectChanges();
 
-      expect(fixture.nativeElement.textContent).toContain('Loading filtered tasks...');
+      expect(fixture.nativeElement.textContent).toContain('Loading filtered tasks…');
       expect(fixture.nativeElement.textContent).not.toContain('Draft essay');
     });
 
@@ -1034,7 +1034,7 @@ describe('TaskListPageComponent', () => {
       const fixture = TestBed.createComponent(TaskListPageComponent);
       fixture.detectChanges();
 
-      expect(fixture.nativeElement.textContent).toContain('Loading your inbox');
+      expect(fixture.nativeElement.textContent).toContain('Loading Inbox');
     });
 
     it('keeps the existing list visible while refreshing inbox tasks', () => {
@@ -1056,7 +1056,7 @@ describe('TaskListPageComponent', () => {
       const fixture = TestBed.createComponent(TaskListPageComponent);
       fixture.detectChanges();
 
-      expect(fixture.nativeElement.textContent).not.toContain('Loading your inbox');
+      expect(fixture.nativeElement.textContent).not.toContain('Loading Inbox');
       expect(fixture.nativeElement.textContent).toContain('Visible task');
     });
 

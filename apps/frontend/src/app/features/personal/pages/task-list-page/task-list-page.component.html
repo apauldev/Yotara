@@ -139,7 +139,7 @@
               taskService.filterPending() ||
               (taskService.filterLoading() && filteredTasks().length === 0)
             ) {
-              <p class="status-copy">Loading filtered tasks...</p>
+              <p class="status-copy">Loading filtered tasks…</p>
             } @else if (filteredTasks().length === 0) {
               @if (taskService.filteredError()) {
                 <p class="status-copy">{{ taskService.filteredError() }}</p>
@@ -171,15 +171,15 @@
             @case ('inbox') {
               <div aria-live="polite">
                 @if (showInitialLoading()) {
-                  <p class="status-copy">Loading your inbox...</p>
+                  <p class="status-copy">Loading Inbox…</p>
                 } @else if (taskService.inboxTasks().length === 0) {
                   @if (taskService.inboxError()) {
                     <p class="status-copy">{{ taskService.inboxError() }}</p>
                   } @else {
                     <app-empty-state
-                      title="Clear skies"
-                      description="Your inbox is empty. Capture the next idea or task above to keep moving."
-                      [icon]="faCloud"
+                      title="Inbox is empty"
+                      description="Add a task or idea above. You can organize it later."
+                      [icon]="faInbox"
                     />
                   }
                 } @else {
@@ -202,7 +202,7 @@
             @case ('today') {
               <div aria-live="polite">
                 @if (showInitialLoading()) {
-                  <p class="status-copy">Loading your focused list...</p>
+                  <p class="status-copy">Loading Today’s tasks…</p>
                 } @else if (
                   taskService.todayTasks().length === 0 &&
                   taskService.todayCompletedTasks().length === 0 &&
@@ -212,13 +212,11 @@
                     <p class="status-copy">{{ taskService.todayViewError() }}</p>
                   } @else {
                     <app-empty-state
-                      [title]="
-                        todayEvents().length ? 'No tasks due today' : 'You are clear for today'
-                      "
+                      title="No tasks due today"
                       [description]="
                         todayEvents().length
-                          ? 'Your calendar events are shown in Today’s schedule. Capture a task or plan the next focus block.'
-                          : 'Nothing urgent is waiting. Capture a new task or plan the next focus block.'
+                          ? 'Calendar events are shown in Today’s schedule.'
+                          : 'Add a task and set its due date to today.'
                       "
                       [icon]="faSun"
                     />
@@ -279,14 +277,14 @@
             @case ('upcoming') {
               <div aria-live="polite">
                 @if (showInitialLoading()) {
-                  <p class="status-copy">Loading your upcoming plans...</p>
+                  <p class="status-copy">Loading upcoming tasks…</p>
                 } @else if (taskService.upcomingTasks().length === 0) {
                   @if (taskService.upcomingError()) {
                     <p class="status-copy">{{ taskService.upcomingError() }}</p>
                   } @else {
                     <app-empty-state
-                      title="Nothing is crowding the horizon"
-                      description="Upcoming work will appear here once tasks are scheduled ahead."
+                      title="No upcoming tasks"
+                      description="Add a due date to a task to see it here."
                       [icon]="faCalendarDay"
                     />
                   }

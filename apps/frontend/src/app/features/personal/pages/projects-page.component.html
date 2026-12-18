@@ -1,5 +1,5 @@
 <section class="page">
-  <app-page-header title="Project Directory">
+  <app-page-header title="Projects">
     <button
       page-header-actions
       type="button"
@@ -103,14 +103,14 @@
     @if (activeTab() === 'trash') {
       <app-trash-list />
     } @else if (projectService.loading() && projects().length === 0) {
-      <p class="status-copy">Loading your project spaces...</p>
+      <p class="status-copy">Loading projects…</p>
     } @else if (projectService.error() && projects().length === 0) {
       <p class="status-copy">{{ projectService.error() }}</p>
     } @else if (currentTabProjects().length === 0) {
       @if (activeTab() === 'active') {
         <app-empty-state
-          title="Start your first project"
-          description="A project becomes useful the moment the next step has a home."
+          title="No projects yet"
+          description="Create a project to group related tasks."
         >
           <button
             empty-state-actions
@@ -118,18 +118,18 @@
             class="empty-button"
             (click)="openCreateModal()"
           >
-            Create Project
+            Create project
           </button>
         </app-empty-state>
       } @else if (activeTab() === 'completed') {
         <app-empty-state
           title="No completed projects"
-          description="Completed projects rest here once all of their work is finished."
+          description="Projects marked complete will appear here."
         />
       } @else {
         <app-empty-state
           title="No archived projects"
-          description="Archived projects are kept safely without cluttering your active spaces."
+          description="Projects you archive will appear here."
         />
       }
     } @else {
@@ -200,11 +200,9 @@
                           {{ openTaskLabel(project) }}
                         </span>
                       </div>
-                      <p class="description-line">
-                        {{
-                          project.description || 'A calm place for the work that belongs together.'
-                        }}
-                      </p>
+                      @if (project.description) {
+                        <p class="description-line">{{ project.description }}</p>
+                      }
                     </div>
                   </div>
                 </div>

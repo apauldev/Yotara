@@ -28,19 +28,19 @@ export const TIPS: readonly Tip[] = [
   },
   {
     id: 'projects-group',
-    text: 'Use projects to group related tasks together into meaningful collections.',
+    text: 'Use projects to group related tasks.',
   },
   {
     id: 'today-focus',
-    text: 'Mark tasks as "Today" to focus on what matters right now.',
+    text: 'Mark a task for Today to include it in your daily list.',
   },
   {
     id: 'auto-clear',
-    text: 'Completed tasks auto-clear after 30 days — use “Keep forever” to save one from auto-clearing.',
+    text: 'Change how long completed tasks are kept in Settings.',
   },
   {
     id: 'recurrence',
-    text: 'Recurring tasks repeat daily, on weekdays, weekly, monthly, or yearly — no need to recreate them.',
+    text: 'Recurring tasks can repeat daily, on weekdays, weekly, monthly, or yearly.',
   },
   {
     id: 'search',
@@ -48,7 +48,7 @@ export const TIPS: readonly Tip[] = [
   },
   {
     id: 'subtasks',
-    text: 'Break big tasks into smaller subtasks to make progress feel achievable.',
+    text: 'Break a task into smaller subtasks.',
   },
   {
     id: 'self-host',
@@ -80,7 +80,7 @@ export const TIPS: readonly Tip[] = [
   },
   {
     id: 'completed-view',
-    text: 'Clear completed tasks from the Completed view to keep the workspace focused on what is active.',
+    text: 'Use Clear completed to remove completed tasks. Tasks marked “Keep forever” are skipped.',
   },
   {
     id: 'quick-add',
@@ -92,7 +92,7 @@ export const TIPS: readonly Tip[] = [
   },
   {
     id: 'overdue',
-    text: 'Overdue tasks are highlighted so nothing slips through the cracks.',
+    text: 'Overdue tasks are marked on your task lists.',
   },
   {
     id: 'schedule',
@@ -108,11 +108,11 @@ export const TIPS: readonly Tip[] = [
   },
   {
     id: 'collapse-sidebar',
-    text: 'The sidebar collapses to give you a distraction-free writing and planning area.',
+    text: 'Collapse the sidebar to make more room for your tasks.',
   },
   {
     id: 'reflect',
-    text: 'Review your completed tasks to reflect on progress and celebrate wins.',
+    text: 'Review completed tasks from the Completed page.',
   },
   {
     id: 'project-colors',
@@ -120,7 +120,7 @@ export const TIPS: readonly Tip[] = [
   },
   {
     id: 'themes',
-    text: 'The app adapts to nine themes so you can match your mood or environment.',
+    text: 'Choose from nine color themes in Settings.',
   },
   {
     id: 'due-dates',

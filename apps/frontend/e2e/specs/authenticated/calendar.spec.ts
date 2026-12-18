@@ -54,7 +54,7 @@ test.describe('Calendar', () => {
     await dismissTip(page);
 
     await page.getByRole('button', { name: /No date/ }).click();
-    await expect(page.getByRole('heading', { name: 'No date', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Undated tasks', exact: true })).toBeVisible();
   });
 
   test('creates a task for a selected day and it persists after reload', async ({ page }) => {

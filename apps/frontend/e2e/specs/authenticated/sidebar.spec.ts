@@ -34,12 +34,12 @@ test.describe('Sidebar & Navigation', () => {
     await page.getByRole('button', { name: 'Open account menu' }).click();
 
     // Verify menu items visible
-    await expect(page.getByRole('menuitem', { name: 'Stay and Focus' })).toBeVisible();
-    await expect(page.getByRole('menuitem', { name: 'Logout' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Stay signed in' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Log out' })).toBeVisible();
 
     // Close by clicking backdrop
     await page.getByRole('button', { name: 'Close profile menu' }).click();
-    await expect(page.getByRole('menuitem', { name: 'Logout' })).not.toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Log out' })).not.toBeVisible();
   });
 
   test('sidebar search navigates to search page', async ({ page }) => {

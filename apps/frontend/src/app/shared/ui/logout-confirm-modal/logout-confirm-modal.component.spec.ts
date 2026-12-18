@@ -19,9 +19,9 @@ describe('LogoutConfirmModalComponent', () => {
     component.open = true;
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Leave the Sanctuary?');
-    expect(fixture.nativeElement.textContent).toContain('Stay and Focus');
-    expect(fixture.nativeElement.textContent).toContain('Logout');
+    expect(fixture.nativeElement.textContent).toContain('Log out?');
+    expect(fixture.nativeElement.textContent).toContain('Stay signed in');
+    expect(fixture.nativeElement.textContent).toContain('Log out');
   });
 
   it('maps stay and confirm events through the wrapper', () => {

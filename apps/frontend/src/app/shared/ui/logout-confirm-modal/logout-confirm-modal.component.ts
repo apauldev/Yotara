@@ -66,11 +66,10 @@ import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.compone
 export class LogoutConfirmModalComponent {
   @Input() open = false;
   @Input() loading = false;
-  @Input() title = 'Leave the Sanctuary?';
-  @Input() description =
-    "Your progress is safe. We'll be here when you're ready to find your focus again.";
-  @Input() stayLabel = 'Stay and Focus';
-  @Input() confirmLabel = 'Logout';
+  @Input() title = 'Log out?';
+  @Input() description = 'You’ll need to sign in again to access your workspace.';
+  @Input() stayLabel = 'Stay signed in';
+  @Input() confirmLabel = 'Log out';
   @Input() loadingLabel = 'Logging out...';
   @Output() readonly close = new EventEmitter<void>();
   @Output() readonly stay = new EventEmitter<void>();

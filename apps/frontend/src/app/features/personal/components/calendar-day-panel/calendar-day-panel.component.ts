@@ -81,7 +81,7 @@ import { formatTimeLabel } from '../../../../shared/utils/timestamps';
           }
         </div>
       } @else {
-        <p class="cal-panel-empty">Nothing due on this day.</p>
+        <p class="cal-panel-empty">No tasks due on this date.</p>
       }
 
       <button type="button" class="cal-panel-add" (click)="addTask.emit()">

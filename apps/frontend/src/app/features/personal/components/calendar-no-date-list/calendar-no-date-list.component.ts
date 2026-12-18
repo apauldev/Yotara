@@ -18,7 +18,7 @@ export interface CalendarScheduleRequest {
   template: `
     <div class="cal-panel">
       <header class="cal-panel-head">
-        <h2 class="cal-panel-title">No date</h2>
+        <h2 class="cal-panel-title">Undated tasks</h2>
         @if (loaded) {
           <span class="cal-panel-count">{{ countLabel }}</span>
         }
@@ -68,7 +68,7 @@ export interface CalendarScheduleRequest {
         <p class="cal-panel-empty" role="status">Could not load undated tasks.</p>
         <button type="button" class="cal-panel-retry" (click)="retry.emit()">Try again</button>
       } @else {
-        <p class="cal-panel-empty">Everything has a date.</p>
+        <p class="cal-panel-empty">No undated tasks.</p>
       }
     </div>
   `,

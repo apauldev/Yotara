@@ -242,7 +242,7 @@ import { SettingsDataSectionComponent } from '../components/settings-data-sectio
           <label class="settings-item settings-toggle">
             <div class="settings-item-copy">
               <strong>Show login tips</strong>
-              <span>Display productivity tips after signing in.</span>
+              <span>Show tips about Yotara after you sign in.</span>
             </div>
             <input
               type="checkbox"
@@ -351,7 +351,7 @@ import { SettingsDataSectionComponent } from '../components/settings-data-sectio
             (click)="isLogoutConfirmOpen.set(true)"
           >
             <div class="settings-item-copy">
-              <strong>Logout</strong>
+              <strong>Log out</strong>
               <span>Sign out of your account.</span>
             </div>
           </button>

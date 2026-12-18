@@ -496,7 +496,7 @@ describe('LabelsPageComponent', () => {
     fixture.detectChanges();
 
     const empty = fixture.debugElement.query(By.css('.task-pane app-empty-state'));
-    expect(empty.nativeElement.textContent).toContain('No open tasks in Finance');
+    expect(empty.nativeElement.textContent).toContain('No open tasks with Finance');
     expect(empty.query(By.css('button.add-task-button'))).toBeTruthy();
   }));
 

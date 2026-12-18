@@ -166,7 +166,7 @@ interface SidebarItem {
                   role="menuitem"
                   (click)="handleStayFocused()"
                 >
-                  Stay and Focus
+                  Stay signed in
                 </button>
                 <button
                   type="button"
@@ -174,7 +174,7 @@ interface SidebarItem {
                   role="menuitem"
                   (click)="openLogoutDialog()"
                 >
-                  Logout
+                  Log out
                 </button>
               </div>
             }

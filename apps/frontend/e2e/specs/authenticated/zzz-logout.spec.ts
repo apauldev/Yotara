@@ -17,11 +17,11 @@ test.describe('Logout', () => {
     await dismissTip(page);
     await page.locator('.settings-link-danger').first().click();
 
-    await expect(page.getByRole('heading', { name: 'Leave the Sanctuary?' })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Log out?' })).toBeVisible({
       timeout: 3_000,
     });
 
-    await page.getByRole('button', { name: 'Logout', exact: true }).click();
+    await page.getByRole('button', { name: 'Log out', exact: true }).click();
     await page.waitForLoadState('networkidle');
     await expect(page).toHaveURL(/\/login/);
   });

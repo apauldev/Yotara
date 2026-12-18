@@ -69,7 +69,7 @@ describe('CalendarNoDateListComponent', () => {
   it('shows the empty state', () => {
     setTasks([]);
 
-    expect(el('.cal-panel-empty').textContent).toContain('Everything has a date.');
+    expect(el('.cal-panel-empty').textContent).toContain('No undated tasks.');
   });
 
   it('emits scheduleTask for Today and Tomorrow', () => {

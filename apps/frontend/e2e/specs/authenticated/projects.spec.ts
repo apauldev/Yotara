@@ -38,7 +38,7 @@ test.describe('Projects Overhaul E2E Journeys', () => {
     await dismissTip(page);
 
     // Header and action button
-    await expect(page.getByRole('heading', { name: 'Project Directory' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();
     await expect(page.getByRole('button', { name: '+ New Project' })).toBeVisible();
 
     // Tabs: Active, Completed, Archived, Trash

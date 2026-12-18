@@ -21,20 +21,16 @@ interface TrashGroup {
   imports: [CommonModule, FontAwesomeModule, EmptyStateComponent],
   template: `
     <p class="status-copy">
-      Deleted projects and their tasks are removed permanently after 30 days. Restoring one restores
-      the whole project with its tasks.
+      Deleted projects and their tasks are permanently removed after 30 days. Restore a project to
+      recover its tasks.
     </p>
 
     @if (loading()) {
-      <p class="status-copy">Loading your trashed tasks...</p>
+      <p class="status-copy">Loading Trash…</p>
     } @else if (loadError()) {
       <p class="status-copy">{{ loadError() }}</p>
     } @else if (groups().length === 0) {
-      <app-empty-state
-        title="Trash is empty"
-        description="Tasks deleted with a project appear here and can be restored within 30 days."
-        [icon]="faTrash"
-      />
+      <app-empty-state title="Trash is empty" [icon]="faTrash" />
     } @else {
       @if (restoreError()) {
         <p class="status-copy restore-error" role="alert">{{ restoreError() }}</p>

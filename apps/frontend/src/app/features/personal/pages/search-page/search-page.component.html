@@ -23,7 +23,7 @@
             name="searchQuery"
             [ngModel]="draftQuery()"
             (ngModelChange)="draftQuery.set($event)"
-            placeholder="Search tasks, projects, and status keywords..."
+            placeholder="Search tasks, projects, and labels"
             aria-label="Search"
           />
         </label>
@@ -78,8 +78,8 @@
         }
         @if (!searchQuery()) {
           <app-empty-state
-            title="Start with a title, project, or keyword"
-            description="Search looks through task titles, descriptions, project names, and status keywords like inbox, today, upcoming, done, and archived."
+            title="Search tasks, projects, and labels"
+            description="Search by name, description, or status, such as Inbox, Today, or Completed."
             [icon]="faMagnifyingGlass"
           />
         } @else if (
@@ -87,7 +87,7 @@
         ) {
           <app-empty-state
             title="No matches found"
-            description="Try a different phrase, project name, or status keyword."
+            description="Try a different name, project, or status."
             [icon]="faMagnifyingGlass"
           />
         } @else if (hasVisibleResults() || archiveSearched()) {
@@ -143,12 +143,11 @@
                         ></h3>
                         <span>{{ projectLabel(projectResult.project) }}</span>
                       </div>
-                      <p
-                        [innerHTML]="
-                          projectResult.project.description || 'A calm place for related work.'
-                            | highlight: searchQuery()
-                        "
-                      ></p>
+                      @if (projectResult.project.description) {
+                        <p
+                          [innerHTML]="projectResult.project.description | highlight: searchQuery()"
+                        ></p>
+                      }
                       <div class="project-meta">
                         <span>{{ projectResult.project.taskCount }} tasks</span>
                         <span>{{ projectResult.project.completedTaskCount }} done</span>
@@ -258,12 +257,11 @@
                       <h3 [innerHTML]="projectResult.project.name | highlight: searchQuery()"></h3>
                       <span>{{ projectLabel(projectResult.project) }}</span>
                     </div>
-                    <p
-                      [innerHTML]="
-                        projectResult.project.description || 'A calm place for related work.'
-                          | highlight: searchQuery()
-                      "
-                    ></p>
+                    @if (projectResult.project.description) {
+                      <p
+                        [innerHTML]="projectResult.project.description | highlight: searchQuery()"
+                      ></p>
+                    }
                     <div class="project-meta">
                       <span>{{ projectResult.project.taskCount }} tasks</span>
                       <span>{{ projectResult.project.completedTaskCount }} done</span>

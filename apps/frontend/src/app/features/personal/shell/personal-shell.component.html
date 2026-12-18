@@ -197,8 +197,8 @@
             [ngModel]="searchQuery()"
             (ngModelChange)="searchQuery.set($event)"
             (keydown.escape)="onSearchEscape($event)"
-            placeholder="Search tasks and projects..."
-            aria-label="Search your sanctuary"
+            placeholder="Search tasks, projects, and labels…"
+            aria-label="Search tasks, projects, and labels"
             aria-keyshortcuts="/"
           />
           <button type="submit" class="search-submit">Search</button>
@@ -374,7 +374,7 @@
                 role="menuitem"
                 (click)="handleStayFocused()"
               >
-                Stay and Focus
+                Stay signed in
               </button>
               <button
                 type="button"
@@ -382,7 +382,7 @@
                 role="menuitem"
                 (click)="openLogoutDialog()"
               >
-                Logout
+                Log out
               </button>
             </div>
           }
