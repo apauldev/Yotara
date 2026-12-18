@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.104.0](https://github.com/apauldev/Yotara/compare/v0.103.1...v0.104.0) (2026-12-18)
+
+
+### Features
+
+* **settings:** clarify settings sections ([61b7ced](https://github.com/apauldev/Yotara/commit/61b7ceda8fbfc95ee78c425ce9988303a1deab85))
+
+
+### Bug Fixes
+
+* **frontend:** simplify UI copy and align tests ([3be18e2](https://github.com/apauldev/Yotara/commit/3be18e2231678889a15ff8dffd3892691fba602f))
+* **settings:** simplify onboarding preferences ([5f5a26b](https://github.com/apauldev/Yotara/commit/5f5a26b94ccc74d665f06f6f7fe353e3d5702994))
+
+
+### Tests
+
+* **e2e:** assert cleared project description has no description line ([fd8582e](https://github.com/apauldev/Yotara/commit/fd8582efb47e1c453d27c8c3bad4c152cc960c0c))
+* **e2e:** fix remaining projects and search selectors ([c911a51](https://github.com/apauldev/Yotara/commit/c911a515c9a0214ae0c98b7c95788a08079c8ddb))
+* **frontend:** align unit and e2e assertions with updated copy ([435c1e8](https://github.com/apauldev/Yotara/commit/435c1e82bb0e2bf2faa4ff7f4347d8090d017cec))
+
 ## [0.103.1](https://github.com/apauldev/Yotara/compare/v0.103.0...v0.103.1) (2026-12-17)
 
 
