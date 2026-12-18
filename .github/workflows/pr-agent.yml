@@ -36,18 +36,17 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           openrouter__key: ${{ secrets.OPENROUTER_REVIEW_KEY }}
-          config.model: 'openrouter/baidu/ernie-5.5-flash-preview:free'
+          config.model: 'openrouter/~z-ai/glm-latest:free'
           # Required, not optional. get_max_tokens() raises unless the model is
           # in pr_agent/algo/__init__.py's MAX_TOKENS table or this is positive,
           # and max_model_tokens caps whatever this resolves to.
-          config.custom_model_max_tokens: '512000'
+          config.custom_model_max_tokens: '1048576'
           config.max_model_tokens: '262144'
           # Fail over in-process to a different model if the primary request
           # fails; the separate review_backup job still uses nemotron-ultra.
           config.fallback_models: '["openrouter/nvidia/nemotron-3.5-lightning:free"]'
-          # Ernie requires reasoning — OpenRouter rejects reasoning_effort=none
-          # with "Reasoning is mandatory for this endpoint". Use high effort for
-          # a more thorough review; max_model_tokens caps the generation budget.
+          # Use high reasoning effort for a more thorough review;
+          # max_model_tokens caps the generation budget.
           openrouter.reasoning_effort: 'high'
           # pr-agent defaults to 2 minutes, and LiteLLM retries a timed-out call
           # internally, so every request was failing after three attempts while
