@@ -2,7 +2,15 @@ import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import type { FastifyInstance, FastifySchema, RouteOptions } from 'fastify';
 import {
+  CAPTURE_BEHAVIORS,
   LABEL_ICON_KEYS,
+  NOTIFICATION_TYPES,
+  PRIORITIES,
+  PROJECT_COLORS,
+  PROJECT_KINDS,
+  RECURRENCE_FREQUENCIES,
+  TASK_STATUSES,
+  WORKSPACE_MODES,
   YOTARA_IMPORT_MAX_LABELS,
   YOTARA_IMPORT_MAX_PROJECTS,
   YOTARA_IMPORT_MAX_SECTIONS,
@@ -60,11 +68,11 @@ const taskSchema = {
     description: { type: 'string' },
     status: {
       type: 'string',
-      enum: ['inbox', 'today', 'upcoming', 'done', 'archived'],
+      enum: [...TASK_STATUSES],
     },
     priority: {
       type: 'string',
-      enum: ['low', 'medium', 'high'],
+      enum: [...PRIORITIES],
     },
     completed: { type: 'boolean' },
     dueDate: { type: 'string', format: 'date' },
@@ -100,11 +108,11 @@ const createTaskSchema = {
     description: { type: 'string' },
     status: {
       type: 'string',
-      enum: ['inbox', 'today', 'upcoming', 'done', 'archived'],
+      enum: [...TASK_STATUSES],
     },
     priority: {
       type: 'string',
-      enum: ['low', 'medium', 'high'],
+      enum: [...PRIORITIES],
     },
     dueDate: { type: 'string', format: 'date' },
     dueTime: timeOfDaySchema,
@@ -146,11 +154,11 @@ const updateTaskSchema = {
     description: { type: 'string' },
     status: {
       type: 'string',
-      enum: ['inbox', 'today', 'upcoming', 'done', 'archived'],
+      enum: [...TASK_STATUSES],
     },
     priority: {
       type: 'string',
-      enum: ['low', 'medium', 'high'],
+      enum: [...PRIORITIES],
     },
     dueDate: {
       anyOf: [{ type: 'string', format: 'date' }, { type: 'null' }],
@@ -262,13 +270,13 @@ const labelMergeResultSchema = {
 const projectColorSchema = {
   $id: 'ProjectColor',
   type: 'string',
-  enum: ['sage', 'teal', 'olive', 'clay', 'forest', 'deep-ocean'],
+  enum: [...PROJECT_COLORS],
 } as const;
 
 const projectKindSchema = {
   $id: 'ProjectKind',
   type: 'string',
-  enum: ['project', 'ongoing'],
+  enum: [...PROJECT_KINDS],
 } as const;
 
 const calendarSourceSchema = {
@@ -461,11 +469,11 @@ const appUserSchema = {
     emailVerified: { type: 'boolean' },
     passwordSetupRequired: { type: 'boolean' },
     workspaceMode: {
-      anyOf: [{ type: 'string', enum: ['personal', 'team'] }, { type: 'null' }],
+      anyOf: [{ type: 'string', enum: [...WORKSPACE_MODES] }, { type: 'null' }],
     },
     onboardingCompleted: { type: 'boolean' },
     archiveAutoDelete: { type: 'boolean' },
-    captureBehavior: { type: 'string', enum: ['quick', 'capture'] },
+    captureBehavior: { type: 'string', enum: [...CAPTURE_BEHAVIORS] },
     createdAt: dateTimeSchema,
     updatedAt: dateTimeSchema,
   },
@@ -508,11 +516,11 @@ const batchTaskPatchSchema = {
   properties: {
     status: {
       type: 'string',
-      enum: ['inbox', 'today', 'upcoming', 'done', 'archived'],
+      enum: [...TASK_STATUSES],
     },
     priority: {
       type: 'string',
-      enum: ['low', 'medium', 'high'],
+      enum: [...PRIORITIES],
     },
     dueDate: {
       anyOf: [{ type: 'string', format: 'date' }, { type: 'null' }],
@@ -692,11 +700,11 @@ const userSchema = {
     image: { anyOf: [{ type: 'string', maxLength: 200000 }, { type: 'null' }] },
     emailVerified: { type: 'boolean' },
     workspaceMode: {
-      anyOf: [{ type: 'string', enum: ['personal', 'team'] }, { type: 'null' }],
+      anyOf: [{ type: 'string', enum: [...WORKSPACE_MODES] }, { type: 'null' }],
     },
     onboardingCompleted: { type: 'boolean' },
     archiveAutoDelete: { type: 'boolean' },
-    captureBehavior: { type: 'string', enum: ['quick', 'capture'] },
+    captureBehavior: { type: 'string', enum: [...CAPTURE_BEHAVIORS] },
     createdAt: {
       anyOf: [{ type: 'string', format: 'date-time' }, { type: 'integer' }],
     },
@@ -794,11 +802,11 @@ const updateProfileSchema = {
   properties: {
     workspaceMode: {
       type: 'string',
-      enum: ['personal', 'team'],
+      enum: [...WORKSPACE_MODES],
     },
     onboardingCompleted: { type: 'boolean' },
     archiveAutoDelete: { type: 'boolean' },
-    captureBehavior: { type: 'string', enum: ['quick', 'capture'] },
+    captureBehavior: { type: 'string', enum: [...CAPTURE_BEHAVIORS] },
     starterContent: { $ref: 'StarterContent#' },
     image: { type: ['string', 'null'], maxLength: 200000 },
   },
@@ -897,7 +905,7 @@ const authErrorSchema = {
 const recurrenceFrequencySchema = {
   $id: 'RecurrenceFrequency',
   type: 'string',
-  enum: ['daily', 'weekdays', 'weekly', 'monthly', 'yearly'],
+  enum: [...RECURRENCE_FREQUENCIES],
 } as const;
 
 const recurrenceRuleSchema = {
@@ -922,7 +930,7 @@ const notificationSchema = {
   properties: {
     id: { type: 'string' },
     taskId: { type: 'string' },
-    type: { type: 'string', enum: ['due_today', 'overdue', 'due_time'] },
+    type: { type: 'string', enum: [...NOTIFICATION_TYPES] },
     title: { type: 'string' },
     body: { type: 'string' },
     read: { type: 'boolean' },
@@ -997,11 +1005,11 @@ const importTaskInputSchema = {
     description: { type: 'string' },
     status: {
       type: 'string',
-      enum: ['inbox', 'today', 'upcoming', 'done', 'archived'],
+      enum: [...TASK_STATUSES],
     },
     priority: {
       type: 'string',
-      enum: ['low', 'medium', 'high'],
+      enum: [...PRIORITIES],
     },
     completed: { type: 'boolean' },
     dueDate: { type: 'string', format: 'date' },
