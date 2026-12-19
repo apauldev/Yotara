@@ -17,27 +17,20 @@ import {
   YOTARA_IMPORT_MAX_TASK_LABELS,
   YOTARA_IMPORT_MAX_TASKS,
 } from '@yotara/shared';
-import { addOpenApiExamples, examples, type OpenApiPathRecord } from './examples.js';
+import { addOpenApiExamples, type OpenApiPathRecord } from './examples.js';
 
-const nonEmptyTextSchema = {
-  type: 'string',
-  minLength: 1,
-  pattern: '.*\\S.*',
-} as const;
+export { examples } from './examples.js';
+import { authPaths } from './auth-paths.js';
+import {
+  apiErrorSchema,
+  authTimestampSchema,
+  dateTimeSchema,
+  nonEmptyTextSchema,
+  paginationMetaSchema,
+  timeOfDaySchema,
+} from './schemas/common.js';
 
-const dateTimeSchema = {
-  type: 'string',
-  format: 'date-time',
-} as const;
-
-const timeOfDaySchema = {
-  type: 'string',
-  pattern: '^([01]\\d|2[0-3]):[0-5]\\d$',
-} as const;
-
-const authTimestampSchema = {
-  anyOf: [dateTimeSchema, { type: 'integer' }],
-} as const;
+export { authCookieSecurity, errorResponseSchema, idParamSchema } from './schemas/common.js';
 
 const taskSchema = {
   $id: 'Task',
@@ -632,20 +625,6 @@ const projectSectionsListResponseSchema = {
   items: { $ref: 'ProjectSection#' },
 } as const;
 
-const paginationMetaSchema = {
-  $id: 'PaginationMeta',
-  type: 'object',
-  required: ['total', 'page', 'pageSize', 'totalPages', 'hasNextPage', 'hasPreviousPage'],
-  properties: {
-    total: { type: 'integer', minimum: 0 },
-    page: { type: 'integer', minimum: 1 },
-    pageSize: { type: 'integer', minimum: 1 },
-    totalPages: { type: 'integer', minimum: 0 },
-    hasNextPage: { type: 'boolean' },
-    hasPreviousPage: { type: 'boolean' },
-  },
-} as const;
-
 const paginatedTasksResponseSchema = {
   $id: 'PaginatedTasksResponse',
   type: 'object',
@@ -691,26 +670,6 @@ const userSchema = {
     },
     updatedAt: {
       anyOf: [{ type: 'string', format: 'date-time' }, { type: 'integer' }],
-    },
-  },
-} as const;
-
-const apiErrorSchema = {
-  $id: 'ApiError',
-  type: 'object',
-  required: ['message'],
-  properties: {
-    message: { type: 'string' },
-    // Present on duplicate-label 409s: points the caller at the conflicting
-    // label so the UI can offer a path to it instead of a dead-end error.
-    existingLabel: {
-      type: 'object',
-      nullable: true,
-      required: ['id', 'name'],
-      properties: {
-        id: { type: 'string', format: 'uuid' },
-        name: { type: 'string' },
-      },
     },
   },
 } as const;
@@ -1130,221 +1089,6 @@ const sharedSchemas = [
   yotaraImportPayloadSchema,
   yotaraImportResultSchema,
 ] as const;
-
-export const authCookieSecurity = [{ cookieAuth: [] }] as const;
-
-export function errorResponseSchema(
-  description: string,
-  message: string,
-): {
-  description: string;
-  content: { 'application/json': { schema: { $ref: string }; example: { message: string } } };
-} {
-  return {
-    description,
-    content: {
-      'application/json': {
-        schema: { $ref: 'ApiError#' },
-        example: examples.apiError(message),
-      },
-    },
-  };
-}
-
-export function idParamSchema(description = 'Task identifier'): FastifySchema['params'] {
-  return {
-    type: 'object',
-    required: ['id'],
-    properties: {
-      id: { type: 'string', description },
-    },
-  };
-}
-
-function authPaths() {
-  return {
-    '/auth/sign-up/email': {
-      post: {
-        tags: ['auth'],
-        summary: 'Register a user with email and password',
-        description: 'Creates a new user account and starts an authenticated session.',
-        requestBody: {
-          required: true,
-          content: {
-            'application/json': {
-              schema: { $ref: 'AuthSignUp#' },
-              example: examples.authSignUp,
-            },
-          },
-        },
-        responses: {
-          200: {
-            description: 'User registered',
-            content: {
-              'application/json': {
-                schema: { $ref: 'AuthUserResponse#' },
-                example: examples.authUser,
-              },
-            },
-          },
-          400: {
-            description: 'Invalid registration payload',
-            content: {
-              'application/json': {
-                schema: { $ref: 'AuthError#' },
-                example: {
-                  message: 'User already exists',
-                  code: 'USER_ALREADY_EXISTS',
-                  status: 400,
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-    '/auth/sign-in/email': {
-      post: {
-        tags: ['auth'],
-        summary: 'Sign in with email and password',
-        description:
-          'Authenticates a user and returns the user profile while setting the session cookie.',
-        requestBody: {
-          required: true,
-          content: {
-            'application/json': {
-              schema: { $ref: 'AuthCredentials#' },
-              example: examples.authSignIn,
-            },
-          },
-        },
-        responses: {
-          200: {
-            description: 'User authenticated',
-            content: {
-              'application/json': {
-                schema: { $ref: 'AuthUserResponse#' },
-                example: examples.authUser,
-              },
-            },
-          },
-          401: {
-            description: 'Invalid credentials',
-            content: {
-              'application/json': {
-                schema: { $ref: 'AuthError#' },
-                example: examples.authError,
-              },
-            },
-          },
-        },
-      },
-    },
-    '/auth/sign-out': {
-      post: {
-        tags: ['auth'],
-        summary: 'Sign out the current session',
-        description: 'Clears the session cookie for the authenticated user.',
-        security: authCookieSecurity,
-        responses: {
-          200: {
-            description: 'Session cleared',
-            content: {
-              'application/json': {
-                schema: { $ref: 'AuthSignOutResponse#' },
-                example: examples.authSignOut,
-              },
-            },
-          },
-          401: {
-            description: 'No active session',
-            content: {
-              'application/json': {
-                schema: { $ref: 'AuthError#' },
-                example: {
-                  message: 'Unauthorized',
-                  code: 'UNAUTHORIZED',
-                  status: 401,
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-    '/auth/session': {
-      get: {
-        tags: ['auth'],
-        summary: 'Fetch the current auth session',
-        description:
-          'Returns the Better Auth session and user. This endpoint is cookie-based; send the session cookie to retrieve an authenticated session.',
-        security: authCookieSecurity,
-        responses: {
-          200: {
-            description: 'Authenticated session data',
-            content: {
-              'application/json': {
-                schema: { $ref: 'AuthSessionResponse#' },
-                example: examples.authSession,
-              },
-            },
-          },
-        },
-      },
-    },
-    '/auth/change-password': {
-      post: {
-        tags: ['auth'],
-        summary: 'Change the authenticated user password',
-        description:
-          'Updates the password for the current user. Requires the current password for verification.',
-        security: authCookieSecurity,
-        requestBody: {
-          required: true,
-          content: {
-            'application/json': {
-              schema: { $ref: 'AuthChangePassword#' },
-              example: examples.authChangePassword,
-            },
-          },
-        },
-        responses: {
-          200: {
-            description: 'Password updated',
-            content: {
-              'application/json': {
-                schema: { type: 'object', properties: { success: { type: 'boolean' } } },
-                example: { success: true },
-              },
-            },
-          },
-          401: {
-            description: 'Unauthorized or invalid current password',
-            content: {
-              'application/json': {
-                schema: { $ref: 'AuthError#' },
-                example: {
-                  message: 'Invalid password',
-                  code: 'INVALID_PASSWORD',
-                  status: 401,
-                },
-              },
-            },
-          },
-          403: {
-            description: 'Session is not fresh — recent sign-in required',
-            content: {
-              'application/json': {
-                schema: { $ref: 'ErrorResponse#' },
-                example: { message: 'Please sign in again to continue.' },
-              },
-            },
-          },
-        },
-      },
-    },
-  };
-}
 
 export async function registerOpenApi(app: FastifyInstance) {
   for (const schema of sharedSchemas) {
