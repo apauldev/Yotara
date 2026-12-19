@@ -6,9 +6,6 @@ import {
   LABEL_ICON_KEYS,
   NOTIFICATION_TYPES,
   PRIORITIES,
-  PROJECT_COLORS,
-  PROJECT_KINDS,
-  RECURRENCE_FREQUENCIES,
   TASK_STATUSES,
   WORKSPACE_MODES,
   YOTARA_IMPORT_MAX_LABELS,
@@ -29,153 +26,32 @@ import {
   paginationMetaSchema,
   timeOfDaySchema,
 } from './schemas/common.js';
+import {
+  taskSchema,
+  createTaskSchema,
+  updateTaskSchema,
+  batchTaskPatchSchema,
+  batchUpdateTasksSchema,
+  recurrenceFrequencySchema,
+  recurrenceRuleSchema,
+  paginatedTasksResponseSchema,
+} from './schemas/tasks.js';
+import {
+  projectColorSchema,
+  projectKindSchema,
+  projectSchema,
+  createProjectSchema,
+  updateProjectSchema,
+  reorderProjectsSchema,
+  projectsListResponseSchema,
+  projectSectionSchema,
+  createProjectSectionSchema,
+  updateProjectSectionSchema,
+  reorderProjectSectionsSchema,
+  projectSectionsListResponseSchema,
+} from './schemas/projects.js';
 
 export { authCookieSecurity, errorResponseSchema, idParamSchema } from './schemas/common.js';
-
-const taskSchema = {
-  $id: 'Task',
-  type: 'object',
-  required: ['id', 'title', 'status', 'priority', 'completed', 'order', 'createdAt', 'updatedAt'],
-  properties: {
-    id: { type: 'string', format: 'uuid' },
-    title: { type: 'string' },
-    description: { type: 'string' },
-    status: {
-      type: 'string',
-      enum: [...TASK_STATUSES],
-    },
-    priority: {
-      type: 'string',
-      enum: [...PRIORITIES],
-    },
-    completed: { type: 'boolean' },
-    dueDate: { type: 'string', format: 'date' },
-    dueTime: timeOfDaySchema,
-    simpleMode: { type: 'boolean' },
-    projectId: { type: 'string', format: 'uuid' },
-    sectionId: { type: 'string', format: 'uuid' },
-    parentId: { type: 'string' },
-    recurrenceRule: { $ref: 'RecurrenceRule#' },
-    baseTaskId: { type: 'string' },
-    subtaskCount: { type: 'integer', minimum: 0 },
-    subtaskCompletedCount: { type: 'integer', minimum: 0 },
-    archivedAt: { type: 'string', format: 'date-time' },
-    deletedAt: { type: 'string', format: 'date-time' },
-    deletedProjectName: { type: 'string' },
-    permanentArchive: { type: 'boolean' },
-    labels: {
-      type: 'array',
-      items: { type: 'string' },
-    },
-    order: { type: 'integer' },
-    createdAt: dateTimeSchema,
-    updatedAt: dateTimeSchema,
-  },
-} as const;
-
-const createTaskSchema = {
-  $id: 'CreateTaskDto',
-  type: 'object',
-  required: ['title'],
-  properties: {
-    title: nonEmptyTextSchema,
-    description: { type: 'string' },
-    status: {
-      type: 'string',
-      enum: [...TASK_STATUSES],
-    },
-    priority: {
-      type: 'string',
-      enum: [...PRIORITIES],
-    },
-    dueDate: { type: 'string', format: 'date' },
-    dueTime: timeOfDaySchema,
-    simpleMode: { type: 'boolean' },
-    projectId: {
-      anyOf: [{ type: 'string', format: 'uuid' }, { type: 'null' }],
-    },
-    sectionId: {
-      anyOf: [{ type: 'string', format: 'uuid' }, { type: 'null' }],
-    },
-    parentId: { type: 'string' },
-    recurrenceRule: { $ref: 'RecurrenceRule#' },
-    labels: {
-      type: 'array',
-      maxItems: 50,
-      items: { type: 'string' },
-    },
-    subtasks: {
-      type: 'array',
-      maxItems: 50,
-      items: {
-        type: 'object',
-        required: ['title'],
-        properties: {
-          title: { type: 'string' },
-          completed: { type: 'boolean' },
-        },
-      },
-    },
-  },
-  additionalProperties: false,
-} as const;
-
-const updateTaskSchema = {
-  $id: 'UpdateTaskDto',
-  type: 'object',
-  properties: {
-    title: nonEmptyTextSchema,
-    description: { type: 'string' },
-    status: {
-      type: 'string',
-      enum: [...TASK_STATUSES],
-    },
-    priority: {
-      type: 'string',
-      enum: [...PRIORITIES],
-    },
-    dueDate: {
-      anyOf: [{ type: 'string', format: 'date' }, { type: 'null' }],
-    },
-    dueTime: {
-      anyOf: [timeOfDaySchema, { type: 'null' }],
-    },
-    simpleMode: { type: 'boolean' },
-    projectId: {
-      anyOf: [{ type: 'string', format: 'uuid' }, { type: 'null' }],
-    },
-    sectionId: {
-      anyOf: [{ type: 'string', format: 'uuid' }, { type: 'null' }],
-    },
-    parentId: {
-      anyOf: [{ type: 'string' }, { type: 'null' }],
-    },
-    recurrenceRule: {
-      anyOf: [{ $ref: 'RecurrenceRule#' }, { type: 'null' }],
-    },
-    labels: {
-      type: 'array',
-      maxItems: 50,
-      items: { type: 'string' },
-    },
-    completed: { type: 'boolean' },
-    order: { type: 'integer' },
-    permanentArchive: { type: 'boolean' },
-    subtasks: {
-      type: 'array',
-      maxItems: 50,
-      items: {
-        type: 'object',
-        required: ['title'],
-        properties: {
-          title: { type: 'string' },
-          completed: { type: 'boolean' },
-        },
-      },
-    },
-  },
-  additionalProperties: false,
-} as const;
 
 const labelSchema = {
   $id: 'Label',
@@ -239,18 +115,6 @@ const labelMergeResultSchema = {
   properties: {
     movedTaskCount: { type: 'integer', minimum: 0 },
   },
-} as const;
-
-const projectColorSchema = {
-  $id: 'ProjectColor',
-  type: 'string',
-  enum: [...PROJECT_COLORS],
-} as const;
-
-const projectKindSchema = {
-  $id: 'ProjectKind',
-  type: 'string',
-  enum: [...PROJECT_KINDS],
 } as const;
 
 const calendarSourceSchema = {
@@ -382,42 +246,6 @@ const calendarSyncStatusSchema = {
   },
 } as const;
 
-const projectSchema = {
-  $id: 'Project',
-  type: 'object',
-  required: [
-    'id',
-    'name',
-    'kind',
-    'sortOrder',
-    'pinned',
-    'ownerId',
-    'taskCount',
-    'completedTaskCount',
-    'openTaskCount',
-    'createdAt',
-    'updatedAt',
-  ],
-  properties: {
-    id: { type: 'string', format: 'uuid' },
-    name: { type: 'string' },
-    description: { type: 'string' },
-    color: { $ref: 'ProjectColor#' },
-    kind: { $ref: 'ProjectKind#' },
-    targetDate: { anyOf: [{ type: 'string', format: 'date' }, { type: 'null' }] },
-    completedAt: { anyOf: [dateTimeSchema, { type: 'null' }] },
-    archivedAt: { anyOf: [dateTimeSchema, { type: 'null' }] },
-    sortOrder: { type: 'integer' },
-    pinned: { type: 'boolean' },
-    ownerId: { type: 'string' },
-    taskCount: { type: 'integer', minimum: 0 },
-    completedTaskCount: { type: 'integer', minimum: 0 },
-    openTaskCount: { type: 'integer', minimum: 0 },
-    createdAt: dateTimeSchema,
-    updatedAt: dateTimeSchema,
-  },
-} as const;
-
 const appUserSchema = {
   $id: 'AppUser',
   type: 'object',
@@ -450,191 +278,6 @@ const appUserSchema = {
     captureBehavior: { type: 'string', enum: [...CAPTURE_BEHAVIORS] },
     createdAt: dateTimeSchema,
     updatedAt: dateTimeSchema,
-  },
-} as const;
-
-const createProjectSchema = {
-  $id: 'CreateProjectDto',
-  type: 'object',
-  required: ['name'],
-  properties: {
-    name: nonEmptyTextSchema,
-    description: { type: 'string' },
-    color: { $ref: 'ProjectColor#' },
-    kind: { $ref: 'ProjectKind#' },
-    targetDate: { anyOf: [{ type: 'string', format: 'date' }, { type: 'null' }] },
-    pinned: { type: 'boolean' },
-  },
-  additionalProperties: false,
-} as const;
-
-const updateProjectSchema = {
-  $id: 'UpdateProjectDto',
-  type: 'object',
-  properties: {
-    name: nonEmptyTextSchema,
-    description: { anyOf: [{ type: 'string' }, { type: 'null' }] },
-    color: { anyOf: [{ $ref: 'ProjectColor#' }, { type: 'null' }] },
-    kind: { $ref: 'ProjectKind#' },
-    targetDate: { anyOf: [{ type: 'string', format: 'date' }, { type: 'null' }] },
-    pinned: { type: 'boolean' },
-    sortOrder: { type: 'integer' },
-  },
-  additionalProperties: false,
-} as const;
-
-const batchTaskPatchSchema = {
-  $id: 'BatchTaskPatchDto',
-  type: 'object',
-  minProperties: 1,
-  properties: {
-    status: {
-      type: 'string',
-      enum: [...TASK_STATUSES],
-    },
-    priority: {
-      type: 'string',
-      enum: [...PRIORITIES],
-    },
-    dueDate: {
-      anyOf: [{ type: 'string', format: 'date' }, { type: 'null' }],
-    },
-    dueTime: {
-      anyOf: [timeOfDaySchema, { type: 'null' }],
-    },
-    projectId: {
-      anyOf: [{ type: 'string', format: 'uuid' }, { type: 'null' }],
-    },
-    sectionId: {
-      anyOf: [{ type: 'string', format: 'uuid' }, { type: 'null' }],
-    },
-    labels: {
-      type: 'array',
-      maxItems: 50,
-      items: { type: 'string' },
-    },
-    completed: { type: 'boolean' },
-  },
-  additionalProperties: false,
-} as const;
-
-const batchUpdateTasksSchema = {
-  $id: 'BatchUpdateTasksDto',
-  type: 'object',
-  required: ['taskIds', 'patch'],
-  properties: {
-    taskIds: {
-      type: 'array',
-      items: { type: 'string', format: 'uuid' },
-      minItems: 1,
-      maxItems: 100,
-      uniqueItems: true,
-    },
-    patch: { $ref: 'BatchTaskPatchDto#' },
-  },
-  additionalProperties: false,
-} as const;
-
-const reorderProjectsSchema = {
-  $id: 'ReorderProjectsDto',
-  type: 'object',
-  required: ['ids'],
-  properties: {
-    ids: {
-      type: 'array',
-      items: { type: 'string' },
-      minItems: 1,
-      uniqueItems: true,
-    },
-  },
-  additionalProperties: false,
-} as const;
-
-const projectsListResponseSchema = {
-  $id: 'ProjectsListResponse',
-  type: 'array',
-  items: { $ref: 'Project#' },
-} as const;
-
-const projectSectionSchema = {
-  $id: 'ProjectSection',
-  type: 'object',
-  required: [
-    'id',
-    'projectId',
-    'name',
-    'sortOrder',
-    'taskCount',
-    'completedTaskCount',
-    'openTaskCount',
-    'createdAt',
-    'updatedAt',
-  ],
-  properties: {
-    id: { type: 'string', format: 'uuid' },
-    projectId: { type: 'string', format: 'uuid' },
-    name: { type: 'string' },
-    sortOrder: { type: 'integer' },
-    taskCount: { type: 'integer', minimum: 0 },
-    completedTaskCount: { type: 'integer', minimum: 0 },
-    openTaskCount: { type: 'integer', minimum: 0 },
-    createdAt: dateTimeSchema,
-    updatedAt: dateTimeSchema,
-  },
-} as const;
-
-const createProjectSectionSchema = {
-  $id: 'CreateProjectSectionDto',
-  type: 'object',
-  required: ['name'],
-  properties: {
-    name: nonEmptyTextSchema,
-  },
-  additionalProperties: false,
-} as const;
-
-const updateProjectSectionSchema = {
-  $id: 'UpdateProjectSectionDto',
-  type: 'object',
-  properties: {
-    name: nonEmptyTextSchema,
-    sortOrder: { type: 'integer' },
-  },
-  additionalProperties: false,
-} as const;
-
-const reorderProjectSectionsSchema = {
-  $id: 'ReorderProjectSectionsDto',
-  type: 'object',
-  required: ['projectId', 'ids'],
-  properties: {
-    projectId: { type: 'string', format: 'uuid' },
-    ids: {
-      type: 'array',
-      items: { type: 'string', format: 'uuid' },
-      minItems: 1,
-      uniqueItems: true,
-    },
-  },
-  additionalProperties: false,
-} as const;
-
-const projectSectionsListResponseSchema = {
-  $id: 'ProjectSectionsListResponse',
-  type: 'array',
-  items: { $ref: 'ProjectSection#' },
-} as const;
-
-const paginatedTasksResponseSchema = {
-  $id: 'PaginatedTasksResponse',
-  type: 'object',
-  required: ['data', 'meta'],
-  properties: {
-    data: {
-      type: 'array',
-      items: { $ref: 'Task#' },
-    },
-    meta: { $ref: 'PaginationMeta#' },
   },
 } as const;
 
@@ -840,27 +483,6 @@ const authErrorSchema = {
     status: { type: 'integer' },
   },
   additionalProperties: true,
-} as const;
-
-const recurrenceFrequencySchema = {
-  $id: 'RecurrenceFrequency',
-  type: 'string',
-  enum: [...RECURRENCE_FREQUENCIES],
-} as const;
-
-const recurrenceRuleSchema = {
-  $id: 'RecurrenceRule',
-  type: 'object',
-  required: ['frequency', 'interval'],
-  properties: {
-    frequency: { $ref: 'RecurrenceFrequency#' },
-    interval: { type: 'integer', minimum: 1 },
-    endDate: { type: 'string', format: 'date' },
-    daysOfWeek: {
-      type: 'array',
-      items: { type: 'integer', minimum: 0, maximum: 6 },
-    },
-  },
 } as const;
 
 const notificationSchema = {
