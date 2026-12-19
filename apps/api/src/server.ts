@@ -1,4 +1,4 @@
-import Fastify from 'fastify';
+import Fastify, { type RouteOptions } from 'fastify';
 import { CONTENT_SECURITY_POLICY as DEFAULT_CONTENT_SECURITY_POLICY } from '@yotara/shared';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -44,6 +44,8 @@ const SECURITY_HEADERS: Record<string, string> = {
 
 export interface BuildAppOptions {
   originCheck?: OriginCheckOptions;
+  /** Test-only route introspection: observes every route as it is registered. */
+  onRoute?: (routeOptions: RouteOptions) => void;
 }
 
 export async function buildApp(options: BuildAppOptions = {}) {
@@ -58,6 +60,11 @@ export async function buildApp(options: BuildAppOptions = {}) {
   // Direct API deployments default to no proxy trust, so client-supplied
   // X-Forwarded-For headers cannot control rate-limit or auth-abuse keys.
   const app = Fastify({ logger: true, trustProxy: getTrustedProxy() });
+
+  // Registered before any plugin/route so introspection sees every route.
+  if (options.onRoute) {
+    app.addHook('onRoute', options.onRoute);
+  }
 
   await registerOpenApi(app);
   await app.register(corsPlugin);
