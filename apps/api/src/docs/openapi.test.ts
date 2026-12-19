@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 import test, { after, before, describe } from 'node:test';
 import type { FastifyInstance, RouteOptions } from 'fastify';
+import { Ajv2020 } from 'ajv/dist/2020.js';
+import * as addFormatsModule from 'ajv-formats';
 import {
   CAPTURE_BEHAVIORS,
   LABEL_ICON_KEYS,
@@ -17,9 +19,15 @@ import {
   WORKSPACE_MODES,
 } from '@yotara/shared';
 
+// db/client.ts binds its client at import time, so every app built in this
+// process shares the first DATABASE_URL's file. Use one file for the whole
+// file (deleted only by the contract suite's after()); deleting it between
+// tests breaks WAL writes on the still-open singleton connection.
+const OPENAPI_TEST_DB_FILE = join(tmpdir(), `yotara-openapi-test-${randomUUID()}.db`);
+
 async function createTestApp() {
   const previousNodeEnv = process.env['NODE_ENV'];
-  const dbFile = join(tmpdir(), `yotara-openapi-test-${randomUUID()}.db`);
+  const dbFile = OPENAPI_TEST_DB_FILE;
   process.env['DATABASE_URL'] = dbFile;
   process.env['BETTER_AUTH_SECRET'] = 'test-secret-with-enough-entropy-1234567890';
   process.env['APP_BASE_URL'] = 'http://localhost:3000';
@@ -34,7 +42,7 @@ async function createTestApp() {
     app,
     async cleanup() {
       await app.close();
-      rmSync(dbFile, { force: true });
+      // Intentionally no rmSync(dbFile): see OPENAPI_TEST_DB_FILE above.
       if (previousNodeEnv === undefined) {
         delete process.env['NODE_ENV'];
       } else {
@@ -251,16 +259,51 @@ function collectPropertyEnums(node: unknown, property: string, out: string[][]):
   for (const value of Object.values(obj)) collectPropertyEnums(value, property, out);
 }
 
+type CompiledValidator = ReturnType<InstanceType<typeof Ajv2020>['compile']>;
+
+const addFormats = (
+  addFormatsModule as unknown as { default: (ajv: InstanceType<typeof Ajv2020>) => void }
+).default;
+
+/**
+ * Rewrite emitted-spec $refs to a local $defs registry so Ajv can resolve
+ * them: `#/components/schemas/def-N` (generated paths) and bare `Name#`
+ * (hand-merged auth paths, resolved via the component `title`).
+ */
+function rewriteSpecRefs(node: unknown, titleToDef: Map<string, string>): unknown {
+  if (Array.isArray(node)) return node.map((item) => rewriteSpecRefs(item, titleToDef));
+  if (node && typeof node === 'object') {
+    const out: AnyObject = {};
+    for (const [key, value] of Object.entries(node)) {
+      if (key === '$ref' && typeof value === 'string') {
+        if (value.startsWith('#/components/schemas/')) {
+          out[key] = `#/$defs/${value.slice('#/components/schemas/'.length)}`;
+        } else if (value.endsWith('#') && titleToDef.has(value.slice(0, -1))) {
+          out[key] = `#/$defs/${titleToDef.get(value.slice(0, -1))}`;
+        } else {
+          out[key] = value;
+        }
+      } else {
+        out[key] = rewriteSpecRefs(value, titleToDef);
+      }
+    }
+    return out;
+  }
+  return node;
+}
+
 describe('openapi contract', () => {
   let app: FastifyInstance;
   let spec: AnyObject;
   let routes: RouteOptions[] = [];
   let dbFile = '';
   let previousNodeEnv: string | undefined;
+  let ajv: InstanceType<typeof Ajv2020>;
+  let compileSpecSchema: (schema: unknown) => CompiledValidator;
 
   before(async () => {
     previousNodeEnv = process.env['NODE_ENV'];
-    dbFile = join(tmpdir(), `yotara-openapi-contract-${randomUUID()}.db`);
+    dbFile = OPENAPI_TEST_DB_FILE;
     process.env['DATABASE_URL'] = dbFile;
     process.env['BETTER_AUTH_SECRET'] = 'test-secret-with-enough-entropy-1234567890';
     process.env['APP_BASE_URL'] = 'http://localhost:3000';
@@ -273,11 +316,38 @@ describe('openapi contract', () => {
     const response = await app.inject({ method: 'GET', url: '/docs/openapi.json' });
     assert.equal(response.statusCode, 200);
     spec = response.json();
+
+    ajv = new Ajv2020({ strict: false, allErrors: true });
+    addFormats(ajv);
+    const componentSchemas = (spec.components?.schemas ?? {}) as AnyObject;
+    const titleToDef = new Map<string, string>();
+    for (const [name, schema] of Object.entries(componentSchemas)) {
+      if (
+        schema &&
+        typeof schema === 'object' &&
+        typeof (schema as AnyObject)['title'] === 'string'
+      ) {
+        titleToDef.set((schema as AnyObject)['title'], name);
+      }
+    }
+    const defs = rewriteSpecRefs(componentSchemas, titleToDef) as AnyObject;
+    const compiled = new Map<string, CompiledValidator>();
+    compileSpecSchema = (schema: unknown) => {
+      const key = JSON.stringify(schema);
+      const cached = compiled.get(key);
+      if (cached) return cached;
+      const rewritten = rewriteSpecRefs(schema, titleToDef) as AnyObject;
+      const validator = ajv.compile({ ...rewritten, $defs: defs });
+      compiled.set(key, validator);
+      return validator;
+    };
   });
 
   after(async () => {
     await app.close();
     rmSync(dbFile, { force: true });
+    rmSync(`${dbFile}-wal`, { force: true });
+    rmSync(`${dbFile}-shm`, { force: true });
     if (previousNodeEnv === undefined) delete process.env['NODE_ENV'];
     else process.env['NODE_ENV'] = previousNodeEnv;
     delete process.env['DATABASE_URL'];
@@ -387,5 +457,142 @@ describe('openapi contract', () => {
       );
     }
     expectPropertyEnums('type', NOTIFICATION_TYPES);
+  });
+
+  test('operation examples validate against their schemas', () => {
+    // Pre-existing stale examples (schema fields added after the examples
+    // were written). Each entry is narrowly keyed and must be removed when
+    // the underlying example is fixed; stale entries fail this test.
+    const allowlist = new Map<string, string>([
+      ['GET /me response 200', 'example user omits required passwordSetupRequired'],
+      ['GET /projects response 200', 'example project omits required kind, sortOrder, pinned'],
+      ['POST /projects response 201', 'example project omits required kind, sortOrder, pinned'],
+      ['GET /projects/{id} response 200', 'example project omits required kind, sortOrder, pinned'],
+      [
+        'PATCH /projects/{id} response 200',
+        'example project omits required kind, sortOrder, pinned',
+      ],
+      [
+        'GET /tasks/search response 200',
+        'example project omits required kind, sortOrder, pinned; example label id is not a uuid',
+      ],
+      [
+        'POST /auth/change-password response 403',
+        'schema $ref ErrorResponse# does not resolve (see $ref integrity test)',
+      ],
+    ]);
+    const allowlistHits = new Set<string>();
+    const failures: string[] = [];
+    let validated = 0;
+
+    const check = (id: string, content: AnyObject) => {
+      if (!('example' in content)) return;
+      if (!content['schema']) return; // example-only content; nothing to validate against
+      try {
+        const validate = compileSpecSchema(content['schema']);
+        validated += 1;
+        if (validate(content['example'])) return;
+        if (allowlist.has(id)) allowlistHits.add(id);
+        else failures.push(`${id}: ${ajv.errorsText(validate.errors)}`);
+      } catch (error) {
+        if (allowlist.has(id)) allowlistHits.add(id);
+        else failures.push(`${id}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    };
+
+    for (const [path, methods] of Object.entries(spec.paths ?? {})) {
+      for (const [method, operation] of Object.entries(methods as AnyObject)) {
+        const op = operation as AnyObject;
+        const upper = method.toUpperCase();
+        const requestContent = op['requestBody']?.['content']?.['application/json'];
+        if (requestContent) check(`${upper} ${path} requestBody`, requestContent);
+        for (const [status, response] of Object.entries(op['responses'] ?? {})) {
+          const content = (response as AnyObject)?.['content']?.['application/json'];
+          if (content) check(`${upper} ${path} response ${status}`, content);
+        }
+      }
+    }
+
+    assert.ok(validated > 0, 'expected at least one validated example');
+    assert.deepEqual(failures, []);
+    for (const id of allowlist.keys()) {
+      assert.ok(allowlistHits.has(id), `stale example allowlist entry (no longer failing): ${id}`);
+    }
+  });
+
+  test('live responses validate against their operation schemas', async () => {
+    const expectValid = (label: string, schema: unknown, value: unknown) => {
+      assert.ok(schema, `${label}: no response schema in spec`);
+      const validate = compileSpecSchema(schema);
+      assert.ok(
+        validate(value),
+        `${label} violates its OpenAPI schema: ${ajv.errorsText(validate.errors)}`,
+      );
+    };
+
+    const callAndValidate = async (
+      method: 'GET' | 'POST' | 'PATCH',
+      specPath: string,
+      url: string,
+      status: number,
+      options: { cookie?: string; payload?: AnyObject } = {},
+    ) => {
+      const response = await app.inject({
+        method,
+        url,
+        ...(options.cookie ? { headers: { cookie: options.cookie } } : {}),
+        ...(options.payload !== undefined ? { payload: options.payload } : {}),
+      });
+      assert.equal(response.statusCode, status, `${method} ${url} status`);
+      const body = response.json();
+      const schema =
+        spec.paths?.[specPath]?.[method.toLowerCase()]?.responses?.[String(status)]?.content?.[
+          'application/json'
+        ]?.schema;
+      expectValid(`${method} ${url} ${status}`, schema, body);
+      return body as AnyObject;
+    };
+
+    const { auth } = await import('../lib/auth.js');
+    const signUp = await auth.api.signUpEmail({
+      body: {
+        email: `contract-${randomUUID()}@example.com`,
+        password: 'Password123!',
+        name: 'Contract',
+      },
+      asResponse: true,
+    });
+    assert.equal(signUp.status, 200);
+    const cookie = signUp.headers.get('set-cookie');
+    assert.ok(cookie);
+
+    await callAndValidate('GET', '/health', '/health', 200);
+    await callAndValidate('GET', '/me', '/me', 200, { cookie });
+
+    const project = await callAndValidate('POST', '/projects', '/projects', 201, {
+      cookie,
+      payload: { name: 'Contract Project', color: 'teal' },
+    });
+    assert.equal(typeof project['id'], 'string');
+    await callAndValidate('GET', '/projects', '/projects', 200, { cookie });
+    await callAndValidate('PATCH', '/projects/{id}', `/projects/${project['id']}`, 200, {
+      cookie,
+      payload: { name: 'Contract Project Renamed' },
+    });
+
+    const task = await callAndValidate('POST', '/tasks', '/tasks', 201, {
+      cookie,
+      payload: { title: 'Contract task', priority: 'high', status: 'today' },
+    });
+    assert.equal(typeof task['id'], 'string');
+    await callAndValidate('GET', '/tasks', '/tasks', 200, { cookie });
+    await callAndValidate('PATCH', '/tasks/{id}', `/tasks/${task['id']}`, 200, {
+      cookie,
+      payload: { completed: true },
+    });
+
+    await callAndValidate('GET', '/tasks/search', '/tasks/search?q=Contract', 200, { cookie });
+    await callAndValidate('GET', '/labels', '/labels', 200, { cookie });
+    await callAndValidate('GET', '/notifications', '/notifications', 200, { cookie });
   });
 });
