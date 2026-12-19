@@ -443,19 +443,18 @@ describe('openapi contract', () => {
     expectPropertyEnums('captureBehavior', CAPTURE_BEHAVIORS);
     expectPropertyEnums('icon', LABEL_ICON_KEYS);
 
-    // @fastify/swagger emits $id schemas under generated def-N names, so the
-    // standalone enum schemas are matched by value rather than by name.
-    const pureEnums: string[][] = Object.values(schemas as AnyObject)
-      .filter((schema: AnyObject) => schema?.type === 'string' && Array.isArray(schema.enum))
-      .map((schema: AnyObject) => schema.enum);
-    for (const expected of [PROJECT_COLORS, PROJECT_KINDS, RECURRENCE_FREQUENCIES]) {
-      assert.ok(
-        pureEnums.some(
-          (enumValues) => JSON.stringify(enumValues) === JSON.stringify([...expected]),
-        ),
-        `no emitted enum component matches ${expected.join(', ')}`,
-      );
+    // @fastify/swagger emits $id schemas under generated def-N names but
+    // preserves the original $id as the component `title` — match by title
+    // so the assertion stays exact even if two enum schemas share values.
+    const byTitle = new Map<string, AnyObject>();
+    for (const schema of Object.values(schemas as AnyObject)) {
+      if (schema && typeof schema === 'object' && typeof schema.title === 'string') {
+        byTitle.set(schema.title, schema);
+      }
     }
+    assert.deepEqual(byTitle.get('ProjectColor')?.enum, [...PROJECT_COLORS]);
+    assert.deepEqual(byTitle.get('ProjectKind')?.enum, [...PROJECT_KINDS]);
+    assert.deepEqual(byTitle.get('RecurrenceFrequency')?.enum, [...RECURRENCE_FREQUENCIES]);
     expectPropertyEnums('type', NOTIFICATION_TYPES);
   });
 
