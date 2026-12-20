@@ -533,7 +533,18 @@ function ensureSqliteSchema(sqlite: Database.Database): void {
       `);
     }
 
-    sqlite.exec(`CREATE INDEX IF NOT EXISTS idx_tasks_parent_id ON tasks(parent_id)`);
+    // Subtask counting and cascade lookups filter by parent_id plus owner and
+    // soft-delete state. Without ANALYZE stats SQLite prefers (user_id, deleted_at)
+    // and scans every live task the user owns; this parent-first composite index
+    // seeks directly into one task's subtasks and also covers the top-level
+    // list/count filters. Keep it to three columns: adding `completed` widens
+    // the index and changes scan order, which slowed the unfiltered list query.
+    // The legacy single-column parent index is a prefix of this one, so drop it
+    // on upgraded databases.
+    sqlite.exec(`DROP INDEX IF EXISTS idx_tasks_parent_id`);
+    sqlite.exec(
+      `CREATE INDEX IF NOT EXISTS idx_tasks_parent_owner_deleted ON tasks(parent_id, user_id, deleted_at)`,
+    );
     sqlite.exec(`CREATE INDEX IF NOT EXISTS idx_tasks_base_task_id ON tasks(base_task_id)`);
     // Date-filtered views (calendar range, Today, Upcoming, Overdue) narrow by
     // owner and soft-delete state, then filter on `date(due_date)`. Index the

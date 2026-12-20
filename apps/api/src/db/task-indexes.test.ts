@@ -20,6 +20,7 @@ test('bootstrap creates the composite task indexes on due date and owner', () =>
     assert.ok(indexes.includes('idx_tasks_owner_deleted_due_date'));
     assert.ok(indexes.includes('idx_tasks_owner_deleted'));
     assert.ok(indexes.includes('idx_tasks_owner_project_order'));
+    assert.ok(indexes.includes('idx_tasks_parent_owner_deleted'));
   } finally {
     sqlite.close();
   }
@@ -75,6 +76,58 @@ test('a project task listing is answered with the project-order index', () => {
     );
   } finally {
     sqlite.close();
+  }
+});
+
+test('subtask count aggregation uses the parent/owner/deleted index', () => {
+  const { sqlite } = createDbClient(':memory:');
+  try {
+    const plan = sqlite
+      .prepare(
+        `EXPLAIN QUERY PLAN
+         SELECT COUNT(*) AS count,
+           COALESCE(SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END), 0) AS completed
+         FROM tasks
+         WHERE parent_id = ? AND user_id = ? AND deleted_at IS NULL`,
+      )
+      .all('parent-1', 'user-1') as Array<{ detail: string }>;
+
+    const detail = plan.map((row) => row.detail).join(' | ');
+    assert.match(detail, /idx_tasks_parent_owner_deleted/);
+  } finally {
+    sqlite.close();
+  }
+});
+
+test('bootstrap replaces the legacy parent index with the composite parent index', () => {
+  const dbFile = join(tmpdir(), `yotara-parent-index-${randomUUID()}.db`);
+  try {
+    const seeded = createDbClient(dbFile);
+    seeded.sqlite.close();
+
+    const legacy = new Database(dbFile);
+    legacy.exec(`
+      DROP INDEX idx_tasks_parent_owner_deleted;
+      CREATE INDEX idx_tasks_parent_id ON tasks(parent_id);
+    `);
+    legacy.close();
+
+    const { sqlite } = createDbClient(dbFile);
+    try {
+      const indexes = (
+        sqlite
+          .prepare(`SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'tasks'`)
+          .all() as Array<{ name: string }>
+      ).map((row) => row.name);
+      assert.ok(indexes.includes('idx_tasks_parent_owner_deleted'));
+      assert.ok(!indexes.includes('idx_tasks_parent_id'));
+    } finally {
+      sqlite.close();
+    }
+  } finally {
+    rmSync(dbFile, { force: true });
+    rmSync(`${dbFile}-wal`, { force: true });
+    rmSync(`${dbFile}-shm`, { force: true });
   }
 });
 
