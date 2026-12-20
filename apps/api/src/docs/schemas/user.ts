@@ -54,18 +54,15 @@ export const userSchema = {
     name: { type: 'string' },
     image: { anyOf: [{ type: 'string', maxLength: 200000 }, { type: 'null' }] },
     emailVerified: { type: 'boolean' },
+    passwordSetupRequired: { type: 'boolean' },
     workspaceMode: {
       anyOf: [{ type: 'string', enum: [...WORKSPACE_MODES] }, { type: 'null' }],
     },
     onboardingCompleted: { type: 'boolean' },
     archiveAutoDelete: { type: 'boolean' },
     captureBehavior: { type: 'string', enum: [...CAPTURE_BEHAVIORS] },
-    createdAt: {
-      anyOf: [{ type: 'string', format: 'date-time' }, { type: 'integer' }],
-    },
-    updatedAt: {
-      anyOf: [{ type: 'string', format: 'date-time' }, { type: 'integer' }],
-    },
+    createdAt: authTimestampSchema,
+    updatedAt: authTimestampSchema,
   },
 } as const;
 

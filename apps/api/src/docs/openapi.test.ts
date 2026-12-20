@@ -92,7 +92,7 @@ test('openapi endpoint exposes documented app and auth routes', async () => {
     assert.ok(spec.paths['/auth/sign-up/email']);
     assert.ok(spec.paths['/auth/sign-in/email']);
     assert.ok(spec.paths['/auth/sign-out']);
-    assert.ok(spec.paths['/auth/session']);
+    assert.ok(spec.paths['/auth/get-session']);
 
     assert.deepEqual(spec.paths['/tasks'].get.security, [{ cookieAuth: [] }]);
     assert.ok(spec.components.securitySchemes.cookieAuth);
@@ -152,7 +152,7 @@ test('openapi spec includes representative response contracts and examples', asy
     assert.ok(spec.paths['/tasks/{id}'].patch.responses['404']);
     assert.ok(spec.paths['/tasks/{id}'].delete.responses['404']);
     assert.ok(spec.paths['/auth/sign-in/email'].post.responses['401']);
-    assert.ok(spec.paths['/auth/session'].get.responses['200']);
+    assert.ok(spec.paths['/auth/get-session'].get.responses['200']);
 
     assert.equal(
       spec.paths['/projects'].post.responses['400'].content['application/json'].example.message,
@@ -644,9 +644,28 @@ describe('openapi contract', () => {
     await callAndValidate('DELETE', '/tasks/completed', '/tasks/completed', 200, { cookie });
 
     // Auth over HTTP (the session cookie above was minted out-of-band).
+    await callAndValidate('POST', '/auth/sign-up/email', '/auth/sign-up/email', 200, {
+      headers: { origin: 'http://localhost:4200' },
+      payload: {
+        email: `contract-signup-${randomUUID()}@example.com`,
+        password: 'Password123!',
+        name: 'Contract Signup',
+      },
+    });
     await callAndValidate('POST', '/auth/sign-in/email', '/auth/sign-in/email', 200, {
       headers: { origin: 'http://localhost:4200' },
       payload: { email: contractEmail, password: 'Password123!' },
+    });
+    await callAndValidate('GET', '/auth/get-session', '/auth/get-session', 200, { cookie });
+    await callAndValidate('GET', '/auth/get-session', '/auth/get-session', 200);
+    await callAndValidate('POST', '/auth/change-password', '/auth/change-password', 200, {
+      cookie,
+      headers: { origin: 'http://localhost:4200' },
+      payload: { currentPassword: 'Password123!', newPassword: 'NewPassword123!' },
+    });
+    await callAndValidate('POST', '/auth/sign-out', '/auth/sign-out', 200, {
+      cookie,
+      headers: { origin: 'http://localhost:4200' },
     });
   });
 });

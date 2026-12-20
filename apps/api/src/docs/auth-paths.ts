@@ -112,16 +112,16 @@ export function authPaths() {
         },
       },
     },
-    '/auth/session': {
+    '/auth/get-session': {
       get: {
         tags: ['auth'],
         summary: 'Fetch the current auth session',
         description:
-          'Returns the Better Auth session and user. This endpoint is cookie-based; send the session cookie to retrieve an authenticated session.',
+          'Returns the Better Auth session and user, or null when signed out. This endpoint is cookie-based; send the session cookie to retrieve an authenticated session.',
         security: authCookieSecurity,
         responses: {
           200: {
-            description: 'Authenticated session data',
+            description: 'Authenticated session data, or null when signed out',
             content: {
               'application/json': {
                 schema: { $ref: 'AuthSessionResponse#' },

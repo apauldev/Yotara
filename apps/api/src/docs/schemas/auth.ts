@@ -1,15 +1,16 @@
 export const authSessionResponseSchema = {
   $id: 'AuthSessionResponse',
-  type: 'object',
-  required: ['session', 'user'],
-  properties: {
-    session: {
-      anyOf: [{ $ref: 'Session#' }, { type: 'null' }],
+  anyOf: [
+    {
+      type: 'object',
+      required: ['session', 'user'],
+      properties: {
+        session: { $ref: 'Session#' },
+        user: { $ref: 'User#' },
+      },
     },
-    user: {
-      anyOf: [{ $ref: 'User#' }, { type: 'null' }],
-    },
-  },
+    { type: 'null' },
+  ],
 } as const;
 
 export const authCredentialsSchema = {
