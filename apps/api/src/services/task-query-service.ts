@@ -274,7 +274,7 @@ export async function getSubtaskCountsForTask(
   parentId: string,
   ownerId: string,
 ): Promise<{ count: number; completedCount: number }> {
-  const [row] = await db
+  const [{ count, completedCount }] = await db
     .select({
       count: sql<number>`count(*)`,
       completedCount: sql<number>`coalesce(sum(case when ${tasks.completed} = 1 then 1 else 0 end), 0)`,
@@ -282,8 +282,5 @@ export async function getSubtaskCountsForTask(
     .from(tasks)
     .where(and(eq(tasks.parentId, parentId), eq(tasks.userId, ownerId), isNull(tasks.deletedAt)));
 
-  return {
-    count: row?.count ?? 0,
-    completedCount: row?.completedCount ?? 0,
-  };
+  return { count, completedCount };
 }
