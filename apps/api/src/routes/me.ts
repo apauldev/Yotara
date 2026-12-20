@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
-import type { StarterContent } from '@yotara/shared';
+import type { CaptureBehavior, StarterContent, WorkspaceMode } from '@yotara/shared';
 import { db } from '../db/client.js';
 import { labels, projects, tasks, users } from '../db/schema.js';
 import { authCookieSecurity, errorResponseSchema, withJsonResponse } from '../docs/openapi.js';
@@ -107,10 +107,10 @@ export default async function meRoutes(fastify: FastifyInstance) {
 
   fastify.patch<{
     Body: {
-      workspaceMode?: 'personal' | 'team';
+      workspaceMode?: WorkspaceMode;
       onboardingCompleted?: boolean;
       archiveAutoDelete?: boolean;
-      captureBehavior?: 'quick' | 'capture';
+      captureBehavior?: CaptureBehavior;
       starterContent?: StarterContent;
       image?: string | null;
     };

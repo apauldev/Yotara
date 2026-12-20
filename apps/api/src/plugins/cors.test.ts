@@ -14,7 +14,7 @@ test('cors plugin allows configured auth origins with credentials', async () => 
   try {
     const response = await app.inject({
       method: 'OPTIONS',
-      url: '/auth/session',
+      url: '/auth/get-session',
       headers: {
         origin: 'https://app.example.com',
         'access-control-request-method': 'GET',

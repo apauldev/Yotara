@@ -1,5 +1,12 @@
 import type { FastifyInstance } from 'fastify';
-import type { CreateProjectDto, Project, Task, UpdateProjectDto } from '@yotara/shared';
+import {
+  PROJECT_LIST_STATUSES,
+  type CreateProjectDto,
+  type Project,
+  type ProjectListStatus,
+  type Task,
+  type UpdateProjectDto,
+} from '@yotara/shared';
 import {
   authCookieSecurity,
   errorResponseSchema,
@@ -28,7 +35,7 @@ export default async function projectRoutes(fastify: FastifyInstance) {
   fastify.addHook('preHandler', requireAuthenticatedUser);
 
   fastify.get<{
-    Querystring: { status?: 'active' | 'completed' | 'archived' | 'all' };
+    Querystring: { status?: ProjectListStatus };
     Reply: Project[] | { message: string };
   }>(
     '/projects',
@@ -42,7 +49,7 @@ export default async function projectRoutes(fastify: FastifyInstance) {
           properties: {
             status: {
               type: 'string',
-              enum: ['active', 'completed', 'archived', 'all'],
+              enum: [...PROJECT_LIST_STATUSES],
               description: 'Filter projects by lifecycle status',
             },
           },

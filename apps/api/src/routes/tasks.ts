@@ -1,5 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import {
+  PRIORITIES,
+  TASK_STATUSES,
   YOTARA_IMPORT_MAX_PAYLOAD_BYTES,
   type BatchUpdateTasksDto,
   type BatchUpdateTasksResponse,
@@ -236,7 +238,7 @@ export default async function taskRoutes(fastify: FastifyInstance) {
             includeSubtasks: { type: 'boolean', default: false },
             parentId: { type: 'string' },
             export: { type: 'boolean', default: false },
-            status: { type: 'string', enum: ['inbox', 'today', 'upcoming', 'done', 'archived'] },
+            status: { type: 'string', enum: [...TASK_STATUSES] },
             completed: { type: 'string', enum: ['true', 'false'] },
             overdue: { type: 'string', enum: ['true', 'false'] },
             hasDueDate: { type: 'string', enum: ['true', 'false'] },
@@ -262,7 +264,7 @@ export default async function taskRoutes(fastify: FastifyInstance) {
             },
             priority: {
               type: 'string',
-              enum: ['low', 'medium', 'high'],
+              enum: [...PRIORITIES],
               description: 'Only tasks with this priority',
             },
             deleted: {

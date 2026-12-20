@@ -54,7 +54,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
-export type CaptureBehavior = 'quick' | 'capture';
+export const CAPTURE_BEHAVIORS = ['quick', 'capture'] as const;
+export type CaptureBehavior = (typeof CAPTURE_BEHAVIORS)[number];
 
 /** A project created during onboarding. Colors/descriptions are optional. */
 export interface StarterProjectInput {
