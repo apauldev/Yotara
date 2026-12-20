@@ -25,10 +25,10 @@ Consolidated open items from Yotara's security, launch-hardening, code-quality, 
 ## 2. Code Quality & Architecture Debt
 
 ### 2.1 Backend (`apps/api`)
-- [ ] **OpenAPI vs. DTO contract (`BE-4`):** Derive OpenAPI schemas from types or add contract tests verifying `apps/api/src/docs/openapi.ts` (1,833 lines) matches `packages/shared/src/domain.ts`.
+- [ ] **OpenAPI vs. DTO contract (`BE-4`):** Contract tests now guard the emitted spec (`apps/api/src/docs/openapi.test.ts`: route coverage, `$ref` integrity, shared-enum parity incl. route parameters, example validity, representative live responses), and enum arrays are derived from `@yotara/shared`. Remaining: the domain schemas under `apps/api/src/docs/schemas/` are still hand-maintained literals — derive them from the shared DTO types (`packages/shared/src/domain.ts`) or extend live-response coverage to the remaining routes (auth session, calendar mutations, notification mutations).
 - [ ] **Search mapper deduplication (`BE-6`):** Reuse `task-mapper.ts` and project mappers in `apps/api/src/routes/search.ts` instead of maintaining duplicate row mappers.
 - [ ] **Standardize errors & auth guards (`BE-7`):** Standardize on `AppError` (replace the remaining ~44 `sendNotFound`/`sendBadRequest` calls) and remove unreachable `if (!request.userId)` branches in `routes/tasks.ts`.
-- [ ] **Split complexity hotspots (`BE-8`):** Break up `docs/openapi.ts`, `lib/calendar-parse.ts`, `db/client.ts`, `lib/calendar-fetch.ts`, and `routes/tasks.ts`.
+- [ ] **Split complexity hotspots (`BE-8`):** `docs/openapi.ts` is done (97-line entry point; schemas split under `docs/schemas/`). Remaining: break up `lib/calendar-parse.ts` (1,027 lines), `db/client.ts` (965), `routes/tasks.ts` (760), and `lib/calendar-fetch.ts` (719).
 - [ ] **API test isolation & factories (`BE-9`):** Extract shared `createAuthedApp()` / `signUpAndGetCookie()` helpers and make `db/test-db.ts` setup explicit instead of relying on import side effects.
 
 ### 2.2 Frontend (`apps/frontend`)
