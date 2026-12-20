@@ -120,6 +120,65 @@ const SEARCH_TASKS_SQL = `
   LIMIT 50 OFFSET 0
 `;
 
+const SEARCH_PROJECTS_SQL = `
+  SELECT
+    p.*,
+    COALESCE(tc.task_count, 0) AS task_count,
+    COALESCE(tc.completed_count, 0) AS completed_task_count,
+    COALESCE(tc.open_count, 0) AS open_task_count,
+    CASE WHEN LOWER(p.name) = ? THEN 120
+         WHEN LOWER(p.name) LIKE ? ESCAPE '\\' THEN 100
+         WHEN LOWER(p.name) LIKE ? ESCAPE '\\' THEN 80
+         ELSE 0 END
+    + CASE WHEN LOWER(p.description) LIKE ? ESCAPE '\\' THEN 35 ELSE 0 END
+    AS score
+  FROM projects p
+  LEFT JOIN (
+    SELECT project_id,
+      SUM(CASE WHEN status <> 'archived' THEN 1 ELSE 0 END) AS task_count,
+      SUM(CASE WHEN completed = 1 AND status <> 'archived' THEN 1 ELSE 0 END) AS completed_count,
+      SUM(CASE WHEN completed = 0 AND status <> 'archived' THEN 1 ELSE 0 END) AS open_count
+    FROM tasks
+    WHERE deleted_at IS NULL AND user_id = ?
+    GROUP BY project_id
+  ) tc ON p.id = tc.project_id
+  WHERE p.owner_id = ?
+    AND p.retired_at IS NULL
+    AND (
+      LOWER(p.name) LIKE ? ESCAPE '\\'
+      OR LOWER(p.description) LIKE ? ESCAPE '\\'
+    )
+  ORDER BY score DESC, p.updated_at DESC
+  LIMIT 50 OFFSET 0
+`;
+
+const SEARCH_LABELS_SQL = `
+  SELECT
+    l.*,
+    COALESCE(lc.task_count, 0) AS task_count,
+    COALESCE(lc.open_task_count, 0) AS open_task_count,
+    COALESCE(lc.completed_task_count, 0) AS completed_task_count,
+    CASE WHEN LOWER(l.name) = ? THEN 120
+         WHEN LOWER(l.name) LIKE ? ESCAPE '\\' THEN 100
+         WHEN LOWER(l.name) LIKE ? ESCAPE '\\' THEN 80
+         ELSE 0 END AS score
+  FROM labels l
+  LEFT JOIN (
+    SELECT tl.label_id,
+           COUNT(*) AS task_count,
+           SUM(CASE WHEN t.completed = 0 THEN 1 ELSE 0 END) AS open_task_count,
+           SUM(CASE WHEN t.completed = 1 THEN 1 ELSE 0 END) AS completed_task_count
+    FROM task_labels tl
+    JOIN tasks t ON t.id = tl.task_id
+    WHERE t.deleted_at IS NULL AND t.user_id = ?
+    GROUP BY tl.label_id
+  ) lc ON l.id = lc.label_id
+  WHERE l.user_id = ?
+    AND LOWER(l.name) LIKE ? ESCAPE '\\'
+  ORDER BY score DESC, l.name ASC
+  LIMIT 50 OFFSET 0
+`;
+
 const TASK_DETAIL_SQL = `
   SELECT * FROM tasks
   WHERE id = ? AND user_id = ? AND deleted_at IS NULL
@@ -249,7 +308,9 @@ async function main(): Promise<void> {
 
     const listStmt = client.sqlite.prepare(LIST_SQL);
     const countStmt = client.sqlite.prepare(COUNT_SQL);
-    const searchStmt = client.sqlite.prepare(SEARCH_TASKS_SQL);
+    const searchTasksStmt = client.sqlite.prepare(SEARCH_TASKS_SQL);
+    const searchProjectsStmt = client.sqlite.prepare(SEARCH_PROJECTS_SQL);
+    const searchLabelsStmt = client.sqlite.prepare(SEARCH_LABELS_SQL);
     const taskDetailStmt = client.sqlite.prepare(TASK_DETAIL_SQL);
     const taskLabelsStmt = client.sqlite.prepare(TASK_LABELS_SQL);
     const subtaskCountsStmt = client.sqlite.prepare(SUBTASK_COUNTS_SQL);
@@ -282,9 +343,43 @@ async function main(): Promise<void> {
       seedTasks(client.sqlite, seeded, target);
       seeded = target;
 
+      const searchTaskIds = (searchTasksStmt.all(...searchParams) as Array<{ id: string }>).map(
+        (row) => row.id,
+      );
+      const searchTaskLabelsStmt = client.sqlite.prepare(`
+        SELECT tl.task_id, tl.label_id, l.name AS label_name
+        FROM task_labels tl
+        INNER JOIN labels l ON l.id = tl.label_id AND l.user_id = ?
+        WHERE tl.task_id IN (${searchTaskIds.map(() => '?').join(', ')})
+      `);
+      const searchTaskLabelsParams = [BENCH_USER_ID, ...searchTaskIds];
+      const searchProjectsParams = [
+        query,
+        startsWithQuery,
+        likeQuery,
+        likeQuery,
+        BENCH_USER_ID,
+        BENCH_USER_ID,
+        likeQuery,
+        likeQuery,
+      ];
+      const searchLabelsParams = [
+        query,
+        startsWithQuery,
+        likeQuery,
+        BENCH_USER_ID,
+        BENCH_USER_ID,
+        likeQuery,
+      ];
+
       const listMs = measure(() => listStmt.all(BENCH_USER_ID));
       const countMs = measure(() => countStmt.get(BENCH_USER_ID));
-      const searchMs = measure(() => searchStmt.all(...searchParams));
+      const searchMs = measure(() => {
+        searchTasksStmt.all(...searchParams);
+        searchProjectsStmt.all(...searchProjectsParams);
+        searchLabelsStmt.all(...searchLabelsParams);
+        searchTaskLabelsStmt.all(...searchTaskLabelsParams);
+      });
       const detailMs = measure(() => {
         taskDetailStmt.get('task-0', BENCH_USER_ID);
         taskLabelsStmt.all(BENCH_USER_ID, 'task-0');
