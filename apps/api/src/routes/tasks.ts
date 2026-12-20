@@ -30,8 +30,8 @@ import {
   createTaskForOwner,
   cleanupExpiredArchivedTasks,
   deleteTaskForOwner,
+  getSubtaskCountsForTask,
   getTaskForOwner,
-  listSubtasks,
   listTasksForOwner,
   restoreTaskForOwner,
   toTask,
@@ -385,9 +385,9 @@ export default async function taskRoutes(fastify: FastifyInstance) {
       }
 
       const task = toTask(row, row.labels);
-      const subtasks = await listSubtasks(request.params.id, userId);
-      task.subtaskCount = subtasks.length;
-      task.subtaskCompletedCount = subtasks.filter((s) => s.completed).length;
+      const subtaskCounts = await getSubtaskCountsForTask(request.params.id, userId);
+      task.subtaskCount = subtaskCounts.count;
+      task.subtaskCompletedCount = subtaskCounts.completedCount;
 
       return task;
     },

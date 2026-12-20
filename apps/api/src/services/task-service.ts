@@ -4,7 +4,7 @@ export {
   listTasksForOwner,
   getTaskForOwnerSync,
   getTaskForOwner,
-  listSubtasks,
+  getSubtaskCountsForTask,
 } from './task-query-service.js';
 export {
   createTaskForOwner,

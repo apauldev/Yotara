@@ -156,6 +156,96 @@ test('tasks routes require auth and scope data to the current user', async () =>
   }
 });
 
+test('GET /tasks/:id returns aggregated subtask counts', async () => {
+  const ctx = await createAuthedApp();
+
+  try {
+    const cookie = await signUpAndGetCookie(`subtask-counts-${randomUUID()}@example.com`);
+    const otherCookie = await signUpAndGetCookie(
+      `subtask-counts-other-${randomUUID()}@example.com`,
+    );
+    const otherMe = await ctx.app.inject({
+      method: 'GET',
+      url: '/me',
+      headers: { cookie: otherCookie },
+    });
+    assert.equal(otherMe.statusCode, 200);
+    const otherUserId = otherMe.json().user.id as string;
+
+    const parentRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie },
+      payload: { title: 'Parent with subtasks', simpleMode: true },
+    });
+    assert.equal(parentRes.statusCode, 201);
+    const parentId = parentRes.json().id as string;
+
+    const emptyRes = await ctx.app.inject({
+      method: 'GET',
+      url: `/tasks/${parentId}`,
+      headers: { cookie },
+    });
+    assert.equal(emptyRes.statusCode, 200);
+    assert.equal(emptyRes.json().subtaskCount, 0);
+    assert.equal(emptyRes.json().subtaskCompletedCount, 0);
+
+    const createSubtask = async (title: string) => {
+      const res = await ctx.app.inject({
+        method: 'POST',
+        url: '/tasks',
+        headers: { cookie },
+        payload: { title, parentId, simpleMode: true },
+      });
+      assert.equal(res.statusCode, 201);
+      return res.json().id as string;
+    };
+
+    await createSubtask('Open subtask');
+    const completedId = await createSubtask('Completed subtask');
+    const completeRes = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/tasks/${completedId}`,
+      headers: { cookie },
+      payload: { completed: true },
+    });
+    assert.equal(completeRes.statusCode, 200);
+    const trashedId = await createSubtask('Trashed subtask');
+
+    const { db } = await import('../db/client.js');
+    const now = new Date().toISOString();
+    db.update(tasks).set({ deletedAt: now }).where(eq(tasks.id, trashedId)).run();
+    db.insert(tasks)
+      .values({
+        id: randomUUID(),
+        userId: otherUserId,
+        parentId,
+        title: 'Foreign subtask',
+        createdAt: now,
+        updatedAt: now,
+      })
+      .run();
+
+    const countsRes = await ctx.app.inject({
+      method: 'GET',
+      url: `/tasks/${parentId}`,
+      headers: { cookie },
+    });
+    assert.equal(countsRes.statusCode, 200);
+    assert.equal(countsRes.json().subtaskCount, 2);
+    assert.equal(countsRes.json().subtaskCompletedCount, 1);
+
+    const missingRes = await ctx.app.inject({
+      method: 'GET',
+      url: `/tasks/${randomUUID()}`,
+      headers: { cookie },
+    });
+    assert.equal(missingRes.statusCode, 404);
+  } finally {
+    await ctx.cleanup();
+  }
+});
+
 test('tasks list supports pagination and delete removes the row', async () => {
   const ctx = await createAuthedApp();
 

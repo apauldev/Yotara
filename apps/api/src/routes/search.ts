@@ -307,8 +307,8 @@ export default async function searchRoutes(fastify: FastifyInstance) {
             ? sql`t.deleted_at IS NULL`
             : sql`t.deleted_at IS NULL AND t.completed = 0`;
 
-      const [taskRows, projectRows, labelRows] = await Promise.all([
-        db.all<TaskSearchRow>(sql`
+      const { taskRows, projectRows, labelRows, taskLabelRows } = db.transaction((tx) => {
+        const taskRows = tx.all<TaskSearchRow>(sql`
           SELECT
             t.*,
             p.name AS project_name,
@@ -349,8 +349,8 @@ export default async function searchRoutes(fastify: FastifyInstance) {
           HAVING score > 0
           ORDER BY score DESC, t.updated_at DESC
           LIMIT ${pageSize} OFFSET ${offset}
-        `),
-        db.all<ProjectSearchRow>(sql`
+        `);
+        const projectRows = tx.all<ProjectSearchRow>(sql`
           SELECT
             p.*,
             COALESCE(tc.task_count, 0) AS task_count,
@@ -380,8 +380,8 @@ export default async function searchRoutes(fastify: FastifyInstance) {
             )
           ORDER BY score DESC, p.updated_at DESC
           LIMIT ${pageSize} OFFSET ${offset}
-        `),
-        db.all<LabelSearchRow>(sql`
+        `);
+        const labelRows = tx.all<LabelSearchRow>(sql`
           SELECT
             l.*,
             COALESCE(lc.task_count, 0) AS task_count,
@@ -406,35 +406,39 @@ export default async function searchRoutes(fastify: FastifyInstance) {
             AND LOWER(l.name) LIKE ${likeQuery} ESCAPE '\\'
           ORDER BY score DESC, l.name ASC
           LIMIT ${pageSize} OFFSET ${offset}
-        `),
-      ]);
+        `);
 
-      const taskIds = taskRows.map((r) => r.id);
-      const labelMap = new Map<string, string[]>();
-      const labelNamesMap = new Map<string, string[]>();
-      if (taskIds.length > 0) {
+        const taskIds = taskRows.map((r) => r.id);
         // Names come back in the same round trip for match reasons. Do not
         // filter by the query here: this map also supplies task.labels.
-        const labelRows = await db.all<{
-          task_id: string;
-          label_id: string;
-          label_name: string;
-        }>(sql`
-          SELECT tl.task_id, tl.label_id, l.name AS label_name
-          FROM task_labels tl
-          INNER JOIN labels l ON l.id = tl.label_id AND l.user_id = ${request.userId}
-          WHERE tl.task_id IN (${sql.join(taskIds, sql`, `)})
-        `);
-        for (const row of labelRows) {
-          const ids = labelMap.get(row.task_id) ?? [];
-          ids.push(row.label_id);
-          labelMap.set(row.task_id, ids);
+        const taskLabelRows =
+          taskIds.length > 0
+            ? tx.all<{
+                task_id: string;
+                label_id: string;
+                label_name: string;
+              }>(sql`
+                SELECT tl.task_id, tl.label_id, l.name AS label_name
+                FROM task_labels tl
+                INNER JOIN labels l ON l.id = tl.label_id AND l.user_id = ${request.userId}
+                WHERE tl.task_id IN (${sql.join(taskIds, sql`, `)})
+              `)
+            : [];
 
-          if (row.label_name) {
-            const names = labelNamesMap.get(row.task_id) ?? [];
-            names.push(row.label_name);
-            labelNamesMap.set(row.task_id, names);
-          }
+        return { taskRows, projectRows, labelRows, taskLabelRows };
+      });
+
+      const labelMap = new Map<string, string[]>();
+      const labelNamesMap = new Map<string, string[]>();
+      for (const row of taskLabelRows) {
+        const ids = labelMap.get(row.task_id) ?? [];
+        ids.push(row.label_id);
+        labelMap.set(row.task_id, ids);
+
+        if (row.label_name) {
+          const names = labelNamesMap.get(row.task_id) ?? [];
+          names.push(row.label_name);
+          labelNamesMap.set(row.task_id, names);
         }
       }
 
