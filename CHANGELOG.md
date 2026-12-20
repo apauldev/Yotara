@@ -2,6 +2,51 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.105.0](https://github.com/apauldev/Yotara/compare/v0.104.0...v0.105.0) (2026-12-20)
+
+
+### Features
+
+* **shared:** export enum arrays and reuse in OpenAPI schemas ([05860b2](https://github.com/apauldev/Yotara/commit/05860b28f7bbff6ead6cc60f630777904cd9c340))
+
+
+### Bug Fixes
+
+* **api:** align User OpenAPI schema required fields with auth responses ([0dedb59](https://github.com/apauldev/Yotara/commit/0dedb599fb0c3e10ed30759b7ee7aa5ad1daa84f))
+* **api:** document /auth/get-session and live-validate auth routes ([b91df39](https://github.com/apauldev/Yotara/commit/b91df39554a85cb7c03d60a826bb9ae20c41dd01))
+* **api:** repair stale OpenAPI examples and broken ErrorResponse ref ([a6e06d5](https://github.com/apauldev/Yotara/commit/a6e06d5133c775bb76b1b18aad7d792ff2b775ef))
+* **api:** source route and frontend enums from @yotara/shared and guard parameters ([06f2bcd](https://github.com/apauldev/Yotara/commit/06f2bcde2bcf82e9294a4b9d4ec388b7d8299f91))
+* **api:** use OpenAPI 3.1 type array instead of nullable on ApiError ([096d913](https://github.com/apauldev/Yotara/commit/096d91328af8480cd7a17927bd1779ec96861afe))
+
+
+### Documentation
+
+* refresh BE-4 remaining live-validation scope ([e7b6109](https://github.com/apauldev/Yotara/commit/e7b6109ec487d4925302401f0d4c90a657b2ae98))
+* update BE-4 and BE-8 backlog after OpenAPI slice ([62ecb3a](https://github.com/apauldev/Yotara/commit/62ecb3a71e578561d9e8b689d76f25bdf90f208b))
+
+
+### Refactoring
+
+* **api:** aggregate OpenAPI schemas and slim entry point ([74ac4e8](https://github.com/apauldev/Yotara/commit/74ac4e82fb078feefbb1160e1dc1142145086260))
+* **api:** derive database enums from shared arrays ([993cf11](https://github.com/apauldev/Yotara/commit/993cf116e2e8816caebd9da29f4141b7bd2f04cf))
+* **api:** extract label and calendar OpenAPI schemas ([5cf7df9](https://github.com/apauldev/Yotara/commit/5cf7df9b8389ee0ccab0b1b9b6f4bd3d06470e13))
+* **api:** extract OpenAPI common schemas and auth paths ([85359ae](https://github.com/apauldev/Yotara/commit/85359ae9922e9adb3758834e71b01e852c4a7907))
+* **api:** extract OpenAPI examples into docs/examples.ts ([6cbae21](https://github.com/apauldev/Yotara/commit/6cbae2199e10f91ff2c2ce3cf29f9b9a12a5c4c0))
+* **api:** extract task and project OpenAPI schemas ([cbd0250](https://github.com/apauldev/Yotara/commit/cbd02502da67e3b6bde16d48248395a3b0e824f8))
+* **api:** extract user, auth, and import OpenAPI schemas ([eb3e102](https://github.com/apauldev/Yotara/commit/eb3e10277bb9e3e8381f8078ee8d20c680d3ca84))
+* **api:** use shared types for the /me patch body ([ec74b37](https://github.com/apauldev/Yotara/commit/ec74b37e547c50bdaeb7b27cfb7af7bf0a85584f))
+
+
+### Tests
+
+* **api:** add OpenAPI contract guards for routes, refs, and enums ([3c79188](https://github.com/apauldev/Yotara/commit/3c79188af18a014d15cda7cebca278272452520b))
+* **api:** clean up shared OpenAPI test DB on subset runs ([4ecca96](https://github.com/apauldev/Yotara/commit/4ecca969fd3bb927c05b99500fd82933ade598c0))
+* **api:** expand live OpenAPI response validation to sections, calendar, settings, batch, and auth ([239adda](https://github.com/apauldev/Yotara/commit/239adda98b62e19f49e65380fe71aebc76a614bb))
+* **api:** live-validate label and notification responses ([dbbcd75](https://github.com/apauldev/Yotara/commit/dbbcd75d03c12b081a0b0949b2864c217f14a8fd))
+* **api:** match standalone OpenAPI enums by component title ([74b6207](https://github.com/apauldev/Yotara/commit/74b6207d514dae2d02e10341a628185642bc4fff))
+* **api:** tidy OpenAPI test setup and cleanup ([c2b3996](https://github.com/apauldev/Yotara/commit/c2b39964fa159763a90e0fdda65f6d0b985ffac3))
+* **api:** validate OpenAPI examples and live responses with Ajv2020 ([98c076a](https://github.com/apauldev/Yotara/commit/98c076a4d12bfe211f3d82c66bf05d301391a301))
+
 ## [0.104.0](https://github.com/apauldev/Yotara/compare/v0.103.1...v0.104.0) (2026-12-18)
 
 
