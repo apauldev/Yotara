@@ -6,18 +6,14 @@ import {
   uniqueIndex,
   type AnySQLiteColumn,
 } from 'drizzle-orm/sqlite-core';
-import type { ProjectColor, ProjectKind } from '@yotara/shared';
-
-const PROJECT_COLOR_VALUES = [
-  'sage',
-  'teal',
-  'olive',
-  'clay',
-  'forest',
-  'deep-ocean',
-] as const satisfies readonly ProjectColor[];
-
-const PROJECT_KIND_VALUES = ['project', 'ongoing'] as const satisfies readonly ProjectKind[];
+import {
+  CAPTURE_BEHAVIORS,
+  PRIORITIES,
+  PROJECT_COLORS,
+  PROJECT_KINDS,
+  TASK_STATUSES,
+  WORKSPACE_MODES,
+} from '@yotara/shared';
 
 export const users = sqliteTable('user', {
   id: text('id').primaryKey(),
@@ -28,12 +24,10 @@ export const users = sqliteTable('user', {
     .notNull()
     .default(false),
   image: text('image'),
-  workspaceMode: text('workspaceMode', { enum: ['personal', 'team'] }),
+  workspaceMode: text('workspaceMode', { enum: WORKSPACE_MODES }),
   onboardingCompleted: integer('onboardingCompleted', { mode: 'boolean' }).notNull().default(false),
   archiveAutoDelete: integer('archiveAutoDelete', { mode: 'boolean' }).notNull().default(true),
-  captureBehavior: text('captureBehavior', { enum: ['quick', 'capture'] })
-    .notNull()
-    .default('quick'),
+  captureBehavior: text('captureBehavior', { enum: CAPTURE_BEHAVIORS }).notNull().default('quick'),
   createdAt: integer('createdAt', { mode: 'timestamp' }).notNull(),
   updatedAt: integer('updatedAt', { mode: 'timestamp' }).notNull(),
 });
@@ -88,10 +82,10 @@ export const projects = sqliteTable('projects', {
   name: text('name').notNull(),
   description: text('description'),
   color: text('color', {
-    enum: PROJECT_COLOR_VALUES,
+    enum: PROJECT_COLORS,
   }),
   kind: text('kind', {
-    enum: PROJECT_KIND_VALUES,
+    enum: PROJECT_KINDS,
   })
     .notNull()
     .default('project'),
@@ -127,13 +121,11 @@ export const tasks = sqliteTable('tasks', {
   title: text('title').notNull(),
   description: text('description'),
   status: text('status', {
-    enum: ['inbox', 'today', 'upcoming', 'done', 'archived'],
+    enum: TASK_STATUSES,
   })
     .notNull()
     .default('inbox'),
-  priority: text('priority', { enum: ['low', 'medium', 'high'] })
-    .notNull()
-    .default('medium'),
+  priority: text('priority', { enum: PRIORITIES }).notNull().default('medium'),
   completed: integer('completed', { mode: 'boolean' }).notNull().default(false),
   order: integer('sort_order').notNull().default(0),
   dueDate: text('due_date'),
