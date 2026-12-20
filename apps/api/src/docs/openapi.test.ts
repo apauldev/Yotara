@@ -22,8 +22,9 @@ import {
 
 // db/client.ts binds its client at import time, so every app built in this
 // process shares the first DATABASE_URL's file. Use one file for the whole
-// file (deleted only by the contract suite's after()); deleting it between
-// tests breaks WAL writes on the still-open singleton connection.
+// file and delete it from the root after() hook once every test has
+// finished; deleting it between tests breaks WAL writes on the still-open
+// singleton connection.
 const OPENAPI_TEST_DB_FILE = join(tmpdir(), `yotara-openapi-test-${randomUUID()}.db`);
 
 // Root-level cleanup so subset runs (--test-name-pattern) that never enter
@@ -270,6 +271,8 @@ function collectPropertyEnums(node: unknown, property: string, out: string[][]):
 
 type CompiledValidator = ReturnType<InstanceType<typeof Ajv2020>['compile']>;
 
+// ajv-formats is CJS: under NodeNext, TypeScript types the default export as
+// the module namespace, so reach the runtime default explicitly.
 const addFormats = (
   addFormatsModule as unknown as { default: (ajv: InstanceType<typeof Ajv2020>) => void }
 ).default;
@@ -354,9 +357,6 @@ describe('openapi contract', () => {
 
   after(async () => {
     await app.close();
-    rmSync(dbFile, { force: true });
-    rmSync(`${dbFile}-wal`, { force: true });
-    rmSync(`${dbFile}-shm`, { force: true });
     if (previousNodeEnv === undefined) delete process.env['NODE_ENV'];
     else process.env['NODE_ENV'] = previousNodeEnv;
     delete process.env['DATABASE_URL'];
