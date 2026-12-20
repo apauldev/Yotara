@@ -165,11 +165,9 @@ test('Task Query Service Logic', async (t) => {
       assert.ok(topIds.includes(inboxId));
       assert.ok(!topIds.includes(subtaskId));
 
-      // Subtask listing for parent
-      const subtasks = await ctx.taskQueryService.listSubtasks(parentId, ownerId);
-      assert.equal(subtasks.length, 1);
-      assert.equal(subtasks[0].id, subtaskId);
-      assert.equal(subtasks[0].parentId, parentId);
+      // Subtask count aggregation for parent
+      const counts = await ctx.taskQueryService.getSubtaskCountsForTask(parentId, ownerId);
+      assert.deepEqual(counts, { count: 1, completedCount: 0 });
 
       // Filter by view = 'inbox'
       const inboxView = await ctx.taskQueryService.listTasksForOwner(

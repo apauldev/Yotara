@@ -270,14 +270,20 @@ export async function getTaskForOwner(
   return getTaskForOwnerSync(taskId, ownerId, tx);
 }
 
-export async function listSubtasks(parentId: string, ownerId: string): Promise<Task[]> {
-  const rows = await db
-    .select()
+export async function getSubtaskCountsForTask(
+  parentId: string,
+  ownerId: string,
+): Promise<{ count: number; completedCount: number }> {
+  const [row] = await db
+    .select({
+      count: sql<number>`count(*)`,
+      completedCount: sql<number>`coalesce(sum(case when ${tasks.completed} = 1 then 1 else 0 end), 0)`,
+    })
     .from(tasks)
-    .where(and(eq(tasks.parentId, parentId), eq(tasks.userId, ownerId), isNull(tasks.deletedAt)))
-    .orderBy(asc(tasks.order), asc(tasks.createdAt));
+    .where(and(eq(tasks.parentId, parentId), eq(tasks.userId, ownerId), isNull(tasks.deletedAt)));
 
-  const taskIds = rows.map((r) => r.id);
-  const labelsMap = await getLabelsForTasks(taskIds);
-  return rows.map((row) => toTask(row, labelsMap.get(row.id) ?? []));
+  return {
+    count: row?.count ?? 0,
+    completedCount: row?.completedCount ?? 0,
+  };
 }

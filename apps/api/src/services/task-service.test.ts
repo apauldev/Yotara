@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { eq } from 'drizzle-orm';
 
 async function setupTestDb() {
   const dbFile = join(tmpdir(), `yotara-service-test-${randomUUID()}.db`);
@@ -34,7 +35,7 @@ test('Subtasks and Recurring Tasks Service Logic', async (t) => {
 
   try {
     // Create a user in the DB for FK constraints
-    const { users } = await import('../db/schema.js');
+    const { tasks, users } = await import('../db/schema.js');
     await ctx.db.insert(users).values({
       id: ownerId,
       name: 'Test User',
@@ -158,10 +159,9 @@ test('Subtasks and Recurring Tasks Service Logic', async (t) => {
       assert.ok(allTitles.includes('Sub 1'));
       assert.ok(allTitles.includes('Sub 2'));
 
-      // 3. listSubtasks helper
-      const subtasks = await ctx.taskService.listSubtasks(parentId, ownerId);
-      assert.equal(subtasks.length, 2);
-      assert.equal(subtasks.filter((s) => s.completed).length, 1);
+      // 3. getSubtaskCountsForTask aggregates subtask completion
+      const counts = await ctx.taskService.getSubtaskCountsForTask(parentId, ownerId);
+      assert.deepEqual(counts, { count: 2, completedCount: 1 });
     });
 
     await t.test('List filtering: hasDueDate and inclusive due date ranges', async () => {
@@ -895,9 +895,12 @@ test('Subtasks and Recurring Tasks Service Logic', async (t) => {
       assert.ok(updated);
 
       // Verify subtasks exist
-      const subtasks = await ctx.taskService.listSubtasks(task.id, ownerId);
-      assert.equal(subtasks.length, 2);
-      const titles = subtasks.map((s) => s.title).sort();
+      const subtaskRows = await ctx.db
+        .select({ title: tasks.title })
+        .from(tasks)
+        .where(eq(tasks.parentId, task.id));
+      assert.equal(subtaskRows.length, 2);
+      const titles = subtaskRows.map((s) => s.title).sort();
       assert.deepEqual(titles, ['Update Sub 1', 'Update Sub 2']);
     });
 
@@ -922,10 +925,13 @@ test('Subtasks and Recurring Tasks Service Logic', async (t) => {
       });
       assert.ok(updated);
 
-      const subtasks = await ctx.taskService.listSubtasks(parent.id, ownerId);
-      assert.equal(subtasks.length, 1);
-      assert.equal(subtasks[0]?.sectionId, section.id);
-      assert.equal(subtasks[0]?.projectId, project.id);
+      const subtaskRows = await ctx.db
+        .select({ sectionId: tasks.sectionId, projectId: tasks.projectId })
+        .from(tasks)
+        .where(eq(tasks.parentId, parent.id));
+      assert.equal(subtaskRows.length, 1);
+      assert.equal(subtaskRows[0]?.sectionId, section.id);
+      assert.equal(subtaskRows[0]?.projectId, project.id);
     });
 
     await t.test('createTaskForOwner creates subtasks from body', async () => {
@@ -935,9 +941,12 @@ test('Subtasks and Recurring Tasks Service Logic', async (t) => {
       });
       assert.ok(parent);
 
-      const subtasks = await ctx.taskService.listSubtasks(parent.id, ownerId);
-      assert.equal(subtasks.length, 2);
-      const titles = subtasks.map((s) => s.title).sort();
+      const subtaskRows = await ctx.db
+        .select({ title: tasks.title })
+        .from(tasks)
+        .where(eq(tasks.parentId, parent.id));
+      assert.equal(subtaskRows.length, 2);
+      const titles = subtaskRows.map((s) => s.title).sort();
       assert.deepEqual(titles, ['Bulk Sub A', 'Bulk Sub B']);
     });
 
