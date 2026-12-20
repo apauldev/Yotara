@@ -604,7 +604,32 @@ describe('openapi contract', () => {
 
     await callAndValidate('GET', '/tasks/search', '/tasks/search?q=Contract', 200, { cookie });
     await callAndValidate('GET', '/labels', '/labels', 200, { cookie });
+    const label = await callAndValidate('POST', '/labels', '/labels', 201, {
+      cookie,
+      payload: { name: 'Contract Label', color: '#3b82f6', icon: 'tag' },
+    });
+    assert.equal(typeof label['id'], 'string');
+    await callAndValidate('PATCH', '/labels/{id}', `/labels/${label['id']}`, 200, {
+      cookie,
+      payload: { name: 'Contract Label Renamed' },
+    });
+    await callAndValidate('DELETE', '/labels/{id}', `/labels/${label['id']}`, 200, { cookie });
+
     await callAndValidate('GET', '/notifications', '/notifications', 200, { cookie });
+    await callAndValidate(
+      'GET',
+      '/notifications/unread-count',
+      '/notifications/unread-count',
+      200,
+      { cookie },
+    );
+    await callAndValidate('POST', '/notifications/scan', '/notifications/scan?tz=UTC', 200, {
+      cookie,
+    });
+    await callAndValidate('PATCH', '/notifications/read-all', '/notifications/read-all', 200, {
+      cookie,
+    });
+    await callAndValidate('DELETE', '/notifications/read', '/notifications/read', 200, { cookie });
 
     // Sections, calendar, and settings/profile surfaces.
     await callAndValidate(
