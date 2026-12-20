@@ -44,8 +44,7 @@ export const apiErrorSchema = {
     // Present on duplicate-label 409s: points the caller at the conflicting
     // label so the UI can offer a path to it instead of a dead-end error.
     existingLabel: {
-      type: 'object',
-      nullable: true,
+      type: ['object', 'null'],
       required: ['id', 'name'],
       properties: {
         id: { type: 'string', format: 'uuid' },
