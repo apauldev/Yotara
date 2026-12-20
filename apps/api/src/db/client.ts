@@ -931,7 +931,21 @@ function ensureSqliteSchema(sqlite: Database.Database): void {
   }
 }
 
-export function createDbClient(databaseUrl = process.env['DATABASE_URL'] ?? DEFAULT_DATABASE_URL) {
+/**
+ * Default database URL when none is configured. Test processes get a private
+ * in-memory database so parallel test files that statically import this module
+ * never contend on the default ./data/yotara.db file.
+ */
+export function resolveDefaultDatabaseUrl(
+  env: { readonly DATABASE_URL?: string; readonly NODE_ENV?: string } = process.env,
+): string {
+  if (env['DATABASE_URL'] !== undefined) {
+    return env['DATABASE_URL'];
+  }
+  return env['NODE_ENV'] === 'test' ? ':memory:' : DEFAULT_DATABASE_URL;
+}
+
+export function createDbClient(databaseUrl = resolveDefaultDatabaseUrl()) {
   const databasePath = resolveDbPath(databaseUrl);
   ensureDatabasePath(databasePath);
 
