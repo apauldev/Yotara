@@ -176,6 +176,13 @@ function seedTasks(sqlite: SQLiteDatabase, from: number, to: number): void {
   const insertTaskLabel = sqlite.prepare(
     `INSERT INTO task_labels (task_id, label_id) VALUES (?, ?)`,
   );
+  const insertSubtask = sqlite.prepare(
+    `INSERT INTO tasks (
+       id, user_id, parent_id, title, description, status, priority, completed,
+       sort_order, created_at, updated_at
+     )
+     VALUES (?, ?, ?, ?, ?, 'inbox', 'medium', ?, ?, ?, ?)`,
+  );
 
   sqlite.transaction(() => {
     for (let i = from; i < to; i += 1) {
@@ -197,6 +204,25 @@ function seedTasks(sqlite: SQLiteDatabase, from: number, to: number): void {
         NOW,
       );
       insertTaskLabel.run(id, `bench-label-${i % LABEL_COUNT}`);
+    }
+
+    if (from === 0) {
+      // Give the task-detail benchmark a realistic subtask set to aggregate.
+      for (let i = 0; i < 8; i += 1) {
+        const id = `task-0-sub-${i}`;
+        insertSubtask.run(
+          id,
+          BENCH_USER_ID,
+          'task-0',
+          `subtask ${i}`,
+          `subtask description ${i}`,
+          i % 2,
+          i,
+          NOW,
+          NOW,
+        );
+        insertTaskLabel.run(id, `bench-label-${i % LABEL_COUNT}`);
+      }
     }
   })();
 }
@@ -250,7 +276,7 @@ async function main(): Promise<void> {
       likeQuery,
     ];
 
-    print('tasks\tlist_ms\tcount_ms\tsearch_ms\tdetail_ms');
+    print('tasks\tlist_ms\tcount_ms\tsearch_ms\tdetail_ms\tsubtasks_ms');
     let seeded = 0;
     for (const target of taskCounts) {
       seedTasks(client.sqlite, seeded, target);
@@ -262,8 +288,8 @@ async function main(): Promise<void> {
       const detailMs = measure(() => {
         taskDetailStmt.get('task-0', BENCH_USER_ID);
         taskLabelsStmt.all(BENCH_USER_ID, 'task-0');
-        subtaskCountsStmt.get('task-0', BENCH_USER_ID);
       });
+      const subtasksMs = measure(() => subtaskCountsStmt.get('task-0', BENCH_USER_ID));
 
       print(
         [
@@ -272,6 +298,7 @@ async function main(): Promise<void> {
           countMs.toFixed(2),
           searchMs.toFixed(2),
           detailMs.toFixed(2),
+          subtasksMs.toFixed(2),
         ].join('\t'),
       );
     }
