@@ -526,16 +526,23 @@ describe('openapi contract', () => {
     };
 
     const callAndValidate = async (
-      method: 'GET' | 'POST' | 'PATCH',
+      method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
       specPath: string,
       url: string,
       status: number,
-      options: { cookie?: string; payload?: AnyObject } = {},
+      options: {
+        cookie?: string;
+        payload?: AnyObject;
+        headers?: Record<string, string>;
+      } = {},
     ) => {
       const response = await app.inject({
         method,
         url,
-        ...(options.cookie ? { headers: { cookie: options.cookie } } : {}),
+        headers: {
+          ...options.headers,
+          ...(options.cookie ? { cookie: options.cookie } : {}),
+        },
         ...(options.payload !== undefined ? { payload: options.payload } : {}),
       });
       assert.equal(response.statusCode, status, `${method} ${url} status`);
@@ -549,9 +556,10 @@ describe('openapi contract', () => {
     };
 
     const { auth } = await import('../lib/auth.js');
+    const contractEmail = `contract-${randomUUID()}@example.com`;
     const signUp = await auth.api.signUpEmail({
       body: {
-        email: `contract-${randomUUID()}@example.com`,
+        email: contractEmail,
         password: 'Password123!',
         name: 'Contract',
       },
@@ -589,5 +597,48 @@ describe('openapi contract', () => {
     await callAndValidate('GET', '/tasks/search', '/tasks/search?q=Contract', 200, { cookie });
     await callAndValidate('GET', '/labels', '/labels', 200, { cookie });
     await callAndValidate('GET', '/notifications', '/notifications', 200, { cookie });
+
+    // Sections, calendar, and settings/profile surfaces.
+    await callAndValidate(
+      'POST',
+      '/projects/{projectId}/sections',
+      `/projects/${project['id']}/sections`,
+      201,
+      { cookie, payload: { name: 'Contract Section' } },
+    );
+    await callAndValidate(
+      'GET',
+      '/projects/{projectId}/sections',
+      `/projects/${project['id']}/sections`,
+      200,
+      { cookie },
+    );
+    await callAndValidate('GET', '/calendar/sources', '/calendar/sources', 200, { cookie });
+    await callAndValidate(
+      'GET',
+      '/calendar/events',
+      '/calendar/events?from=2026-12-01&to=2026-12-31&tz=UTC',
+      200,
+      { cookie },
+    );
+    await callAndValidate('PATCH', '/me', '/me', 200, {
+      cookie,
+      payload: { captureBehavior: 'capture' },
+    });
+
+    // Batch patch, archive/trash listings, and clearing completed tasks.
+    await callAndValidate('PATCH', '/tasks', '/tasks', 200, {
+      cookie,
+      payload: { taskIds: [task['id']], patch: { priority: 'low' } },
+    });
+    await callAndValidate('GET', '/tasks', '/tasks?status=archived', 200, { cookie });
+    await callAndValidate('GET', '/tasks', '/tasks?deleted=true', 200, { cookie });
+    await callAndValidate('DELETE', '/tasks/completed', '/tasks/completed', 200, { cookie });
+
+    // Auth over HTTP (the session cookie above was minted out-of-band).
+    await callAndValidate('POST', '/auth/sign-in/email', '/auth/sign-in/email', 200, {
+      headers: { origin: 'http://localhost:4200' },
+      payload: { email: contractEmail, password: 'Password123!' },
+    });
   });
 });
