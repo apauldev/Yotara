@@ -14,6 +14,7 @@ import {
   PRIORITIES,
   PROJECT_COLORS,
   PROJECT_KINDS,
+  PROJECT_LIST_STATUSES,
   RECURRENCE_FREQUENCIES,
   TASK_STATUSES,
   WORKSPACE_MODES,
@@ -432,6 +433,38 @@ describe('openapi contract', () => {
     expectPropertyEnums('workspaceMode', WORKSPACE_MODES);
     expectPropertyEnums('captureBehavior', CAPTURE_BEHAVIORS);
     expectPropertyEnums('icon', LABEL_ICON_KEYS);
+
+    // Route-inline query parameters land in spec.paths parameters, not in
+    // components — guard those by path + parameter name (the same parameter
+    // name can carry a different enum on a different route, e.g. the
+    // project-list lifecycle filter vs. task status).
+    const parameterExpectations = new Map<string, readonly string[]>([
+      ['/tasks:status', TASK_STATUSES],
+      ['/tasks:priority', PRIORITIES],
+      ['/projects:status', PROJECT_LIST_STATUSES],
+    ]);
+    const foundParameters = new Set<string>();
+    for (const [path, pathItem] of Object.entries(spec.paths ?? {})) {
+      const pathObject = pathItem as AnyObject;
+      for (const operation of Object.values(pathObject)) {
+        if (!operation || typeof operation !== 'object') continue;
+        const parameters = [
+          ...((pathObject['parameters'] as unknown[]) ?? []),
+          ...(((operation as AnyObject)['parameters'] as unknown[]) ?? []),
+        ] as AnyObject[];
+        for (const parameter of parameters) {
+          const key = `${path}:${String(parameter['name'])}`;
+          const expected = parameterExpectations.get(key);
+          if (!expected) continue;
+          foundParameters.add(key);
+          const schema = parameter['schema'] as AnyObject | undefined;
+          assert.deepEqual(schema?.['enum'], [...expected], `enum drift for parameter ${key}`);
+        }
+      }
+    }
+    for (const key of parameterExpectations.keys()) {
+      assert.ok(foundParameters.has(key), `no emitted parameter enum found for ${key}`);
+    }
 
     // @fastify/swagger emits $id schemas under generated def-N names but
     // preserves the original $id as the component `title` — match by title

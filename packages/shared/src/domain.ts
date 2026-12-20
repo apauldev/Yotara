@@ -19,6 +19,10 @@ export function isProjectColor(value: unknown): value is ProjectColor {
 export const PROJECT_KINDS = ['project', 'ongoing'] as const;
 export type ProjectKind = (typeof PROJECT_KINDS)[number];
 
+/** Lifecycle filter for the project list (`GET /projects?status=`). */
+export const PROJECT_LIST_STATUSES = ['active', 'completed', 'archived', 'all'] as const;
+export type ProjectListStatus = (typeof PROJECT_LIST_STATUSES)[number];
+
 export function isProjectKind(value: unknown): value is ProjectKind {
   return typeof value === 'string' && (PROJECT_KINDS as readonly string[]).includes(value);
 }

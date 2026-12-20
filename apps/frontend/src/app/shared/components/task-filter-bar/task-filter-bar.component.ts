@@ -13,7 +13,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { faFilter } from '@fortawesome/free-solid-svg-icons';
-import type { Label, Priority, Project } from '@yotara/shared';
+import { PRIORITIES, type Label, type Priority, type Project } from '@yotara/shared';
 import { LabelIconComponent } from '../../ui/label-icon/label-icon.component';
 
 export interface TaskFilterSelection {
@@ -22,8 +22,6 @@ export interface TaskFilterSelection {
   projectId: string | null;
   priority: Priority | null;
 }
-
-const PRIORITIES: Priority[] = ['low', 'medium', 'high'];
 
 /**
  * The task-list filter control. One trigger opens a panel where labels,
