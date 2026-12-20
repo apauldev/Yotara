@@ -26,6 +26,14 @@ import {
 // tests breaks WAL writes on the still-open singleton connection.
 const OPENAPI_TEST_DB_FILE = join(tmpdir(), `yotara-openapi-test-${randomUUID()}.db`);
 
+// Root-level cleanup so subset runs (--test-name-pattern) that never enter
+// the contract suite still remove the shared DB file (and its WAL sidecars).
+after(() => {
+  rmSync(OPENAPI_TEST_DB_FILE, { force: true });
+  rmSync(`${OPENAPI_TEST_DB_FILE}-wal`, { force: true });
+  rmSync(`${OPENAPI_TEST_DB_FILE}-shm`, { force: true });
+});
+
 async function createTestApp() {
   const previousNodeEnv = process.env['NODE_ENV'];
   const dbFile = OPENAPI_TEST_DB_FILE;
