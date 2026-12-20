@@ -36,6 +36,10 @@ not sure where something belongs, this table is the answer.
 
 Active implementation specs are created on demand when starting work; completed or retired specs are removed or consolidated into [AUDIT-BACKLOG.md](./AUDIT-BACKLOG.md) and [ROADMAP-TODO.md](./ROADMAP-TODO.md).
 
+| Plan | Owns | Audience | Status |
+|:---|:---|:---|:---|
+| [plans/2026-12-20-sqlite-query-cleanup.md](./plans/2026-12-20-sqlite-query-cleanup.md) | SQLite query cleanup and read benchmark (Parts 1–3) | Contributors | Active |
+
 ## At the repository root
 
 | Document | Owns | Audience |
