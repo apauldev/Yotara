@@ -44,18 +44,10 @@ export const appUserSchema = {
 export const userSchema = {
   $id: 'User',
   type: 'object',
-  required: [
-    'id',
-    'email',
-    'name',
-    'image',
-    'emailVerified',
-    'workspaceMode',
-    'onboardingCompleted',
-    'archiveAutoDelete',
-    'createdAt',
-    'updatedAt',
-  ],
+  // workspaceMode/onboardingCompleted/archiveAutoDelete/captureBehavior are
+  // DB columns surfaced by GET /me (AppUser) but are not returned by Better
+  // Auth responses, so they stay optional here (see ProfileResponse).
+  required: ['id', 'email', 'name', 'image', 'emailVerified', 'createdAt', 'updatedAt'],
   properties: {
     id: { type: 'string' },
     email: { type: 'string', format: 'email' },
