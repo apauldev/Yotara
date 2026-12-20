@@ -405,22 +405,12 @@ describe('openapi contract', () => {
         (schema: AnyObject) => schema?.title,
       ),
     );
-    // Pre-existing: authPaths() references ErrorResponse# for the
-    // change-password 403 response, but no such schema exists (the error
-    // schema is ApiError). Tracked as a follow-up; keep this list exact so
-    // any *new* unresolved ref still fails the test.
-    const knownUnresolvedRefs = new Set(['ErrorResponse#']);
-
     for (const ref of refs) {
       if (ref.startsWith('#/')) {
         assert.notEqual(resolvePointer(spec, ref), undefined, `unresolved $ref: ${ref}`);
       } else {
         const name = ref.replace(/#$/, '');
-        if (titles.has(name)) continue;
-        assert.ok(
-          knownUnresolvedRefs.has(ref),
-          `unresolved $ref: ${ref} (no component schema titled ${name})`,
-        );
+        assert.ok(titles.has(name), `unresolved $ref: ${ref} (no component schema titled ${name})`);
       }
     }
   });
@@ -459,28 +449,6 @@ describe('openapi contract', () => {
   });
 
   test('operation examples validate against their schemas', () => {
-    // Pre-existing stale examples (schema fields added after the examples
-    // were written). Each entry is narrowly keyed and must be removed when
-    // the underlying example is fixed; stale entries fail this test.
-    const allowlist = new Map<string, string>([
-      ['GET /me response 200', 'example user omits required passwordSetupRequired'],
-      ['GET /projects response 200', 'example project omits required kind, sortOrder, pinned'],
-      ['POST /projects response 201', 'example project omits required kind, sortOrder, pinned'],
-      ['GET /projects/{id} response 200', 'example project omits required kind, sortOrder, pinned'],
-      [
-        'PATCH /projects/{id} response 200',
-        'example project omits required kind, sortOrder, pinned',
-      ],
-      [
-        'GET /tasks/search response 200',
-        'example project omits required kind, sortOrder, pinned; example label id is not a uuid',
-      ],
-      [
-        'POST /auth/change-password response 403',
-        'schema $ref ErrorResponse# does not resolve (see $ref integrity test)',
-      ],
-    ]);
-    const allowlistHits = new Set<string>();
     const failures: string[] = [];
     let validated = 0;
 
@@ -491,11 +459,9 @@ describe('openapi contract', () => {
         const validate = compileSpecSchema(content['schema']);
         validated += 1;
         if (validate(content['example'])) return;
-        if (allowlist.has(id)) allowlistHits.add(id);
-        else failures.push(`${id}: ${ajv.errorsText(validate.errors)}`);
+        failures.push(`${id}: ${ajv.errorsText(validate.errors)}`);
       } catch (error) {
-        if (allowlist.has(id)) allowlistHits.add(id);
-        else failures.push(`${id}: ${error instanceof Error ? error.message : String(error)}`);
+        failures.push(`${id}: ${error instanceof Error ? error.message : String(error)}`);
       }
     };
 
@@ -514,9 +480,6 @@ describe('openapi contract', () => {
 
     assert.ok(validated > 0, 'expected at least one validated example');
     assert.deepEqual(failures, []);
-    for (const id of allowlist.keys()) {
-      assert.ok(allowlistHits.has(id), `stale example allowlist entry (no longer failing): ${id}`);
-    }
   });
 
   test('live responses validate against their operation schemas', async () => {

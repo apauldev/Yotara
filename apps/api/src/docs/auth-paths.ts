@@ -175,7 +175,7 @@ export function authPaths() {
             description: 'Session is not fresh — recent sign-in required',
             content: {
               'application/json': {
-                schema: { $ref: 'ErrorResponse#' },
+                schema: { $ref: 'ApiError#' },
                 example: { message: 'Please sign in again to continue.' },
               },
             },
