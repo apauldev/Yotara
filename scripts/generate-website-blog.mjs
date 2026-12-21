@@ -2,7 +2,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { loadHelpContent } from './help-content.mjs';
 import {
+  DEFAULT_SITE_IMAGE,
   SITE_NAME,
   SITE_URL,
   absoluteUrl,
@@ -36,13 +38,14 @@ const root = resolve(__dirname, '..');
 
 export const BLOG_DESCRIPTION =
   'Read Yotara dev notes on SQLite storage, self-hosting in Docker, privacy-first design, natural-language task capture, themes, and security hardening.';
-export const DEFAULT_BLOG_IMAGE = 'assets/blog/security-hardening.webp';
+export const DEFAULT_BLOG_IMAGE = DEFAULT_SITE_IMAGE;
 export const SITE_AUTHOR = { name: 'apauldev', avatar: 'assets/author-thumb.jpg' };
 
 export const STATIC_SITEMAP_URLS = [
   { loc: `${SITE_URL}/`, lastmod: '2026-12-17', changefreq: 'weekly', priority: '1.0' },
   { loc: `${SITE_URL}/features`, lastmod: '2026-12-17', changefreq: 'monthly', priority: '0.9' },
   { loc: `${SITE_URL}/install`, lastmod: '2026-12-06', changefreq: 'monthly', priority: '0.9' },
+  { loc: `${SITE_URL}/help`, lastmod: '2026-12-21', changefreq: 'monthly', priority: '0.8' },
   { loc: `${SITE_URL}/blog`, lastmod: null, changefreq: 'weekly', priority: '0.8' },
   { loc: `${SITE_URL}/privacy/`, lastmod: '2026-12-17', changefreq: 'yearly', priority: '0.5' },
 ];
@@ -476,11 +479,19 @@ ${renderFooter()}
 `;
 }
 
-export function renderSitemapXml(posts) {
+export const HELP_SITEMAP_LASTMOD = '2026-12-21';
+
+export function renderSitemapXml(posts, helpPages = []) {
   const latestPostDate = posts[0]?.date || '2026-12-06';
   const staticUrls = STATIC_SITEMAP_URLS.map((entry) => ({
     ...entry,
     lastmod: entry.lastmod || latestPostDate,
+  }));
+  const helpUrls = helpPages.map((page) => ({
+    loc: `${SITE_URL}/help/${page.slug}`,
+    lastmod: HELP_SITEMAP_LASTMOD,
+    changefreq: 'monthly',
+    priority: '0.7',
   }));
   const postUrls = posts.map((post) => ({
     loc: post.url,
@@ -489,7 +500,7 @@ export function renderSitemapXml(posts) {
     priority: '0.7',
   }));
 
-  const lines = [...staticUrls, ...postUrls].map(
+  const lines = [...staticUrls, ...helpUrls, ...postUrls].map(
     (entry) =>
       `  <url><loc>${escapeXml(entry.loc)}</loc><lastmod>${escapeXml(entry.lastmod)}</lastmod><changefreq>${escapeXml(entry.changefreq)}</changefreq><priority>${escapeXml(entry.priority)}</priority></url>`,
   );
@@ -534,10 +545,11 @@ export function buildWebsiteBlogArtifacts(websiteDir) {
   const blogJsonPath = resolve(websiteDir, 'data/blog.json');
   const rawPosts = JSON.parse(readFileSync(blogJsonPath, 'utf8'));
   const posts = preparePosts(rawPosts, websiteDir);
+  const { pages: helpPages } = loadHelpContent();
 
   const files = new Map();
   files.set('blog.html', renderBlogIndexHtml(posts));
-  files.set('sitemap.xml', renderSitemapXml(posts));
+  files.set('sitemap.xml', renderSitemapXml(posts, helpPages));
   files.set('rss.xml', renderRssXml(posts));
 
   posts.forEach((post, idx) => {

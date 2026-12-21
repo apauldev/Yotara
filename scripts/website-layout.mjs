@@ -1,5 +1,6 @@
 export const SITE_NAME = 'Yotara';
 export const SITE_URL = 'https://yotara.website';
+export const DEFAULT_SITE_IMAGE = 'assets/blog/security-hardening.webp';
 
 export function escapeHtml(str) {
   return String(str)

@@ -1,0 +1,599 @@
+<!doctype html>
+<html class="light" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Connecting a calendar feed — Yotara Help</title>
+    <meta name="description" content="Show read-only events from Google, Apple, Outlook, Fastmail, or any ICS feed next to your tasks." />
+    <meta name="theme-color" content="#0d2a1d" />
+    <link rel="canonical" href="https://yotara.website/help/calendar-feeds" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="Yotara Blog RSS"
+      href="https://yotara.website/rss.xml"
+    />
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="/assets/favicon.ico" />
+
+    <!-- Open Graph / Social -->
+    <meta property="og:title" content="Connecting a calendar feed — Yotara Help" />
+    <meta property="og:description" content="Show read-only events from Google, Apple, Outlook, Fastmail, or any ICS feed next to your tasks." />
+    <meta property="og:url" content="https://yotara.website/help/calendar-feeds" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Yotara" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:image" content="https://yotara.website/assets/blog/security-hardening.webp" />
+    <meta property="og:image:alt" content="Yotara help and guides" />
+    <meta property="og:image:width" content="900" />
+    <meta property="og:image:height" content="506" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@apauldev" />
+    <meta name="twitter:title" content="Connecting a calendar feed — Yotara Help" />
+    <meta name="twitter:description" content="Show read-only events from Google, Apple, Outlook, Fastmail, or any ICS feed next to your tasks." />
+    <meta name="twitter:image" content="https://yotara.website/assets/blog/security-hardening.webp" />
+
+    <script id="ld-help" type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Connecting a calendar feed",
+  "description": "Show read-only events from Google, Apple, Outlook, Fastmail, or any ICS feed next to your tasks.",
+  "url": "https://yotara.website/help/calendar-feeds",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://yotara.website/help/calendar-feeds"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Yotara",
+    "url": "https://yotara.website",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://yotara.website/assets/logo.svg"
+    }
+  }
+}
+    </script>
+    <script id="ld-breadcrumbs" type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://yotara.website/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Help",
+      "item": "https://yotara.website/help"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Connecting a calendar feed",
+      "item": "https://yotara.website/help/calendar-feeds"
+    }
+  ]
+}
+    </script>
+    <link
+      rel="preload"
+      href="/assets/fonts/manrope-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/assets/fonts/material-symbols-outlined.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <style>
+      @font-face {
+        font-family: 'Manrope';
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url('/assets/fonts/manrope-latin.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Material Symbols Outlined';
+        font-style: normal;
+        font-weight: 100 700;
+        font-display: swap;
+        src: url('/assets/fonts/material-symbols-outlined.woff2') format('woff2');
+      }
+    </style>
+    <link rel="stylesheet" href="/css/tailwind.min.css" />
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body
+    class="bg-surface text-on-surface font-body antialiased min-h-screen flex flex-col selection:bg-primary-fixed selection:text-on-primary-fixed"
+  >
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <nav
+      class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-sm transition-all duration-300"
+      aria-label="Main navigation"
+    >
+      <div
+        class="nav-wrapper relative flex justify-between items-center px-8 py-4 max-w-7xl mx-auto"
+      >
+        <a
+          class="text-[1.375rem] font-bold text-primary tracking-wide font-headline flex items-center gap-2"
+          href="/"
+        >
+          <img src="/assets/logo.svg" alt="" class="h-8 w-8" />
+          Yotara
+        </a>
+        <div
+          id="nav-links"
+          class="nav-links hidden md:flex items-center gap-8 text-[1.125rem] tracking-tight"
+        >
+          <a
+            class="nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
+            href="/"
+            >Home</a
+          >
+          <a
+            class="nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
+            href="/features"
+            >Features</a
+          >
+          <a
+            class="nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
+            href="/install"
+            >Install</a
+          >
+          <a
+            class="nav-link nav-link-active text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
+            href="/blog"
+            aria-current="page"
+            >Blog</a
+          >
+          <a
+            class="nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50 inline-flex items-center gap-1.5"
+            href="https://github.com/apauldev/yotara"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Yotara on GitHub"
+          >
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+              />
+            </svg>
+            <span class="github-star-count text-xs hidden"></span>
+          </a>
+        </div>
+        <a
+          class="btn-primary bg-primary text-on-primary px-6 py-3 rounded-2xl font-medium tracking-wide hidden md:inline-block text-center"
+          href="https://beta.yotara.website/login"
+        >
+          Try the Beta
+        </a>
+        <button
+          class="mobile-menu-btn md:hidden text-on-surface p-2"
+          aria-label="Toggle navigation"
+          aria-expanded="false"
+          aria-controls="nav-links"
+        >
+          <span class="material-symbols-outlined text-3xl">menu</span>
+        </button>
+      </div>
+    </nav>
+
+    <main id="main-content" class="flex-grow pt-24 pb-24 px-4 sm:px-6 lg:px-8">
+      <div class="help-shell max-w-6xl mx-auto">
+        <div class="help-layout">
+        <div class="help-search" data-help-search>
+          <label class="help-search-label" for="help-search-input">Search help</label>
+          <input
+            id="help-search-input"
+            class="help-search-input"
+            type="search"
+            name="q"
+            placeholder="Search guides"
+            autocomplete="off"
+            spellcheck="false"
+            role="combobox"
+            aria-expanded="false"
+            aria-controls="help-search-results"
+            aria-autocomplete="list"
+            data-help-search-input
+          />
+          <ul
+            id="help-search-results"
+            class="help-search-results"
+            role="listbox"
+            aria-label="Search results"
+            data-help-search-results
+            hidden
+          ></ul>
+        </div>
+        <nav class="help-nav" aria-label="Help topics">
+          <a
+            class="help-nav-link help-nav-home"
+            href="/help"
+            
+          >All guides</a>
+          <div class="help-nav-group">
+            <p class="help-nav-category">Getting started</p>
+            <ul class="help-nav-list">
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/getting-started"
+                
+              >Getting started</a>
+            </li>
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/capturing-tasks"
+                
+              >Capturing tasks</a>
+            </li>
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/views-and-filters"
+                
+              >Inbox, Today, and Upcoming</a>
+            </li>
+            </ul>
+          </div>
+          <div class="help-nav-group">
+            <p class="help-nav-category">Organize your work</p>
+            <ul class="help-nav-list">
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/projects-and-sections"
+                
+              >Projects and sections</a>
+            </li>
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/labels-and-priorities"
+                
+              >Labels and priorities</a>
+            </li>
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/subtasks-and-notes"
+                
+              >Subtasks and notes</a>
+            </li>
+            </ul>
+          </div>
+          <div class="help-nav-group">
+            <p class="help-nav-category">Plan ahead</p>
+            <ul class="help-nav-list">
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/recurring-tasks"
+                
+              >Recurring tasks</a>
+            </li>
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/reminders-and-notifications"
+                
+              >Reminders and notifications</a>
+            </li>
+            <li>
+              <a
+                class="help-nav-link help-nav-link-active"
+                href="/help/calendar-feeds"
+                aria-current="page"
+              >Connecting a calendar feed</a>
+            </li>
+            </ul>
+          </div>
+          <div class="help-nav-group">
+            <p class="help-nav-category">Find &amp; customize</p>
+            <ul class="help-nav-list">
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/search"
+                
+              >Search</a>
+            </li>
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/keyboard-shortcuts"
+                
+              >Keyboard shortcuts</a>
+            </li>
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/personalize"
+                
+              >Themes, Simple Mode, and daily prompts</a>
+            </li>
+            </ul>
+          </div>
+          <div class="help-nav-group">
+            <p class="help-nav-category">Data &amp; account</p>
+            <ul class="help-nav-list">
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/import-and-export"
+                
+              >Import and export</a>
+            </li>
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/account-and-privacy"
+                
+              >Account, sign-in, and privacy</a>
+            </li>
+            </ul>
+          </div>
+          <div class="help-nav-group">
+            <p class="help-nav-category">Self-hosting &amp; troubleshooting</p>
+            <ul class="help-nav-list">
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/self-hosting"
+                
+              >Self-hosting, backups, and upgrades</a>
+            </li>
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/troubleshooting"
+                
+              >Troubleshooting</a>
+            </li>
+            </ul>
+          </div>
+        </nav>
+          <div class="help-content">
+            <article class="help-article">
+              <div class="help-article-head">
+                <a class="help-back-link" href="/help">
+                  <span class="material-symbols-outlined text-base" aria-hidden="true">arrow_back</span>
+                  <span>All guides</span>
+                </a>
+                <p class="help-category-label">Plan ahead</p>
+                <h1 class="help-article-title">Connecting a calendar feed</h1>
+              </div>
+            <nav class="help-toc" aria-label="On this page">
+              <p class="help-toc-title">On this page</p>
+              <ul class="help-toc-list">
+                <li class="help-toc-item help-toc-level-2">
+                  <a href="#connect-a-calendar">Connect a calendar</a>
+                </li>
+                <li class="help-toc-item help-toc-level-3">
+                  <a href="#is-the-url-private">Is the URL private?</a>
+                </li>
+                <li class="help-toc-item help-toc-level-2">
+                  <a href="#where-to-find-an-ics-link">Where to find an ICS link</a>
+                </li>
+                <li class="help-toc-item help-toc-level-3">
+                  <a href="#google-calendar">Google Calendar</a>
+                </li>
+                <li class="help-toc-item help-toc-level-3">
+                  <a href="#outlook-com-or-microsoft-365">Outlook.com or Microsoft 365</a>
+                </li>
+                <li class="help-toc-item help-toc-level-3">
+                  <a href="#apple-icloud-calendar">Apple iCloud Calendar</a>
+                </li>
+                <li class="help-toc-item help-toc-level-3">
+                  <a href="#fastmail">Fastmail</a>
+                </li>
+                <li class="help-toc-item help-toc-level-3">
+                  <a href="#another-calendar-app">Another calendar app</a>
+                </li>
+                <li class="help-toc-item help-toc-level-2">
+                  <a href="#keeping-feeds-fresh">Keeping feeds fresh</a>
+                </li>
+                <li class="help-toc-item help-toc-level-2">
+                  <a href="#related-guides">Related guides</a>
+                </li>
+              </ul>
+            </nav>
+              <div class="blog-full help-prose text-on-surface-variant leading-relaxed">
+                <div class="pt-4 border-t border-outline-variant/20">
+<p>Yotara can show events from an external calendar next to your tasks. Calendar feeds are <strong>read-only</strong>: events come from your calendar and are never edited from Yotara; tasks remain yours to complete.</p>
+<h2 id="connect-a-calendar">Connect a calendar</h2>
+<ol>
+<li>Copy the calendar&#39;s secret <strong>ICS</strong> link (instructions below).</li>
+<li>Open <strong>Settings → Calendars</strong>.</li>
+<li>Paste the link into <strong>Calendar URL</strong>, give it an optional name and color, then choose <strong>Connect calendar</strong>.</li>
+</ol>
+<p>You can connect more than one calendar. Each source row shows its name, host, how many events were found, when it last synced, and an error message if the last refresh failed.</p>
+<h3 id="is-the-url-private">Is the URL private?</h3>
+<p>The URL is a secret: it usually contains a token that grants access to your calendar. Yotara encrypts it at rest, never shows it again after saving, and never returns it from the API or writes it to logs. Only connect a calendar you are comfortable sharing with your Yotara account.</p>
+<h2 id="where-to-find-an-ics-link">Where to find an ICS link</h2>
+<h3 id="google-calendar">Google Calendar</h3>
+<ol>
+<li>Open Google Calendar on the web and select <strong>Settings</strong>.</li>
+<li>Under <strong>Settings for my calendars</strong>, choose your calendar.</li>
+<li>Open <strong>Integrate calendar</strong>.</li>
+<li>Copy <strong>Secret address in iCal format</strong> and paste it into Yotara.</li>
+</ol>
+<p>The secret address grants access to this feed, so keep it private. If you cannot find it, your work or school administrator may have disabled it. <a href="https://support.google.com/calendar/answer/37648" target="_blank" rel="noopener noreferrer">Google&#39;s setup guide</a></p>
+<h3 id="outlook-com-or-microsoft-365">Outlook.com or Microsoft 365</h3>
+<ol>
+<li>Open Outlook on the web, switch to <strong>Calendar</strong>, then open <strong>Settings</strong>.</li>
+<li>Go to <strong>Calendar → Shared calendars</strong>.</li>
+<li>Under <strong>Publish a calendar</strong>, choose your calendar and the detail level, then select <strong>Publish</strong>.</li>
+<li>Copy the <strong>ICS</strong> link (not the HTML link) and paste it into Yotara.</li>
+</ol>
+<p>A published link can be viewed by anyone who has it. Your organization may disable calendar publishing. <a href="https://support.microsoft.com/en-us/outlook/share-your-calendar-in-outlook-on-the-web" target="_blank" rel="noopener noreferrer">Microsoft&#39;s setup guide</a></p>
+<h3 id="apple-icloud-calendar">Apple iCloud Calendar</h3>
+<ol>
+<li>In Calendar on iPhone, iPad, or Mac, open the calendar list.</li>
+<li>Tap or click the info button beside the iCloud calendar you want to share.</li>
+<li>Turn on <strong>Public Calendar</strong>, then choose <strong>Share Link</strong>.</li>
+<li>Paste the link into Yotara as copied. Links starting with <code>webcal://</code> are converted to HTTPS automatically.</li>
+</ol>
+<p>A public calendar link can be opened by anyone who has it. Turn off Public Calendar when you no longer need the feed. <a href="https://support.apple.com/en-gb/guide/icloud/mm6b1a9479/icloud" target="_blank" rel="noopener noreferrer">Apple&#39;s setup guide</a></p>
+<h3 id="fastmail">Fastmail</h3>
+<ol>
+<li>Open <strong>Settings → Calendars</strong>.</li>
+<li>Select the calendar to edit and find its <strong>Publish</strong> section.</li>
+<li>Enable <strong>Full event details</strong>, save, then copy the public calendar URL.</li>
+<li>Paste that URL into Yotara.</li>
+</ol>
+<p>The public URL can be viewed by anyone who has it. Fastmail&#39;s free/busy link does not include event details. <a href="https://www.fastmail.help/hc/en-us/articles/360060590793-Calendar-sharing-via-public-URL" target="_blank" rel="noopener noreferrer">Fastmail&#39;s setup guide</a></p>
+<h3 id="another-calendar-app">Another calendar app</h3>
+<p>Look in the calendar&#39;s sharing or publishing settings for an <strong>ICS</strong> or <strong>iCalendar</strong> address, then copy the full web address. HTTPS links work directly and <code>webcal://</code> links are converted to HTTPS automatically. The feed must be reachable without signing in.</p>
+<p>A calendar webpage, a Google <code>?cid=</code> link, a local <code>.ics</code> file, or an account sign-in URL is not an ICS feed URL.</p>
+<h2 id="keeping-feeds-fresh">Keeping feeds fresh</h2>
+<ul>
+<li>Yotara refreshes enabled feeds about every 15 minutes. It waits briefly after startup and backs off when a feed keeps failing.</li>
+<li>In <strong>Settings → Calendars</strong> you can toggle <strong>Enabled</strong>, choose <strong>Refresh now</strong>, or remove a source.</li>
+<li>Events appear on the <strong>Calendar</strong> page alongside dated tasks. If you have not connected a calendar, tasks and events still appear together from your tasks alone.</li>
+</ul>
+<h2 id="related-guides">Related guides</h2>
+<ul>
+<li><a href="/help/troubleshooting">Troubleshooting</a></li>
+<li><a href="/help/reminders-and-notifications">Reminders and notifications</a></li>
+<li><a href="/help/self-hosting">Self-hosting, backups, and upgrades</a></li>
+</ul>
+
+                </div>
+              </div>
+            </article>
+            <nav class="help-pager" aria-label="More guides">
+              <a class="help-pager-link help-pager-prev" href="/help/reminders-and-notifications" rel="prev">
+                <span class="help-pager-label">Previous</span>
+                <span class="help-pager-title">Reminders and notifications</span>
+              </a>
+              <a class="help-pager-link help-pager-next" href="/help/search" rel="next">
+                <span class="help-pager-label">Next</span>
+                <span class="help-pager-title">Search</span>
+              </a>
+            </nav>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="w-full mt-auto bg-inverse-surface">
+      <div class="max-w-7xl mx-auto py-16 px-8 grid grid-cols-1 md:grid-cols-4 gap-12">
+        <div class="md:col-span-1">
+          <p class="text-[1.25rem] font-bold text-surface-bright mb-4 font-headline">Yotara</p>
+          <p class="leading-relaxed text-surface-variant mb-4">
+            &copy; <span class="copyright-year">2026</span> Yotara. Built by
+            <a href="https://github.com/apauldev" class="hover:underline">apauldev</a>.
+          </p>
+          <p class="text-xs text-surface-variant leading-relaxed">
+            No cookies. No cross-site tracking. Cookieless Cloudflare analytics.
+            <a href="/privacy/" class="underline hover:text-surface-bright">Privacy</a>
+          </p>
+        </div>
+        <div>
+          <h2 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Pages</h2>
+          <ul class="space-y-3">
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="/"
+                >Home</a
+              >
+            </li>
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="/features"
+                >Features</a
+              >
+            </li>
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="/install"
+                >Install</a
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Resources</h2>
+          <ul class="space-y-3">
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="https://github.com/apauldev/yotara"
+                >Documentation</a
+              >
+            </li>
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="/blog"
+                >Blog</a
+              >
+            </li>
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="/rss.xml"
+                >RSS Feed</a
+              >
+            </li>
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="/privacy/"
+                >Privacy</a
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">GitHub</h2>
+          <ul class="space-y-3">
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="https://github.com/apauldev/yotara"
+                >Source Code</a
+              >
+            </li>
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="https://github.com/apauldev/yotara/issues"
+                >Issue Tracker</a
+              >
+            </li>
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="https://github.com/apauldev/yotara/releases"
+                >Releases</a
+              >
+            </li>
+          </ul>
+        </div>
+      </div>
+    </footer>
+
+    <script src="/js/scripts.js"></script>
+    <script src="/js/minisearch.js"></script>
+    <script src="/js/help.js"></script>
+  </body>
+</html>
