@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
 import type { CalendarSource } from '@yotara/shared';
 import { CalendarService } from '../../../../core/services/calendar.service';
 import { CalendarSourceFormComponent } from './calendar-source-form.component';
@@ -7,8 +8,10 @@ import { CalendarSourceFormComponent } from './calendar-source-form.component';
 describe('CalendarSourceFormComponent provider help', () => {
   let fixture: ComponentFixture<CalendarSourceFormComponent>;
   let createSource: jasmine.Spy;
+  let navigateSpy: jasmine.Spy;
 
   beforeEach(async () => {
+    navigateSpy = jasmine.createSpy('navigate').and.resolveTo(true);
     await TestBed.configureTestingModule({
       imports: [CalendarSourceFormComponent],
       providers: [
@@ -16,6 +19,7 @@ describe('CalendarSourceFormComponent provider help', () => {
           provide: CalendarService,
           useValue: { createSource: (createSource = jasmine.createSpy('createSource')) },
         },
+        { provide: Router, useValue: { navigate: navigateSpy } },
       ],
     }).compileComponents();
 
@@ -23,7 +27,7 @@ describe('CalendarSourceFormComponent provider help', () => {
     fixture.detectChanges();
   });
 
-  it('opens provider instructions in a dialog with Google steps by default', () => {
+  it('opens a short help dialog that links to the calendar feeds guide and closes on Escape', () => {
     const helpButton = fixture.nativeElement.querySelector(
       '.provider-help-button',
     ) as HTMLButtonElement;
@@ -32,67 +36,25 @@ describe('CalendarSourceFormComponent provider help', () => {
 
     const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
     expect(dialog).not.toBeNull();
-    expect(dialog.textContent).toContain('Secret address in iCal format');
-    expect(
-      dialog.querySelector('a[href="https://support.google.com/calendar/answer/37648"]'),
-    ).not.toBeNull();
-  });
+    expect(dialog.textContent).toContain('not an ICS feed URL');
+    const link = dialog.querySelector('a.provider-guide-link');
+    expect(link?.getAttribute('href')).toBe('/help/calendar-feeds');
 
-  it('switches provider instructions and closes on Escape', () => {
-    (fixture.nativeElement.querySelector('.provider-help-button') as HTMLButtonElement).click();
-    fixture.detectChanges();
-
-    const tabs = fixture.nativeElement.querySelectorAll('.provider-tabs button');
-    (tabs[1] as HTMLButtonElement).click();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.provider-instructions h3')?.textContent).toContain(
-      'Outlook.com or Microsoft 365',
-    );
-
-    const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
     dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     fixture.detectChanges();
-
     expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it('explains that a calendar page URL with cid is not an ICS feed', () => {
+  it('navigates to the in-app calendar guide from the dialog link and closes it', () => {
     (fixture.nativeElement.querySelector('.provider-help-button') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    const tabs = fixture.nativeElement.querySelectorAll('.provider-tabs button');
-    (tabs[4] as HTMLButtonElement).click();
+    const link = fixture.nativeElement.querySelector('a.provider-guide-link') as HTMLAnchorElement;
+    link.click();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.provider-instructions')?.textContent).toContain(
-      '?cid=',
-    );
-    expect(fixture.nativeElement.querySelector('.provider-instructions')?.textContent).toContain(
-      'not an ICS feed URL',
-    );
-  });
-
-  it('tells users they can paste webcal links unchanged', () => {
-    (fixture.nativeElement.querySelector('.provider-help-button') as HTMLButtonElement).click();
-    fixture.detectChanges();
-
-    const tabs = fixture.nativeElement.querySelectorAll('.provider-tabs button');
-    (tabs[2] as HTMLButtonElement).click();
-    fixture.detectChanges();
-
-    const instructions = fixture.nativeElement.querySelector(
-      '.provider-instructions',
-    ) as HTMLElement;
-    expect(instructions.textContent).toContain('Paste the link into Yotara as copied');
-    expect(instructions.textContent).toContain('webcal://');
-    expect(instructions.textContent).toContain('converted to HTTPS automatically');
-
-    (tabs[4] as HTMLButtonElement).click();
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelector('.provider-instructions')?.textContent).toContain(
-      'webcal:// links are converted to HTTPS automatically',
-    );
+    expect(navigateSpy).toHaveBeenCalledWith(['/help', 'calendar-feeds']);
+    expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
   });
 
   it('connects a trimmed URL, reports success, clears fields, and emits the source', async () => {

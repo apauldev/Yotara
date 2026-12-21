@@ -315,6 +315,18 @@
               <kbd class="preferences-kbd">?</kbd>
             </button>
 
+            <a
+              [routerLink]="['/help']"
+              class="preferences-item"
+              role="menuitem"
+              (click)="closePreferencesMenu()"
+            >
+              <span class="preferences-item-copy">
+                <strong>Help &amp; guides</strong>
+                <span>Browse guides for using Yotara.</span>
+              </span>
+            </a>
+
             <!-- <button
               type="button"
               class="preferences-item"

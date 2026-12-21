@@ -443,23 +443,25 @@ import { SettingsDataSectionComponent } from '../components/settings-data-sectio
           </div>
         </div>
 
-        <!-- <div class="settings-section">
-          <h3 class="section-title">Support</h3>
-          <button type="button" class="settings-item settings-link" disabled>
+        <div class="settings-section" id="support">
+          <h2 class="section-title">Support</h2>
+          <button type="button" class="settings-item settings-link" (click)="openHelp('/help')">
             <div class="settings-item-copy">
               <strong>Help center</strong>
               <span>Browse guides and documentation.</span>
             </div>
-            <span class="coming-soon">Coming soon</span>
           </button>
-          <button type="button" class="settings-item settings-link" disabled>
+          <button
+            type="button"
+            class="settings-item settings-link"
+            (click)="openHelp('/help/keyboard-shortcuts')"
+          >
             <div class="settings-item-copy">
               <strong>Keyboard shortcuts</strong>
               <span>Learn productivity hotkeys.</span>
             </div>
-            <span class="coming-soon">Coming soon</span>
           </button>
-        </div> -->
+        </div>
 
         <div class="settings-section" id="about">
           <h2 class="section-title">About</h2>
@@ -967,6 +969,10 @@ export class SettingsPageComponent implements AfterViewInit {
     void this.calendarService.loadSources().catch(() => {
       this.calendarLoadError.set('Could not load connected calendars. Please try again.');
     });
+  }
+
+  protected openHelp(path: string): void {
+    void this.router.navigate([path]);
   }
 
   ngAfterViewInit(): void {

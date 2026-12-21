@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -121,6 +122,13 @@ const SAMPLE_TASK_LIMIT = 5;
             <p class="helper-copy">
               Files are parsed locally in your browser first; only normalized task, project,
               section, and label data is sent when you confirm the import.
+            </p>
+
+            <p class="helper-copy">
+              Need the details? Read the
+              <a class="helper-link" href="/help/import-and-export" (click)="openGuide($event)"
+                >import and export guide</a
+              >.
             </p>
 
             @if (fileError(); as error) {
@@ -419,6 +427,13 @@ const SAMPLE_TASK_LIMIT = 5;
         line-height: 1.45;
       }
 
+      .helper-link {
+        color: var(--primary-solid);
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
       .file-bar {
         display: flex;
         align-items: center;
@@ -604,6 +619,7 @@ const SAMPLE_TASK_LIMIT = 5;
 })
 export class ImportDataModalComponent implements OnChanges {
   private readonly taskService = inject(TaskService);
+  private readonly router = inject(Router);
 
   private readonly modal = viewChild(ModalComponent);
 
@@ -717,6 +733,11 @@ export class ImportDataModalComponent implements OnChanges {
     if (changes['open'] && this.open && !changes['open'].previousValue) {
       this.resetAll();
     }
+  }
+
+  protected openGuide(event: Event): void {
+    event.preventDefault();
+    void this.router.navigate(['/help', 'import-and-export']);
   }
 
   protected handleClose() {

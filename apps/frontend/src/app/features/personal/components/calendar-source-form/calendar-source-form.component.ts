@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
+import { Router } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { faCircleInfo, faXmark } from '@fortawesome/free-solid-svg-icons';
 import {
@@ -100,140 +101,20 @@ import { CalendarService } from '../../../../core/services/calendar.service';
               <fa-icon [icon]="faXmark" aria-hidden="true" />
             </button>
           </header>
-          <nav class="provider-tabs" aria-label="Calendar provider">
-            @for (provider of providers; track provider.id) {
-              <button
-                type="button"
-                [class.provider-tab-active]="selectedProvider() === provider.id"
-                [attr.aria-pressed]="selectedProvider() === provider.id"
-                (click)="selectedProvider.set(provider.id)"
-              >
-                {{ provider.label }}
-              </button>
-            }
-          </nav>
           <div class="provider-instructions" aria-live="polite">
-            @switch (selectedProvider()) {
-              @case ('google') {
-                <h3>Google Calendar</h3>
-                <ol>
-                  <li>Open Google Calendar on the web and select <strong>Settings</strong>.</li>
-                  <li>Under <strong>Settings for my calendars</strong>, choose your calendar.</li>
-                  <li>Open <strong>Integrate calendar</strong>.</li>
-                  <li>
-                    Copy <strong>Secret address in iCal format</strong> and paste it into Yotara.
-                  </li>
-                </ol>
-                <p class="provider-note provider-note-warning">
-                  The secret address grants access to this feed. Keep it private. If you cannot find
-                  it, your work or school administrator may have disabled it.
-                </p>
-                <a
-                  href="https://support.google.com/calendar/answer/37648"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  >Google's setup guide</a
-                >
-              }
-              @case ('outlook') {
-                <h3>Outlook.com or Microsoft 365</h3>
-                <ol>
-                  <li>
-                    Open Outlook on the web, switch to <strong>Calendar</strong>, then open
-                    <strong>Settings</strong>.
-                  </li>
-                  <li>Go to <strong>Calendar → Shared calendars</strong>.</li>
-                  <li>
-                    Under <strong>Publish a calendar</strong>, choose your calendar and the detail
-                    level, then select <strong>Publish</strong>.
-                  </li>
-                  <li>
-                    Copy the <strong>ICS</strong> link (not the HTML link) and paste it into Yotara.
-                  </li>
-                </ol>
-                <p class="provider-note provider-note-warning">
-                  A published link can be viewed by anyone who has it. Your organization may disable
-                  calendar publishing.
-                </p>
-                <a
-                  href="https://support.microsoft.com/en-us/outlook/share-your-calendar-in-outlook-on-the-web"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  >Microsoft's setup guide</a
-                >
-              }
-              @case ('icloud') {
-                <h3>Apple iCloud Calendar</h3>
-                <ol>
-                  <li>In Calendar on iPhone, iPad, or Mac, open the calendar list.</li>
-                  <li>
-                    Tap or click the info button beside the iCloud calendar you want to share.
-                  </li>
-                  <li>
-                    Turn on <strong>Public Calendar</strong>, then choose
-                    <strong>Share Link</strong>.
-                  </li>
-                  <li>
-                    Paste the link into Yotara as copied. Links starting with
-                    <code>webcal://</code> are converted to HTTPS automatically.
-                  </li>
-                </ol>
-                <p class="provider-note provider-note-warning">
-                  A public calendar link can be opened by anyone who has it. Turn off Public
-                  Calendar when you no longer need the feed.
-                </p>
-                <a
-                  href="https://support.apple.com/en-gb/guide/icloud/mm6b1a9479/icloud"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  >Apple's setup guide</a
-                >
-              }
-              @case ('fastmail') {
-                <h3>Fastmail</h3>
-                <ol>
-                  <li>Open <strong>Settings → Calendars</strong>.</li>
-                  <li>
-                    Select the calendar to edit and find its <strong>Publish</strong> section.
-                  </li>
-                  <li>
-                    Enable <strong>Full event details</strong>, save, then copy the public calendar
-                    URL.
-                  </li>
-                  <li>Paste that URL into Yotara.</li>
-                </ol>
-                <p class="provider-note provider-note-warning">
-                  The public URL can be viewed by anyone who has it. Fastmail's free/busy link does
-                  not include event details.
-                </p>
-                <a
-                  href="https://www.fastmail.help/hc/en-us/articles/360060590793-Calendar-sharing-via-public-URL"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  >Fastmail's setup guide</a
-                >
-              }
-              @default {
-                <h3>Another calendar app</h3>
-                <ol>
-                  <li>
-                    Look in the calendar's sharing or publishing settings for an
-                    <strong>ICS</strong> or <strong>iCalendar</strong> address.
-                  </li>
-                  <li>Copy the full web address that downloads or displays an iCalendar feed.</li>
-                  <li>
-                    Paste it into Yotara. HTTPS links work directly; <code>webcal://</code> links
-                    are converted to HTTPS automatically. The feed must be reachable without signing
-                    in.
-                  </li>
-                </ol>
-                <p class="provider-note">
-                  A calendar webpage, a Google <code>?cid=</code> link, a local
-                  <code>.ics</code> file, or an account sign-in URL is not an ICS feed URL.
-                </p>
-              }
-            }
+            <p>
+              Step-by-step instructions for Google Calendar, Outlook, Apple iCloud, Fastmail, and
+              other apps live in the help guide.
+            </p>
+            <p>
+              A calendar webpage, a Google <code>?cid=</code> link, a local <code>.ics</code> file,
+              or an account sign-in URL is not an ICS feed URL.
+            </p>
           </div>
+          <a class="provider-guide-link" href="/help/calendar-feeds" (click)="openGuide($event)">
+            Open the calendar feeds guide
+          </a>
+
           <p class="provider-dialog-footnote">
             Calendar feeds are read-only in Yotara. Feed links work like credentials; only connect a
             calendar you are comfortable sharing with this Yotara account.
@@ -328,8 +209,7 @@ import { CalendarService } from '../../../../core/services/calendar.service';
         gap: 1rem;
       }
       .provider-dialog-head p,
-      .provider-dialog-head h2,
-      .provider-instructions h3 {
+      .provider-dialog-head h2 {
         margin: 0;
       }
       .provider-dialog-head p {
@@ -353,62 +233,37 @@ import { CalendarService } from '../../../../core/services/calendar.service';
         color: var(--on-surface);
         cursor: pointer;
       }
-      .provider-tabs {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.4rem;
-        border-bottom: 1px solid var(--outline-variant);
-        padding-bottom: 0.7rem;
-      }
-      .provider-tabs button {
-        min-height: 2.6rem;
-        padding: 0 0.8rem;
-        border: 1px solid var(--outline-variant);
-        border-radius: 999px;
-        background: var(--surface-container-low);
-        color: var(--on-surface-muted);
-        font: inherit;
-        font-size: 0.78rem;
-        font-weight: 700;
-        cursor: pointer;
-      }
-      .provider-tabs .provider-tab-active {
-        border-color: var(--primary-solid);
-        background: var(--primary-soft);
-        color: var(--on-surface);
-      }
       .provider-instructions {
         display: grid;
         gap: 0.65rem;
         line-height: 1.5;
       }
-      .provider-instructions h3 {
-        font-size: 1rem;
-      }
-      .provider-instructions ol {
-        display: grid;
-        gap: 0.55rem;
+      .provider-instructions p {
         margin: 0;
-        padding-left: 1.35rem;
+        color: var(--on-surface-muted);
+        font-size: 0.88rem;
       }
-      .provider-instructions a {
-        color: var(--primary-solid);
-        font-weight: 700;
-        text-underline-offset: 0.15em;
+      .provider-guide-link {
+        justify-self: start;
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.5rem;
+        padding: 0 1rem;
+        border-radius: 0.7rem;
+        background: var(--primary-gradient);
+        color: hsl(var(--primary-foreground));
+        font-size: 0.85rem;
+        font-weight: 800;
+        text-decoration: none;
       }
-      .provider-note,
+      .provider-guide-link:focus-visible {
+        outline: 2px solid var(--primary-solid);
+        outline-offset: 2px;
+      }
       .provider-dialog-footnote {
         margin: 0;
         color: var(--on-surface-muted);
         font-size: 0.8rem;
-      }
-      .provider-note-warning {
-        padding: 0.7rem;
-        border-radius: 0.7rem;
-        background: var(--warning-soft);
-        color: var(--on-surface);
-      }
-      .provider-dialog-footnote {
         padding-top: 0.75rem;
         border-top: 1px solid var(--outline-variant);
       }
@@ -454,34 +309,18 @@ import { CalendarService } from '../../../../core/services/calendar.service';
         .provider-dialog {
           padding: 1rem;
         }
-        .provider-tabs {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-        .provider-tabs button {
-          padding-inline: 0.45rem;
-        }
       }
     `,
   ],
 })
 export class CalendarSourceFormComponent {
   private readonly calendarService = inject(CalendarService);
+  private readonly router = inject(Router);
   @Output() readonly connected = new EventEmitter<CalendarSource>();
   protected readonly colors = PROJECT_COLORS;
   protected readonly faCircleInfo = faCircleInfo;
   protected readonly faXmark = faXmark;
-  protected readonly providers = [
-    { id: 'google', label: 'Google Calendar' },
-    { id: 'outlook', label: 'Outlook' },
-    { id: 'icloud', label: 'Apple iCloud' },
-    { id: 'fastmail', label: 'Fastmail' },
-    { id: 'other', label: 'Other app' },
-  ] as const;
   protected readonly helpOpen = signal(false);
-  protected readonly selectedProvider = signal<
-    'google' | 'outlook' | 'icloud' | 'fastmail' | 'other'
-  >('google');
   protected readonly url = signal('');
   protected readonly name = signal('');
   protected readonly color = signal<ProjectColor>('teal');
@@ -492,12 +331,17 @@ export class CalendarSourceFormComponent {
   constructor() {}
 
   protected openHelp(): void {
-    this.selectedProvider.set('google');
     this.helpOpen.set(true);
   }
 
   protected closeHelp(): void {
     this.helpOpen.set(false);
+  }
+
+  protected openGuide(event: Event): void {
+    event.preventDefault();
+    this.closeHelp();
+    void this.router.navigate(['/help', 'calendar-feeds']);
   }
 
   protected valueOf(event: Event): string {

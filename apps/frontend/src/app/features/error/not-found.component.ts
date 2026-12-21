@@ -58,6 +58,7 @@ import { RouterLink } from '@angular/router';
         <p>The path you're looking for doesn't exist or has been moved.</p>
         <div class="actions">
           <a routerLink="/inbox" class="btn-primary-action">Return to Inbox</a>
+          <a routerLink="/help" class="btn-secondary-action">Open help</a>
         </div>
       </div>
     </div>
@@ -442,6 +443,36 @@ import { RouterLink } from '@angular/router';
         color: var(--on-surface-muted);
         margin: 0 auto 2.5rem;
         line-height: 1.6;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+      }
+
+      .btn-secondary-action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem 2.2rem;
+        border-radius: 999px;
+        border: 1px solid var(--outline-variant);
+        background: var(--surface-container-low);
+        color: var(--on-surface);
+        font-weight: 700;
+        font-size: 1.05rem;
+        text-decoration: none;
+        transition:
+          background-color 0.2s ease,
+          border-color 0.2s ease;
+      }
+
+      .btn-secondary-action:hover {
+        background: var(--surface-container-high);
+        border-color: var(--primary-solid);
       }
 
       .btn-primary-action {
