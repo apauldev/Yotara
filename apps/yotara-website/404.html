@@ -293,6 +293,11 @@
           >
           <a
             class="nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
+            href="/help"
+            >Help</a
+          >
+          <a
+            class="nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
             href="/blog"
             >Blog</a
           >
@@ -360,13 +365,22 @@
           <p class="text-lg text-on-surface-variant leading-relaxed mb-8 max-w-md mx-auto">
             The path you're looking for doesn't exist or has been moved.
           </p>
-          <a
-            class="btn-primary inline-flex items-center gap-2 bg-primary text-on-primary px-8 py-4 rounded-full font-bold text-lg tracking-wide shadow-[0_8px_30px_rgb(0,0,0,0.08)]"
-            href="/"
-          >
-            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
-            Go home
-          </a>
+          <div class="flex flex-wrap items-center justify-center gap-4">
+            <a
+              class="btn-primary inline-flex items-center gap-2 bg-primary text-on-primary px-8 py-4 rounded-full font-bold text-lg tracking-wide shadow-[0_8px_30px_rgb(0,0,0,0.08)]"
+              href="/"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+              Go home
+            </a>
+            <a
+              class="inline-flex items-center gap-2 bg-surface-container-low text-on-surface font-semibold px-8 py-4 rounded-full text-lg ring-1 ring-outline-variant/20 hover:bg-surface-container-high transition-all"
+              href="/help"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
+              Browse help
+            </a>
+          </div>
         </div>
       </div>
     </main>
@@ -416,8 +430,8 @@
             <li>
               <a
                 class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
-                href="https://github.com/apauldev/yotara"
-                >Documentation</a
+                href="/help"
+                >Help &amp; guides</a
               >
             </li>
             <li>

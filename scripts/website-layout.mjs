@@ -80,6 +80,11 @@ export function renderNav() {
             >Install</a
           >
           <a
+            class="nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
+            href="/help"
+            >Help</a
+          >
+          <a
             class="nav-link nav-link-active text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
             href="/blog"
             aria-current="page"
@@ -164,8 +169,8 @@ export function renderFooter() {
             <li>
               <a
                 class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
-                href="https://github.com/apauldev/yotara"
-                >Documentation</a
+                href="/help"
+                >Help &amp; guides</a
               >
             </li>
             <li>

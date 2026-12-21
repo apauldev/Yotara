@@ -163,6 +163,11 @@
           >
           <a
             class="nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
+            href="/help"
+            >Help</a
+          >
+          <a
+            class="nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
             href="/blog"
             >Blog</a
           >
@@ -259,7 +264,11 @@
           </h2>
           <p class="text-lg text-on-surface-variant leading-relaxed mb-8">
             Self-hosting is a small, one-time setup — but it does ask a few things of you. Make sure
-            you're comfortable with these before you begin.
+            you're comfortable with these before you begin. For backups, upgrades, and secret
+            handling in plain language, read the
+            <a class="text-primary font-semibold hover:underline" href="/help/self-hosting"
+              >self-hosting guide</a
+            >.
           </p>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="flex items-start gap-3 p-5 rounded-2xl bg-surface">
@@ -860,6 +869,13 @@ EOF
               <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
               Documentation
             </a>
+            <a
+              class="inline-flex items-center gap-2 bg-surface-container-low text-on-surface font-semibold px-8 py-4 rounded-2xl hover:bg-surface-container-high transition-all ring-1 ring-outline-variant/20"
+              href="/help/self-hosting"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">help</span>
+              Self-hosting guide
+            </a>
           </div>
         </div>
       </section>
@@ -952,8 +968,8 @@ EOF
             <li>
               <a
                 class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
-                href="https://github.com/apauldev/yotara"
-                >Documentation</a
+                href="/help"
+                >Help &amp; guides</a
               >
             </li>
             <li>

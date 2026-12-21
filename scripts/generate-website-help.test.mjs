@@ -224,9 +224,13 @@ test('rendered help index and pages include canonical metadata, sidebar state, a
     assert.ok(indexHtml.includes('/js/minisearch.js'));
     assert.ok(indexHtml.includes('/js/help.js'));
     assert.ok(indexHtml.includes('data-help-search'));
+    assert.ok(indexHtml.includes('>Help</a'));
+    assert.ok(indexHtml.includes('Help &amp; guides'));
 
     const first = pages.find((page) => page.slug === 'first-guide');
     const firstHtml = renderHelpPageHtml(first, content, pages);
+    assert.ok(firstHtml.includes('>Help</a'));
+    assert.ok(firstHtml.includes('Help &amp; guides'));
     assert.ok(
       firstHtml.includes('<link rel="canonical" href="https://yotara.website/help/first-guide" />'),
     );
