@@ -239,12 +239,14 @@ ${head}
   >
     <a class="skip-link" href="#main-content">Skip to main content</a>
 
-${renderNav()}
+${renderNav('help')}
 
     <main id="main-content" class="flex-grow pt-24 pb-24 px-4 sm:px-6 lg:px-8">
       <div class="help-shell max-w-6xl mx-auto">
         <div class="help-layout">
+          <aside class="help-sidebar" aria-label="Help navigation">
 ${sidebar}
+          </aside>
           <div class="help-content">
 ${content}
           </div>

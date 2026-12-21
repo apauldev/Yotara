@@ -1291,20 +1291,28 @@ details[open] > summary .material-symbols-outlined {
 @media (max-width: 900px) {
   .help-layout {
     grid-template-columns: minmax(0, 1fr);
-    gap: 1.5rem;
+    gap: 1.25rem;
   }
 
   .help-sidebar {
-    position: static;
-    max-height: none;
-    overflow: visible;
+    display: contents;
+  }
+
+  .help-search {
+    order: 1;
+    margin-bottom: 0;
+  }
+
+  .help-content {
+    order: 2;
+  }
+
+  .help-nav {
+    order: 3;
+    gap: 0.875rem;
     padding: 1rem 1.25rem;
     border-radius: 1rem;
     background: #fcf9f0;
     border: 1px solid rgba(191, 201, 193, 0.35);
-  }
-
-  .help-nav {
-    gap: 0.875rem;
   }
 }

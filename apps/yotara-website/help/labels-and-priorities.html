@@ -153,14 +153,14 @@
             >Install</a
           >
           <a
-            class="nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
+            class="nav-link nav-link-active text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
             href="/help"
+            aria-current="page"
             >Help</a
           >
           <a
-            class="nav-link nav-link-active text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
+            class="nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
             href="/blog"
-            aria-current="page"
             >Blog</a
           >
           <a
@@ -198,6 +198,7 @@
     <main id="main-content" class="flex-grow pt-24 pb-24 px-4 sm:px-6 lg:px-8">
       <div class="help-shell max-w-6xl mx-auto">
         <div class="help-layout">
+          <aside class="help-sidebar" aria-label="Help navigation">
         <div class="help-search" data-help-search>
           <label class="help-search-label" for="help-search-input">Search help</label>
           <input
@@ -372,6 +373,7 @@
             </ul>
           </div>
         </nav>
+          </aside>
           <div class="help-content">
             <article class="help-article">
               <div class="help-article-head">

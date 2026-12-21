@@ -45,7 +45,11 @@ export function serializeJsonLd(schema) {
   return JSON.stringify(schema, null, 2).replace(/</g, '\\u003c');
 }
 
-export function renderNav() {
+export function renderNav(activePage = 'blog') {
+  const idleClass =
+    'nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50';
+  const activeClass =
+    'nav-link nav-link-active text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50';
   return `    <nav
       class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-sm transition-all duration-300"
       aria-label="Main navigation"
@@ -80,14 +84,13 @@ export function renderNav() {
             >Install</a
           >
           <a
-            class="nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
-            href="/help"
+            class="${activePage === 'help' ? activeClass : idleClass}"
+            href="/help"${activePage === 'help' ? '\n            aria-current="page"' : ''}
             >Help</a
           >
           <a
-            class="nav-link nav-link-active text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
-            href="/blog"
-            aria-current="page"
+            class="${activePage === 'blog' ? activeClass : idleClass}"
+            href="/blog"${activePage === 'blog' ? '\n            aria-current="page"' : ''}
             >Blog</a
           >
           <a

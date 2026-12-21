@@ -225,6 +225,8 @@ test('rendered help index and pages include canonical metadata, sidebar state, a
     assert.ok(indexHtml.includes('/js/help.js'));
     assert.ok(indexHtml.includes('data-help-search'));
     assert.ok(indexHtml.includes('>Help</a'));
+    assert.ok(indexHtml.includes('aria-current="page"'));
+    assert.ok(indexHtml.includes('help-sidebar'));
     assert.ok(indexHtml.includes('Help &amp; guides'));
 
     const first = pages.find((page) => page.slug === 'first-guide');
