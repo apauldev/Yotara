@@ -727,3 +727,129 @@
   color: var(--on-surface-muted);
   font-weight: inherit;
 }
+
+/* Help guides rendered by the in-app help page */
+.help-markdown {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--outline-variant);
+  color: var(--on-surface-muted);
+  font-size: 0.95rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.help-markdown > :first-child {
+  margin-top: 0;
+}
+
+.help-markdown h2,
+.help-markdown h3 {
+  color: var(--on-surface);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.help-markdown h2 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+.help-markdown h3 {
+  margin: 1.1rem 0 0.4rem;
+  font-size: 1.05rem;
+}
+
+.help-markdown p {
+  margin: 0 0 0.85rem;
+}
+
+.help-markdown ul,
+.help-markdown ol {
+  margin: 0.75rem 0;
+  padding-left: 1.35rem;
+}
+
+.help-markdown li {
+  margin-bottom: 0.3rem;
+}
+
+.help-markdown strong {
+  color: var(--on-surface);
+  font-weight: 650;
+}
+
+.help-markdown a {
+  color: var(--primary-solid);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.help-markdown code {
+  padding: 0.1em 0.35em;
+  border-radius: 0.35rem;
+  background: var(--surface-container-high);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85em;
+}
+
+.help-markdown pre {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  border: 1px solid var(--outline-variant);
+  border-radius: 0.75rem;
+  background: var(--surface-container-low);
+}
+
+.help-markdown pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.help-markdown blockquote {
+  margin: 1rem 0;
+  padding-left: 0.9rem;
+  border-left: 3px solid var(--primary-solid);
+  color: var(--on-surface-muted);
+}
+
+.help-markdown table {
+  width: 100%;
+  margin: 1rem 0;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.help-markdown th,
+.help-markdown td {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--outline-variant);
+  text-align: left;
+  vertical-align: top;
+}
+
+.help-markdown th {
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  font-weight: 650;
+}
+
+.help-markdown hr {
+  margin: 1.25rem 0;
+  border: 0;
+  border-top: 1px solid var(--outline-variant);
+}
+
+.help-markdown kbd {
+  display: inline-block;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: 0.3rem;
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8em;
+  font-weight: 700;
+}

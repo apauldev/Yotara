@@ -125,6 +125,16 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'help',
+        loadComponent: () =>
+          import('./features/help/help-page.component').then((m) => m.HelpPageComponent),
+      },
+      {
+        path: 'help/:slug',
+        loadComponent: () =>
+          import('./features/help/help-page.component').then((m) => m.HelpPageComponent),
+      },
+      {
         path: '**',
         loadComponent: () =>
           import('./features/error/not-found.component').then((m) => m.NotFoundComponent),

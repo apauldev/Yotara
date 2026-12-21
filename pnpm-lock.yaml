@@ -206,6 +206,9 @@ importers:
       marked:
         specifier: ^18.1.1
         version: 18.1.1
+      minisearch:
+        specifier: 7.2.0
+        version: 7.2.0
       ngx-image-cropper:
         specifier: ^9.1.7
         version: 9.1.7(@angular/common@22.2.7(@angular/core@22.2.7(@angular/compiler@22.2.7)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.2.7(@angular/compiler@22.2.7)(rxjs@7.8.2)(zone.js@0.16.3))
