@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { createDbClient } from './client.js';
+import { createDbClient, resolveDefaultDatabaseUrl } from './client.js';
 import { spawnNode, waitForExit, waitForLine } from './test-child-helpers.js';
 
 /**
@@ -12,6 +12,16 @@ import { spawnNode, waitForExit, waitForLine } from './test-child-helpers.js';
  * would block the very thread that needs to release the lock and could only
  * ever run out the timeout.
  */
+
+test('resolveDefaultDatabaseUrl isolates test processes without touching the default file', () => {
+  assert.equal(resolveDefaultDatabaseUrl({ NODE_ENV: 'test' }), ':memory:');
+  assert.equal(
+    resolveDefaultDatabaseUrl({ NODE_ENV: 'test', DATABASE_URL: '/tmp/custom.db' }),
+    '/tmp/custom.db',
+  );
+  assert.equal(resolveDefaultDatabaseUrl({ NODE_ENV: 'development' }), './data/yotara.db');
+  assert.equal(resolveDefaultDatabaseUrl({}), './data/yotara.db');
+});
 
 test('createDbClient sets concurrency pragmas on in-memory databases', () => {
   const { sqlite } = createDbClient(':memory:');
