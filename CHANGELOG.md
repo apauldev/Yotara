@@ -2,6 +2,42 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.105.1](https://github.com/apauldev/Yotara/compare/v0.105.0...v0.105.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **api:** aggregate subtask counts for task detail ([e37ac4c](https://github.com/apauldev/Yotara/commit/e37ac4c03a3eca8bd14f8ac22321acb279a1d11e))
+* **api:** isolate test database default when DATABASE_URL is unset ([0955fac](https://github.com/apauldev/Yotara/commit/0955fac14ea1c30150a7805dadb0cf817d1c2233))
+* **api:** measure full search queries in read benchmark ([e3ab9bf](https://github.com/apauldev/Yotara/commit/e3ab9bf254cb3162cb2d218c03eb5d43282c3fcd))
+
+
+### Documentation
+
+* add SQLite query cleanup plan ([fda7d28](https://github.com/apauldev/Yotara/commit/fda7d285436281df8c42bd55ff7861502554ab62))
+* remove sqlite query cleanup plan ([2a28bf9](https://github.com/apauldev/Yotara/commit/2a28bf91942cca85ca834caf182e2821efbd508f))
+
+
+### Chores
+
+* **api:** add SQLite read benchmarks ([6e77ea3](https://github.com/apauldev/Yotara/commit/6e77ea3296ef5f5b8da3407778e4635e62422784))
+
+
+### Refactoring
+
+* **api:** run search reads in one transaction ([608d8cd](https://github.com/apauldev/Yotara/commit/608d8cd5da59b8119c7b2832da3176f7ffda7448))
+* **api:** simplify subtask count aggregate result ([658346a](https://github.com/apauldev/Yotara/commit/658346a362ef097e52dca73598946c7860e21c8d))
+
+
+### Performance
+
+* **api:** index subtask lookups by parent and owner ([b0bb50d](https://github.com/apauldev/Yotara/commit/b0bb50d978d8ecd63c20e9a7168594227c66d0b4))
+
+
+### Tests
+
+* **api:** seed subtasks and split detail timings in read benchmark ([be5423d](https://github.com/apauldev/Yotara/commit/be5423d993de2facf5a5863ae75fcfda244beb2f))
+
 ## [0.105.0](https://github.com/apauldev/Yotara/compare/v0.104.0...v0.105.0) (2026-12-20)
 
 
