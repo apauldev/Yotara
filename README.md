@@ -10,7 +10,7 @@
 
 Yotara helps focused people capture tasks, plan their week, and finish without the noise.
 
-[Quick Start](#quick-start) &nbsp;·&nbsp; [Docs](./PROJECT_README.md) &nbsp;·&nbsp; [Demo](https://yotara.website)
+[Quick Start](#quick-start) &nbsp;·&nbsp; [Docs](./PROJECT_README.md) &nbsp;·&nbsp; [Help](https://yotara.website/help) &nbsp;·&nbsp; [Demo](https://yotara.website)
 
 <br />
 
@@ -217,7 +217,7 @@ For the full setup guide, environment files, workspace commands, and troubleshoo
 <br />
 
 - Email mode (verification, password reset) or **Private instance** mode (`LOCAL_ACCOUNTS=true`, email-free username accounts managed via CLI), plus account preferences, profile settings, and in-app notifications.
-- Export tasks (up to 10,000 at a time), projects, and labels as JSON or CSV from Settings.
+- Export tasks (up to 10,000 at a time), projects, sections, and labels as one CSV file (`yotara-export.csv`) from Settings — with formula-injection protection — and import Yotara CSVs back or map Todoist, TickTick, and custom CSVs (experimental).
 - SQLite-backed storage and self-hosted deployment keep control of your data in your hands.
 
 </details>

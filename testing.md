@@ -11,6 +11,7 @@ This document covers the testing strategies, patterns, and commands used across 
 | `pnpm --filter @yotara/frontend test` | Frontend unit tests only |
 | `pnpm --filter @yotara/shared test` | Shared package unit tests only |
 | `pnpm test:scripts` | Root script tests (`scripts/*.test.mjs`) |
+| `pnpm website:content:check` | Verify committed website blog and help artifacts are in sync (also run by `pnpm test:scripts`) |
 | `pnpm --filter @yotara/frontend e2e` | Playwright E2E tests (servers must be running) |
 
 ## 1. Backend Testing (`apps/api`)

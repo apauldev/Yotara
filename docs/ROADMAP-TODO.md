@@ -8,16 +8,9 @@ Consolidated backlog of unbuilt features, performance work, and UI polish items 
 
 ## 1. Personal-Mode Finish Line (Unbuilt Items)
 
-> Core project lifecycle, ongoing areas, pinning, manual order, and sections already shipped. From the personal-mode completion bar, **Data Import** and **Read-Only Sharing** remain below; the capture-and-completion daily-loop items are still open and tracked in [docs/AUDIT-BACKLOG.md](./AUDIT-BACKLOG.md) §4.1.
+> Core project lifecycle, ongoing areas, pinning, manual order, sections, and browser-side data import already shipped. From the personal-mode completion bar, **Read-Only Sharing** remains below; the capture-and-completion daily-loop items are still open and tracked in [docs/AUDIT-BACKLOG.md](./AUDIT-BACKLOG.md) §4.1.
 
-### 1.1 Browser-Side Data Import (`Settings → Import data`)
-- [ ] **Local CSV parser & limits:** Parse UTF-8 BOM, CRLF, quoted commas, escaped quotes, and multiline cells strictly in the browser (e.g. `papaparse` behind an import service; raw CSV never uploaded, logged, or persisted). Enforce client bounds (e.g. 5 MB / 10,000 rows / 100 columns / 16,384 chars per cell).
-- [ ] **Generic CSV mapper:** Header alias suggestions (`title` required, `description`, `dueDate` with explicit `YYYY-MM-DD` / `MM/DD/YYYY` / `DD/MM/YYYY`, `dueTime`, `priority`, `completed`, `project`, `labels` with delimiter, 1-level `parent`, `recurrenceRule`), sample preview, and unmapped-column reporting.
-- [ ] **Todoist project CSV preset:** Detect `TYPE`, `CONTENT`, `INDENT`, `PRIORITY`, `DATE`, skip `section`/`note` rows with counts, map priorities (`1→high`, `2→medium`, `3/4→low`), resolve 1-level subtask hierarchy, and clearly state Todoist export omissions (completed tasks, Inbox, assignees, comments).
-- [ ] **Preview & confirmation UI:** Guided 4-step modal in Settings (one CSV per session; show counts, warnings, unsupported fields, and sample normalized tasks before writing).
-- [ ] **Atomic import API:** Authenticated endpoint validating normalized payload size/fields/ownership, creating/reusing projects & labels and inserting parents before children in one transaction, with idempotency key for safe retries and CSV export formula-injection protection.
-
-### 1.2 Read-Only Project Sharing (`/p/:slug#:secretKey`)
+### 1.1 Read-Only Project Sharing (`/p/:slug#:secretKey`)
 - [ ] **Threat model & schema:** Add share slug/secret hash fields on `projects` (128-bit cryptographic entropy), treat share URL as a bearer credential, and revoke active shares immediately on project archive/delete.
 - [ ] **Zero-knowledge fragment & headers:** Keep secret in URL hash (`#secretKey`, sent via `X-Yotara-Share-Key` header so servers/logs/referrers never see it), enforce `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex`, `Referrer-Policy: no-referrer`, and `robots.txt` disallow on `/p/` / `/shared/`.
 - [ ] **Optional PIN gate:** Optional 4-digit passcode prompt for sensitive shared projects with rate-limited public read endpoint and generic `404` on invalid/revoked links.
@@ -29,7 +22,7 @@ Consolidated backlog of unbuilt features, performance work, and UI polish items 
 
 > Lightweight collaboration at the **project** level rather than separate company workspaces, billing seats, or Jira-style workflows. Keep personal mode primary and clutter-free.
 
-- [ ] **Phase 1 — Read-only external sharing:** Ship §1.2 above so non-registered stakeholders can follow project progress.
+- [ ] **Phase 1 — Read-only external sharing:** Ship §1.1 above so non-registered stakeholders can follow project progress.
 - [ ] **Phase 2 — Project membership (`project_members`) & task assignee (`assigneeId`):**
   - [ ] Add `owner` / `member` roles with project invite/leave/remove flows and a **Shared with me** view without switching workspaces.
   - [ ] Add nullable `tasks.assignee_id` (`ON DELETE SET NULL`), assignee selector on shared-project tasks, compact avatar/initials badge on task rows, and member-removal unassignment.
