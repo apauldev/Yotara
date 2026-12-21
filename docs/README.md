@@ -38,10 +38,6 @@ not sure where something belongs, this table is the answer.
 
 Active implementation specs are created on demand when starting work; completed or retired specs are removed or consolidated into [AUDIT-BACKLOG.md](./AUDIT-BACKLOG.md) and [ROADMAP-TODO.md](./ROADMAP-TODO.md).
 
-| Plan | Owns | Status |
-|:---|:---|:---|
-| [2026-12-21-help-site.md](./plans/2026-12-21-help-site.md) | Website help center, shared help content, and in-app help implementation plan | Active |
-
 ## At the repository root
 
 | Document | Owns | Audience |
