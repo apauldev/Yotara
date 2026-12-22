@@ -2,6 +2,38 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.106.0](https://github.com/apauldev/Yotara/compare/v0.105.1...v0.106.0) (2026-12-22)
+
+
+### Features
+
+* **frontend:** add bundled in-app help center ([6480510](https://github.com/apauldev/Yotara/commit/648051093df8771e588a560c0c6bf7d2391427c2))
+* **frontend:** link help from settings, menus, and dialogs ([7a22e07](https://github.com/apauldev/Yotara/commit/7a22e07dadcb7e0346f66e6bedba654f003ab944))
+* **website:** add llms.txt, markdown alternates, and SEO metadata ([4cfeeb4](https://github.com/apauldev/Yotara/commit/4cfeeb46fa795bbdd0810fb4338c0d03bbc6f20d))
+* **website:** generate help pages and client-side search ([0f3c522](https://github.com/apauldev/Yotara/commit/0f3c522be3ca1575413edced4ef85c0859cdf651))
+* **website:** link the help center from site navigation ([774daa1](https://github.com/apauldev/Yotara/commit/774daa1ebe406dc549755806eb9a2acb8c4b6f83))
+
+
+### Bug Fixes
+
+* **frontend:** keep calendar source draft in memory across help navigation ([e428064](https://github.com/apauldev/Yotara/commit/e428064717cc82511b4729ecf359e8d4a390f8f7))
+* **frontend:** open calendar help guide in a new tab ([77acf8d](https://github.com/apauldev/Yotara/commit/77acf8ddccd9064da90f5bff8e35b2ac0c599c2f))
+* **help:** address PR bot review findings ([dffa6d3](https://github.com/apauldev/Yotara/commit/dffa6d356256238049022ad48764d5150ad0f8bf))
+* **help:** address review, layout, scrollbar, and content issues ([d132f86](https://github.com/apauldev/Yotara/commit/d132f86abfdbdc261025974f12100f277ac8c345))
+* **website:** wrap help sidebar and highlight the active nav item ([1451be4](https://github.com/apauldev/Yotara/commit/1451be42026f7436d8fd98892d414a5c996a1c5b))
+
+
+### Documentation
+
+* fix drift and document help content and self-hosting ([36fec00](https://github.com/apauldev/Yotara/commit/36fec0048897eb6d9fc8ba5380ede55d8a85a288))
+* **help:** add plan for website help center and in-app help ([50b9513](https://github.com/apauldev/Yotara/commit/50b95139603036df7600da7be388ed2ce49688bb))
+* retire help site and in-app help plan ([46fa048](https://github.com/apauldev/Yotara/commit/46fa048fb921e183e3448a2a356d1fb1ea5e9661))
+
+
+### Refactoring
+
+* **website:** extract shared layout helpers from blog generator ([83573d5](https://github.com/apauldev/Yotara/commit/83573d500cc66d7083abf874ca60413b196a324c))
+
 ## [0.105.1](https://github.com/apauldev/Yotara/compare/v0.105.0...v0.105.1) (2026-12-21)
 
 
