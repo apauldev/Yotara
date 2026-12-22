@@ -18,6 +18,7 @@ import {
   type ProjectColor,
 } from '@yotara/shared';
 import { CalendarService } from '../../../../core/services/calendar.service';
+import { CalendarSourceDraftService } from '../../../../core/services/calendar-source-draft.service';
 
 @Component({
   selector: 'app-calendar-source-form',
@@ -315,15 +316,16 @@ import { CalendarService } from '../../../../core/services/calendar.service';
 })
 export class CalendarSourceFormComponent {
   private readonly calendarService = inject(CalendarService);
+  private readonly draft = inject(CalendarSourceDraftService);
   private readonly router = inject(Router);
   @Output() readonly connected = new EventEmitter<CalendarSource>();
   protected readonly colors = PROJECT_COLORS;
   protected readonly faCircleInfo = faCircleInfo;
   protected readonly faXmark = faXmark;
   protected readonly helpOpen = signal(false);
-  protected readonly url = signal('');
-  protected readonly name = signal('');
-  protected readonly color = signal<ProjectColor>('teal');
+  protected readonly url = this.draft.url;
+  protected readonly name = this.draft.name;
+  protected readonly color = this.draft.color;
   protected readonly saving = signal(false);
   protected readonly error = signal('');
   protected readonly success = signal('');
@@ -368,8 +370,8 @@ export class CalendarSourceFormComponent {
     try {
       const source = await this.calendarService.createSource(body);
       this.success.set(`Connected — ${source.eventCount} events found.`);
-      this.url.set('');
-      this.name.set('');
+      this.draft.url.set('');
+      this.draft.name.set('');
       this.connected.emit(source);
     } catch (error) {
       this.error.set(

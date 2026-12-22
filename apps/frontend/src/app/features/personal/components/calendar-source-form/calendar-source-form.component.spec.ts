@@ -1,7 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { Router } from '@angular/router';
 import type { CalendarSource } from '@yotara/shared';
+import { AuthStateService } from '../../../../core/services/auth-state.service';
 import { CalendarService } from '../../../../core/services/calendar.service';
 import { CalendarSourceFormComponent } from './calendar-source-form.component';
 
@@ -9,12 +11,15 @@ describe('CalendarSourceFormComponent provider help', () => {
   let fixture: ComponentFixture<CalendarSourceFormComponent>;
   let createSource: jasmine.Spy;
   let navigateSpy: jasmine.Spy;
+  let currentUserId: ReturnType<typeof signal<string | null>>;
 
   beforeEach(async () => {
+    currentUserId = signal<string | null>('user-1');
     navigateSpy = jasmine.createSpy('navigate').and.resolveTo(true);
     await TestBed.configureTestingModule({
       imports: [CalendarSourceFormComponent],
       providers: [
+        { provide: AuthStateService, useValue: { currentUserId } },
         {
           provide: CalendarService,
           useValue: { createSource: (createSource = jasmine.createSpy('createSource')) },
@@ -120,5 +125,39 @@ describe('CalendarSourceFormComponent provider help', () => {
       'The feed URL is not allowed.',
     );
     expect(fixture.nativeElement.querySelector('.source-success')).toBeNull();
+  });
+
+  it('preserves unsaved form values in memory across remounts and clears on user switch', () => {
+    const localSetSpy = spyOn(localStorage, 'setItem');
+    const sessionSetSpy = spyOn(sessionStorage, 'setItem');
+
+    const urlInput = fixture.nativeElement.querySelector('input[type="url"]') as HTMLInputElement;
+    const nameInput = fixture.nativeElement.querySelector('input[type="text"]') as HTMLInputElement;
+    urlInput.value = 'https://calendar.example.com/secret.ics';
+    urlInput.dispatchEvent(new Event('input'));
+    nameInput.value = 'Work';
+    nameInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(localSetSpy).not.toHaveBeenCalled();
+    expect(sessionSetSpy).not.toHaveBeenCalled();
+
+    fixture.destroy();
+    const remounted = TestBed.createComponent(CalendarSourceFormComponent);
+    remounted.detectChanges();
+
+    const remountedUrl = remounted.nativeElement.querySelector(
+      'input[type="url"]',
+    ) as HTMLInputElement;
+    const remountedName = remounted.nativeElement.querySelector(
+      'input[type="text"]',
+    ) as HTMLInputElement;
+    expect(remountedUrl.value).toBe('https://calendar.example.com/secret.ics');
+    expect(remountedName.value).toBe('Work');
+
+    currentUserId.set('user-2');
+    remounted.detectChanges();
+    expect(remountedUrl.value).toBe('');
+    expect(remountedName.value).toBe('');
   });
 });

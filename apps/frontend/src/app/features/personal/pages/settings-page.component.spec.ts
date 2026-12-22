@@ -108,6 +108,7 @@ describe('SettingsPageComponent', () => {
     fragment = new BehaviorSubject<string | null>(null);
 
     const mockAuthState = {
+      currentUserId: signal('user-1'),
       user: signal({
         id: 'user-1',
         email: 'test@example.com',
