@@ -44,7 +44,7 @@ const pagesBySlug: Record<string, HelpPage> = {
     ...manifest.pages[0],
     categoryTitle: 'Basics',
     markdown:
-      '## First steps\n\nHello **world** and see [the next guide](/help/second-guide) or [an external page](https://example.com).',
+      '## First steps\n\nHello **world** and see [all guides](/help), [the next guide](/help/second-guide), or [an external page](https://example.com).',
   },
   'second-guide': {
     ...manifest.pages[1],
@@ -134,7 +134,8 @@ describe('HelpPageComponent', () => {
     const fixture = await render('first-guide');
     const element: HTMLElement = fixture.nativeElement;
 
-    expect(element.querySelector('.help-article-title')?.textContent).toContain('First guide');
+    expect(element.querySelector('h1.help-article-title')?.textContent).toContain('First guide');
+    expect(element.querySelector('.help-page-header h1')).toBeNull();
     expect(element.querySelector('.help-category-label')?.textContent).toContain('Basics');
     expect(element.querySelector('.help-markdown h2')?.textContent).toContain('First steps');
     expect(element.querySelector('.help-markdown strong')?.textContent).toContain('world');
@@ -190,16 +191,89 @@ describe('HelpPageComponent', () => {
     const navigateByUrlSpy = spyOn(router, 'navigateByUrl').and.resolveTo(true);
     const openSpy = spyOn(window, 'open');
 
+    const helpIndex = element.querySelector('.help-markdown a[href="/help"]');
     const internal = element.querySelector('.help-markdown a[href="/help/second-guide"]');
     const external = element.querySelector('.help-markdown a[href^="https://example.com"]');
-    if (!(internal instanceof HTMLAnchorElement) || !(external instanceof HTMLAnchorElement)) {
+    if (
+      !(helpIndex instanceof HTMLAnchorElement) ||
+      !(internal instanceof HTMLAnchorElement) ||
+      !(external instanceof HTMLAnchorElement)
+    ) {
       throw new Error('markdown links missing');
     }
+
+    helpIndex.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    expect(navigateByUrlSpy).toHaveBeenCalledWith('/help');
 
     internal.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     expect(navigateByUrlSpy).toHaveBeenCalledWith('/help/second-guide');
 
     external.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     expect(openSpy).toHaveBeenCalledWith(external.href, '_blank', 'noopener,noreferrer');
+  });
+
+  it('retries loading the manifest and active guide after a manifest error on a slug route', async () => {
+    paramMap = new BehaviorSubject<ParamMap>(convertToParamMap({ slug: 'first-guide' }));
+    const manifestSignal = signal<HelpManifest | null>(null);
+    const loadedSignal = signal(false);
+    let manifestAttempts = 0;
+
+    contentStub = {
+      manifest: manifestSignal,
+      loaded: loadedSignal,
+      categories: computed(() => manifestSignal()?.categories ?? []),
+      orderedPages: computed(() => manifestSignal()?.pages ?? []),
+      groups: computed<readonly HelpGroup[]>(() => {
+        const current = manifestSignal();
+        return current ? [{ ...current.categories[0], pages: current.pages }] : [];
+      }),
+      loadManifest: jasmine.createSpy('loadManifest').and.callFake(() => {
+        manifestAttempts += 1;
+        if (manifestAttempts === 1) {
+          loadedSignal.set(true);
+          return Promise.reject(new Error('network error'));
+        }
+        manifestSignal.set(manifest);
+        loadedSignal.set(true);
+        return Promise.resolve(manifest);
+      }),
+      loadPage: jasmine.createSpy('loadPage').and.callFake((pageSlug: string) => {
+        if (!manifestSignal()) return Promise.reject(new Error('manifest missing'));
+        const page = pagesBySlug[pageSlug];
+        return page ? Promise.resolve(page) : Promise.reject(new Error('missing'));
+      }),
+      search: jasmine.createSpy('search').and.resolveTo(searchResults),
+    };
+
+    TestBed.configureTestingModule({
+      imports: [HelpPageComponent],
+      providers: [
+        provideMarkdown(),
+        provideRouter([]),
+        { provide: HelpContentService, useValue: contentStub },
+        { provide: ActivatedRoute, useValue: { paramMap: paramMap.asObservable() } },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(HelpPageComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+      'Help guides are unavailable right now.',
+    );
+
+    const retryButton = element.querySelector('button.help-retry');
+    if (!(retryButton instanceof HTMLButtonElement)) throw new Error('retry button missing');
+    retryButton.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(contentStub.loadManifest).toHaveBeenCalledTimes(2);
+    expect(contentStub.loadPage).toHaveBeenCalledTimes(2);
+    expect(element.querySelector('.help-article-title')?.textContent).toContain('First guide');
   });
 });

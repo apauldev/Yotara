@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   inject,
   signal,
@@ -25,6 +26,7 @@ export class HelpPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
   private readonly helpContent = inject(HelpContentService);
 
   protected readonly groups = this.helpContent.groups;
@@ -64,7 +66,11 @@ export class HelpPageComponent {
     void this.loadManifest();
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const slug = params.get('slug');
+      const changed = slug !== this.activeSlug();
       this.activeSlug.set(slug);
+      if (changed) {
+        this.scrollToTop();
+      }
       if (slug) {
         void this.loadPage(slug);
       } else {
@@ -134,10 +140,17 @@ export class HelpPageComponent {
   protected retry(): void {
     const slug = this.activeSlug();
     if (slug) {
-      void this.loadPage(slug);
-    } else {
-      void this.loadManifest();
+      this.pageLoading.set(true);
+      this.pageError.set(null);
     }
+    void this.loadManifest().then((loaded) => {
+      if (!slug || this.activeSlug() !== slug) return;
+      if (loaded) {
+        void this.loadPage(slug);
+      } else {
+        this.pageLoading.set(false);
+      }
+    });
   }
 
   protected onContentClick(event: MouseEvent): void {
@@ -147,7 +160,12 @@ export class HelpPageComponent {
     if (!(anchor instanceof HTMLAnchorElement)) return;
     const href = anchor.getAttribute('href');
     if (!href) return;
-    if (href.startsWith('/help/')) {
+    if (
+      href === '/help' ||
+      href.startsWith('/help/') ||
+      href.startsWith('/help?') ||
+      href.startsWith('/help#')
+    ) {
       event.preventDefault();
       this.clearSearch();
       void this.router.navigateByUrl(href);
@@ -163,13 +181,22 @@ export class HelpPageComponent {
     return `https://yotara.website/help/${slug}`;
   }
 
-  private async loadManifest(): Promise<void> {
+  private scrollToTop(): void {
+    const scrollContainer = this.elementRef.nativeElement.closest('.content');
+    if (scrollContainer instanceof HTMLElement) {
+      scrollContainer.scrollTo({ top: 0 });
+    }
+  }
+
+  private async loadManifest(): Promise<boolean> {
     this.manifestLoading.set(true);
     this.manifestError.set(null);
     try {
       await this.helpContent.loadManifest();
+      return true;
     } catch {
       this.manifestError.set('Help guides are unavailable right now.');
+      return false;
     } finally {
       this.manifestLoading.set(false);
     }

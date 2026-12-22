@@ -236,6 +236,8 @@ export function renderHead({
   ogType,
   imageUrl,
   imageAlt,
+  imageWidth = 900,
+  imageHeight = 506,
   publishedTime,
   authorName,
   jsonLdScripts,
@@ -273,8 +275,8 @@ export function renderHead({
     <meta property="og:locale" content="en_US" />${articleMeta}
     <meta property="og:image" content="${escapeAttr(imageUrl)}" />
     <meta property="og:image:alt" content="${escapeAttr(imageAlt)}" />
-    <meta property="og:image:width" content="900" />
-    <meta property="og:image:height" content="506" />
+    <meta property="og:image:width" content="${escapeAttr(imageWidth)}" />
+    <meta property="og:image:height" content="${escapeAttr(imageHeight)}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@apauldev" />
     <meta name="twitter:title" content="${escapeAttr(title)}" />

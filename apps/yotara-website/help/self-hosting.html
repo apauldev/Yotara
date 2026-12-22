@@ -23,15 +23,15 @@
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Yotara" />
     <meta property="og:locale" content="en_US" />
-    <meta property="og:image" content="https://yotara.website/assets/blog/security-hardening.webp" />
+    <meta property="og:image" content="https://yotara.website/assets/inbox.webp" />
     <meta property="og:image:alt" content="Yotara help and guides" />
-    <meta property="og:image:width" content="900" />
-    <meta property="og:image:height" content="506" />
+    <meta property="og:image:width" content="1400" />
+    <meta property="og:image:height" content="875" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@apauldev" />
     <meta name="twitter:title" content="Self-hosting, backups, and upgrades — Yotara Help" />
     <meta name="twitter:description" content="Where to find the install guide, how your data is stored, and what to back up before upgrading." />
-    <meta name="twitter:image" content="https://yotara.website/assets/blog/security-hardening.webp" />
+    <meta name="twitter:image" content="https://yotara.website/assets/inbox.webp" />
 
     <script id="ld-help" type="application/ld+json">
 {
@@ -196,7 +196,7 @@
     </nav>
 
     <main id="main-content" class="flex-grow pt-24 pb-24 px-4 sm:px-6 lg:px-8">
-      <div class="help-shell max-w-6xl mx-auto">
+      <div class="help-shell">
         <div class="help-layout">
           <aside class="help-sidebar" aria-label="Help navigation">
         <div class="help-search" data-help-search>
@@ -425,7 +425,7 @@
 <p>Set <code>BETTER_AUTH_SECRET</code> before starting — it is required, must be at least 32 random bytes (for example <code>openssl rand -base64 32</code>), and the API refuses to boot with placeholders or weak values. Then pick how accounts work:</p>
 <ul>
 <li><strong>Email mode</strong> — set <code>RESEND_API_KEY</code> and <code>EMAIL_FROM</code> so sign-in verification and password-reset emails can be delivered.</li>
-<li><strong>Local accounts mode</strong> — set <code>LOCAL_ACCOUNTS=true</code> and create users with the <code>manage-user</code> command (<code>create</code>, <code>reset-password</code>, <code>list</code>).</li>
+<li><strong>Local accounts mode</strong> — set <code>LOCAL_ACCOUNTS=true</code> and manage users (<code>create</code>, <code>reset-password</code>, <code>list</code>) via <code>docker compose exec api node apps/api/dist/scripts/manage-user.js</code> (or <code>LOCAL_ACCOUNTS=true pnpm user:manage</code> locally). See <a href="https://github.com/apauldev/yotara/blob/main/docs/LOCAL-ACCOUNTS.md">docs/LOCAL-ACCOUNTS.md</a>.</li>
 </ul>
 <p>For any deployment that is not on localhost, set <code>APP_BASE_URL</code>, <code>FRONTEND_BASE_URL</code>, and <code>TRUSTED_ORIGINS</code> so cookies and CSRF checks work; see <a href="https://github.com/apauldev/yotara/blob/main/DOCKER.md">DOCKER.md</a>.</p>
 <h2 id="your-data-and-backups">Your data and backups</h2>

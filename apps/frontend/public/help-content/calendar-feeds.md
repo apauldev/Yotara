@@ -21,7 +21,7 @@ The URL is a secret: it usually contains a token that grants access to your cale
 3. Open **Integrate calendar**.
 4. Copy **Secret address in iCal format** and paste it into Yotara.
 
-The secret address grants access to this feed, so keep it private. If you cannot find it, your work or school administrator may have disabled it. <a href="https://support.google.com/calendar/answer/37648" target="_blank" rel="noopener noreferrer">Google's setup guide</a>
+The secret address grants access to this feed, so keep it private. If you cannot find it, your work or school administrator may have disabled it. [Google's setup guide](https://support.google.com/calendar/answer/37648)
 
 ### Outlook.com or Microsoft 365
 
@@ -30,7 +30,7 @@ The secret address grants access to this feed, so keep it private. If you cannot
 3. Under **Publish a calendar**, choose your calendar and the detail level, then select **Publish**.
 4. Copy the **ICS** link (not the HTML link) and paste it into Yotara.
 
-A published link can be viewed by anyone who has it. Your organization may disable calendar publishing. <a href="https://support.microsoft.com/en-us/outlook/share-your-calendar-in-outlook-on-the-web" target="_blank" rel="noopener noreferrer">Microsoft's setup guide</a>
+A published link can be viewed by anyone who has it. Your organization may disable calendar publishing. [Microsoft's setup guide](https://support.microsoft.com/en-us/outlook/share-your-calendar-in-outlook-on-the-web)
 
 ### Apple iCloud Calendar
 
@@ -39,7 +39,7 @@ A published link can be viewed by anyone who has it. Your organization may disab
 3. Turn on **Public Calendar**, then choose **Share Link**.
 4. Paste the link into Yotara as copied. Links starting with `webcal://` are converted to HTTPS automatically.
 
-A public calendar link can be opened by anyone who has it. Turn off Public Calendar when you no longer need the feed. <a href="https://support.apple.com/en-gb/guide/icloud/mm6b1a9479/icloud" target="_blank" rel="noopener noreferrer">Apple's setup guide</a>
+A public calendar link can be opened by anyone who has it. Turn off Public Calendar when you no longer need the feed. [Apple's setup guide](https://support.apple.com/en-gb/guide/icloud/mm6b1a9479/icloud)
 
 ### Fastmail
 
@@ -48,7 +48,7 @@ A public calendar link can be opened by anyone who has it. Turn off Public Calen
 3. Enable **Full event details**, save, then copy the public calendar URL.
 4. Paste that URL into Yotara.
 
-The public URL can be viewed by anyone who has it. Fastmail's free/busy link does not include event details. <a href="https://www.fastmail.help/hc/en-us/articles/360060590793-Calendar-sharing-via-public-URL" target="_blank" rel="noopener noreferrer">Fastmail's setup guide</a>
+The public URL can be viewed by anyone who has it. Fastmail's free/busy link does not include event details. [Fastmail's setup guide](https://www.fastmail.help/hc/en-us/articles/360060590793-Calendar-sharing-via-public-URL)
 
 ### Another calendar app
 
@@ -60,7 +60,7 @@ A calendar webpage, a Google `?cid=` link, a local `.ics` file, or an account si
 
 - Yotara refreshes enabled feeds about every 15 minutes. It waits briefly after startup and backs off when a feed keeps failing.
 - In **Settings → Calendars** you can toggle **Enabled**, choose **Refresh now**, or remove a source.
-- Events appear on the **Calendar** page alongside dated tasks. If you have not connected a calendar, tasks and events still appear together from your tasks alone.
+- Events appear on the **Calendar** page alongside dated tasks. If you have not connected a calendar, the **Calendar** page simply shows your dated tasks on their own.
 
 ## Related guides
 

@@ -1,6 +1,10 @@
 <section class="help-page">
   <header class="help-page-header">
-    <h1>Help &amp; guides</h1>
+    @if (activeSlug() && page()) {
+      <p class="help-page-title">Help &amp; guides</p>
+    } @else {
+      <h1 class="help-page-title">Help &amp; guides</h1>
+    }
     <p class="help-page-subtitle">
       Short guides for using Yotara. Everything here ships with the app, so it works offline and
       matches your version.
@@ -123,7 +127,7 @@
                 <span>All guides</span>
               </a>
               <p class="help-category-label">{{ current.categoryTitle }}</p>
-              <h2 class="help-article-title">{{ current.title }}</h2>
+              <h1 class="help-article-title">{{ current.title }}</h1>
               <p class="help-article-desc">{{ current.description }}</p>
             </div>
             <div class="help-markdown" (click)="onContentClick($event)">

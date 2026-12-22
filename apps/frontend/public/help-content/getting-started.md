@@ -2,7 +2,7 @@ Yotara is a calm task manager: capture what you need to do, plan a few days ahea
 
 ## Your first sign-in
 
-After you sign in, Yotara may show a short setup wizard. It walks through theme choice, how you like to work, starter projects and labels, importing existing tasks, and a few quick tips. Every choice can be changed later in **Settings**, so it is fine to pick the defaults and move on.
+After you sign in, Yotara may show a short setup wizard. It walks through theme choice, how you like to work, starter projects and labels, importing existing tasks, and a few quick tips. Preferences can be changed later in **Settings**, and starter projects and labels can be edited or removed on the **Projects** and **Labels** pages.
 
 The wizard is optional. Use **Skip setup** if you would rather jump straight in.
 
@@ -12,7 +12,7 @@ The wizard is optional. Use **Skip setup** if you would rather jump straight in.
 - **Views** — Inbox, Today, and Upcoming in the sidebar show different slices of your tasks. See [Inbox, Today, and Upcoming](/help/views-and-filters).
 - **Calendar** — tasks with dates plus any read-only calendar feeds you connect. See [Connecting a calendar feed](/help/calendar-feeds).
 - **Projects and Labels** — organize related tasks and tag them across views. See [Projects and sections](/help/projects-and-sections) and [Labels and priorities](/help/labels-and-priorities).
-- **Completed and Trash** — review finished work or restore something you deleted.
+- **Completed** — review finished tasks. Deleted tasks and projects live under **Projects → Trash** for 30 days, where you can restore them.
 - **Notifications** — the bell in the header collects reminders for tasks coming due.
 - **Settings** — themes, workflow options, account, data import and export, and connected calendars.
 

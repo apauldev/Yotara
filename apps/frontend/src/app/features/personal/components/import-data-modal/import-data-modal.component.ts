@@ -737,6 +737,7 @@ export class ImportDataModalComponent implements OnChanges {
 
   protected openGuide(event: Event): void {
     event.preventDefault();
+    this.handleClose();
     void this.router.navigate(['/help', 'import-and-export']);
   }
 

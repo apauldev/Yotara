@@ -45,7 +45,7 @@ export const STATIC_SITEMAP_URLS = [
   { loc: `${SITE_URL}/`, lastmod: '2026-12-17', changefreq: 'weekly', priority: '1.0' },
   { loc: `${SITE_URL}/features`, lastmod: '2026-12-17', changefreq: 'monthly', priority: '0.9' },
   { loc: `${SITE_URL}/install`, lastmod: '2026-12-06', changefreq: 'monthly', priority: '0.9' },
-  { loc: `${SITE_URL}/help`, lastmod: '2026-12-21', changefreq: 'monthly', priority: '0.8' },
+  { loc: `${SITE_URL}/help`, lastmod: null, changefreq: 'monthly', priority: '0.8' },
   { loc: `${SITE_URL}/blog`, lastmod: null, changefreq: 'weekly', priority: '0.8' },
   { loc: `${SITE_URL}/privacy/`, lastmod: '2026-12-17', changefreq: 'yearly', priority: '0.5' },
 ];
@@ -479,17 +479,21 @@ ${renderFooter()}
 `;
 }
 
-export const HELP_SITEMAP_LASTMOD = '2026-12-21';
+export const DEFAULT_HELP_SITEMAP_LASTMOD = '2026-12-22';
 
-export function renderSitemapXml(posts, helpPages = []) {
+export function renderSitemapXml(
+  posts,
+  helpPages = [],
+  helpLastmod = DEFAULT_HELP_SITEMAP_LASTMOD,
+) {
   const latestPostDate = posts[0]?.date || '2026-12-06';
   const staticUrls = STATIC_SITEMAP_URLS.map((entry) => ({
     ...entry,
-    lastmod: entry.lastmod || latestPostDate,
+    lastmod: entry.lastmod || (entry.loc === `${SITE_URL}/help` ? helpLastmod : latestPostDate),
   }));
   const helpUrls = helpPages.map((page) => ({
     loc: `${SITE_URL}/help/${page.slug}`,
-    lastmod: HELP_SITEMAP_LASTMOD,
+    lastmod: helpLastmod,
     changefreq: 'monthly',
     priority: '0.7',
   }));
@@ -545,11 +549,11 @@ export function buildWebsiteBlogArtifacts(websiteDir) {
   const blogJsonPath = resolve(websiteDir, 'data/blog.json');
   const rawPosts = JSON.parse(readFileSync(blogJsonPath, 'utf8'));
   const posts = preparePosts(rawPosts, websiteDir);
-  const { pages: helpPages } = loadHelpContent();
+  const { pages: helpPages, updated: helpUpdated } = loadHelpContent();
 
   const files = new Map();
   files.set('blog.html', renderBlogIndexHtml(posts));
-  files.set('sitemap.xml', renderSitemapXml(posts, helpPages));
+  files.set('sitemap.xml', renderSitemapXml(posts, helpPages, helpUpdated || undefined));
   files.set('rss.xml', renderRssXml(posts));
 
   posts.forEach((post, idx) => {

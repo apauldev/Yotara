@@ -23,15 +23,15 @@
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Yotara" />
     <meta property="og:locale" content="en_US" />
-    <meta property="og:image" content="https://yotara.website/assets/blog/security-hardening.webp" />
+    <meta property="og:image" content="https://yotara.website/assets/inbox.webp" />
     <meta property="og:image:alt" content="Yotara help and guides" />
-    <meta property="og:image:width" content="900" />
-    <meta property="og:image:height" content="506" />
+    <meta property="og:image:width" content="1400" />
+    <meta property="og:image:height" content="875" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@apauldev" />
     <meta name="twitter:title" content="Connecting a calendar feed — Yotara Help" />
     <meta name="twitter:description" content="Show read-only events from Google, Apple, Outlook, Fastmail, or any ICS feed next to your tasks." />
-    <meta name="twitter:image" content="https://yotara.website/assets/blog/security-hardening.webp" />
+    <meta name="twitter:image" content="https://yotara.website/assets/inbox.webp" />
 
     <script id="ld-help" type="application/ld+json">
 {
@@ -196,7 +196,7 @@
     </nav>
 
     <main id="main-content" class="flex-grow pt-24 pb-24 px-4 sm:px-6 lg:px-8">
-      <div class="help-shell max-w-6xl mx-auto">
+      <div class="help-shell">
         <div class="help-layout">
           <aside class="help-sidebar" aria-label="Help navigation">
         <div class="help-search" data-help-search>
@@ -439,7 +439,7 @@
 <li>Open <strong>Integrate calendar</strong>.</li>
 <li>Copy <strong>Secret address in iCal format</strong> and paste it into Yotara.</li>
 </ol>
-<p>The secret address grants access to this feed, so keep it private. If you cannot find it, your work or school administrator may have disabled it. <a href="https://support.google.com/calendar/answer/37648" target="_blank" rel="noopener noreferrer">Google&#39;s setup guide</a></p>
+<p>The secret address grants access to this feed, so keep it private. If you cannot find it, your work or school administrator may have disabled it. <a href="https://support.google.com/calendar/answer/37648">Google&#39;s setup guide</a></p>
 <h3 id="outlook-com-or-microsoft-365">Outlook.com or Microsoft 365</h3>
 <ol>
 <li>Open Outlook on the web, switch to <strong>Calendar</strong>, then open <strong>Settings</strong>.</li>
@@ -447,7 +447,7 @@
 <li>Under <strong>Publish a calendar</strong>, choose your calendar and the detail level, then select <strong>Publish</strong>.</li>
 <li>Copy the <strong>ICS</strong> link (not the HTML link) and paste it into Yotara.</li>
 </ol>
-<p>A published link can be viewed by anyone who has it. Your organization may disable calendar publishing. <a href="https://support.microsoft.com/en-us/outlook/share-your-calendar-in-outlook-on-the-web" target="_blank" rel="noopener noreferrer">Microsoft&#39;s setup guide</a></p>
+<p>A published link can be viewed by anyone who has it. Your organization may disable calendar publishing. <a href="https://support.microsoft.com/en-us/outlook/share-your-calendar-in-outlook-on-the-web">Microsoft&#39;s setup guide</a></p>
 <h3 id="apple-icloud-calendar">Apple iCloud Calendar</h3>
 <ol>
 <li>In Calendar on iPhone, iPad, or Mac, open the calendar list.</li>
@@ -455,7 +455,7 @@
 <li>Turn on <strong>Public Calendar</strong>, then choose <strong>Share Link</strong>.</li>
 <li>Paste the link into Yotara as copied. Links starting with <code>webcal://</code> are converted to HTTPS automatically.</li>
 </ol>
-<p>A public calendar link can be opened by anyone who has it. Turn off Public Calendar when you no longer need the feed. <a href="https://support.apple.com/en-gb/guide/icloud/mm6b1a9479/icloud" target="_blank" rel="noopener noreferrer">Apple&#39;s setup guide</a></p>
+<p>A public calendar link can be opened by anyone who has it. Turn off Public Calendar when you no longer need the feed. <a href="https://support.apple.com/en-gb/guide/icloud/mm6b1a9479/icloud">Apple&#39;s setup guide</a></p>
 <h3 id="fastmail">Fastmail</h3>
 <ol>
 <li>Open <strong>Settings → Calendars</strong>.</li>
@@ -463,7 +463,7 @@
 <li>Enable <strong>Full event details</strong>, save, then copy the public calendar URL.</li>
 <li>Paste that URL into Yotara.</li>
 </ol>
-<p>The public URL can be viewed by anyone who has it. Fastmail&#39;s free/busy link does not include event details. <a href="https://www.fastmail.help/hc/en-us/articles/360060590793-Calendar-sharing-via-public-URL" target="_blank" rel="noopener noreferrer">Fastmail&#39;s setup guide</a></p>
+<p>The public URL can be viewed by anyone who has it. Fastmail&#39;s free/busy link does not include event details. <a href="https://www.fastmail.help/hc/en-us/articles/360060590793-Calendar-sharing-via-public-URL">Fastmail&#39;s setup guide</a></p>
 <h3 id="another-calendar-app">Another calendar app</h3>
 <p>Look in the calendar&#39;s sharing or publishing settings for an <strong>ICS</strong> or <strong>iCalendar</strong> address, then copy the full web address. HTTPS links work directly and <code>webcal://</code> links are converted to HTTPS automatically. The feed must be reachable without signing in.</p>
 <p>A calendar webpage, a Google <code>?cid=</code> link, a local <code>.ics</code> file, or an account sign-in URL is not an ICS feed URL.</p>
@@ -471,7 +471,7 @@
 <ul>
 <li>Yotara refreshes enabled feeds about every 15 minutes. It waits briefly after startup and backs off when a feed keeps failing.</li>
 <li>In <strong>Settings → Calendars</strong> you can toggle <strong>Enabled</strong>, choose <strong>Refresh now</strong>, or remove a source.</li>
-<li>Events appear on the <strong>Calendar</strong> page alongside dated tasks. If you have not connected a calendar, tasks and events still appear together from your tasks alone.</li>
+<li>Events appear on the <strong>Calendar</strong> page alongside dated tasks. If you have not connected a calendar, the <strong>Calendar</strong> page simply shows your dated tasks on their own.</li>
 </ul>
 <h2 id="related-guides">Related guides</h2>
 <ul>

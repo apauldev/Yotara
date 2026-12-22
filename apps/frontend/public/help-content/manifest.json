@@ -1,4 +1,5 @@
 {
+  "updated": "2026-12-22",
   "categories": [
     {
       "id": "getting-started",
@@ -49,7 +50,7 @@
     {
       "slug": "views-and-filters",
       "title": "Inbox, Today, and Upcoming",
-      "description": "What each task view is for, plus how filters, sorting, archive, and trash work.",
+      "description": "What each task view is for, plus how filters, sorting, Completed, and Trash work.",
       "category": "getting-started",
       "order": 3
     },

@@ -29,7 +29,7 @@ Files are parsed in your browser first, so a failed parse does not upload anythi
 
 ## Sign-in and password problems
 
-- **Local accounts mode:** there is no self-service password reset. Contact the local administrator of the instance and ask them to reset your password. Administrators use the `manage-user reset-password` command; it also signs out existing sessions and clears lockouts.
+- **Local accounts mode:** there is no self-service password reset. Contact the local administrator of the instance and ask them to reset your password via the user management script (`docker compose exec api node apps/api/dist/scripts/manage-user.js reset-password --username <user>` or `LOCAL_ACCOUNTS=true pnpm user:manage reset-password --username <user>`). It also signs out existing sessions and clears lockouts. See [docs/LOCAL-ACCOUNTS.md](https://github.com/apauldev/yotara/blob/main/docs/LOCAL-ACCOUNTS.md).
 - **Email mode:** use **Forgot password?** on the sign-in screen. If the reset email never arrives, the server may not have email delivery configured — ask the administrator.
 - **Email still unverified:** check **Settings → Account** for the Verified badge and follow the link in your verification email.
 

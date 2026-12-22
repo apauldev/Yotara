@@ -23,15 +23,15 @@
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Yotara" />
     <meta property="og:locale" content="en_US" />
-    <meta property="og:image" content="https://yotara.website/assets/blog/security-hardening.webp" />
+    <meta property="og:image" content="https://yotara.website/assets/inbox.webp" />
     <meta property="og:image:alt" content="Yotara help and guides" />
-    <meta property="og:image:width" content="900" />
-    <meta property="og:image:height" content="506" />
+    <meta property="og:image:width" content="1400" />
+    <meta property="og:image:height" content="875" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@apauldev" />
     <meta name="twitter:title" content="Account, sign-in, and privacy — Yotara Help" />
     <meta name="twitter:description" content="Manage your password and account, understand hosted vs self-hosted sign-in, and what stays private." />
-    <meta name="twitter:image" content="https://yotara.website/assets/blog/security-hardening.webp" />
+    <meta name="twitter:image" content="https://yotara.website/assets/inbox.webp" />
 
     <script id="ld-help" type="application/ld+json">
 {
@@ -196,7 +196,7 @@
     </nav>
 
     <main id="main-content" class="flex-grow pt-24 pb-24 px-4 sm:px-6 lg:px-8">
-      <div class="help-shell max-w-6xl mx-auto">
+      <div class="help-shell">
         <div class="help-layout">
           <aside class="help-sidebar" aria-label="Help navigation">
         <div class="help-search" data-help-search>
@@ -413,14 +413,14 @@
 <p>In <strong>Settings → Account</strong> you can:</p>
 <ul>
 <li>Add or change a <strong>profile photo</strong>. Photos are cropped and resized in your browser; initials show when no photo is set.</li>
-<li><strong>Change password</strong> — passwords need at least 8 characters, an uppercase letter, a lowercase letter, a number, and a symbol.</li>
+<li><strong>Change password</strong> — passwords must be 8–128 characters and include an uppercase letter, a lowercase letter, a number, and a symbol.</li>
 <li><strong>Log out</strong> of the account.</li>
 <li><strong>Delete account</strong> — permanently removes the account and all of its data. This cannot be undone.</li>
 </ul>
 <h2 id="password-resets">Password resets</h2>
 <ul>
 <li><strong>Email mode:</strong> choose <strong>Forgot password?</strong> on the sign-in screen and follow the emailed link. If email is not configured on that server, ask the administrator.</li>
-<li><strong>Local accounts mode:</strong> there is no self-service reset. Contact the local administrator of the instance and ask them to reset your password. Administrators use the <code>manage-user reset-password</code> command, which also signs out existing sessions and clears login lockouts. Commands are documented in <a href="https://github.com/apauldev/yotara/blob/main/docs/LOCAL-ACCOUNTS.md">docs/LOCAL-ACCOUNTS.md</a>.</li>
+<li><strong>Local accounts mode:</strong> there is no self-service reset. Contact the local administrator of the instance and ask them to reset your password using the user management script (for example <code>docker compose exec api node apps/api/dist/scripts/manage-user.js reset-password --username &lt;user&gt;</code> or <code>LOCAL_ACCOUNTS=true pnpm user:manage reset-password --username &lt;user&gt;</code>), which also signs out existing sessions and clears login lockouts. Commands are documented in <a href="https://github.com/apauldev/yotara/blob/main/docs/LOCAL-ACCOUNTS.md">docs/LOCAL-ACCOUNTS.md</a>.</li>
 </ul>
 <h2 id="privacy">Privacy</h2>
 <ul>

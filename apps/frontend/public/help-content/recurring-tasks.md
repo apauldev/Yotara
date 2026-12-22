@@ -4,13 +4,13 @@ Recurring tasks repeat without you re-typing them: watering plants, invoicing mo
 
 Open the task, find the **Repeat** section, and pick a frequency:
 
-- **Daily** — repeat every N days (1–30).
+- **Daily** — repeat every N days.
 - **Weekdays** — Monday to Friday only.
 - **Weekly** — repeat every N weeks, optionally choosing which weekdays it lands on.
 - **Monthly** — repeat every N months.
 - **Yearly** — repeat every N years.
 
-For Daily, Weekly, Monthly, and Yearly you can also set an **End repeat** date.
+For Daily, Weekly, Monthly, and Yearly, the repeat interval N can be between **1 and 30**, and you can also set an **End repeat** date.
 
 ## How the next occurrence is created
 

@@ -48,10 +48,10 @@ type HelpSearchRecord = {
   body: string;
 };
 
-const SKIP_HEADERS = {
+const SKIP_HEADERS: Readonly<Record<string, string>> = {
   'X-Skip-Loading': 'true',
   'X-Skip-Error': 'true',
-} as const;
+};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -104,6 +104,8 @@ export function markdownToPlainText(markdown: string): string {
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/<[^>]+>/g, ' ')
+    .replace(/^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$/gm, ' ')
+    .replace(/\|/g, ' ')
     .replace(/^#{1,6}\s+/gm, '')
     .replace(/^\s*[-*+]\s+/gm, '')
     .replace(/[*_`>~]+/g, '')

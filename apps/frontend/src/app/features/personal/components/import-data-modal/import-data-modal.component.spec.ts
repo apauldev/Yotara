@@ -85,13 +85,15 @@ describe('ImportDataModalComponent', () => {
     fixture.detectChanges();
   });
 
-  it('links to the in-app import and export guide', () => {
+  it('closes the modal and links to the in-app import and export guide', () => {
+    const closeSpy = spyOn(component.close, 'emit');
     const link = fixture.nativeElement.querySelector('a.helper-link');
     if (!(link instanceof HTMLAnchorElement)) throw new Error('import help link missing');
 
     expect(link.getAttribute('href')).toBe('/help/import-and-export');
     link.click();
 
+    expect(closeSpy).toHaveBeenCalledTimes(1);
     expect(navigateSpy).toHaveBeenCalledWith(['/help', 'import-and-export']);
   });
 

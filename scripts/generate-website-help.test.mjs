@@ -209,6 +209,17 @@ test('stripHtmlToText removes tags, decodes entities, and collapses whitespace',
   );
 });
 
+test('loadHelpContent rejects malformed updated date', () => {
+  assert.throws(
+    () => validateHelpManifest({ ...baseManifest, updated: 'not-a-date' }),
+    /must be an ISO date/,
+  );
+  assert.equal(
+    validateHelpManifest({ ...baseManifest, updated: '2026-12-22' }).updated,
+    '2026-12-22',
+  );
+});
+
 test('rendered help index and pages include canonical metadata, sidebar state, and pager links', () => {
   const { contentDir, targetWebsiteDir } = makeTempFixture();
   try {
@@ -216,6 +227,13 @@ test('rendered help index and pages include canonical metadata, sidebar state, a
     const indexHtml = renderHelpIndexHtml(content, pages);
 
     assert.ok(indexHtml.includes('<link rel="canonical" href="https://yotara.website/help" />'));
+    assert.ok(
+      indexHtml.includes(
+        '<meta property="og:image" content="https://yotara.website/assets/inbox.webp" />',
+      ),
+    );
+    assert.ok(indexHtml.includes('<meta property="og:image:width" content="1400" />'));
+    assert.ok(indexHtml.includes('<meta property="og:image:height" content="875" />'));
     assert.ok(indexHtml.includes('href="/help/first-guide"'));
     assert.ok(indexHtml.includes('href="/help/second-guide"'));
     assert.ok(indexHtml.includes('id="ld-help"'));

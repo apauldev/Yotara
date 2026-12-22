@@ -822,6 +822,14 @@
   font-size: 0.9rem;
 }
 
+@media (width <= 640px) {
+  .help-markdown table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
 .help-markdown th,
 .help-markdown td {
   padding: 0.45rem 0.6rem;

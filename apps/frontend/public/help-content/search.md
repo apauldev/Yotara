@@ -3,9 +3,8 @@ Search finds tasks, projects, and labels in one place.
 ## Open search
 
 - Click the search bar in the top bar, or press `/` to focus it.
-- Or open **Search** from the sidebar to use the full results page.
 
-Type a word or phrase and press Enter. Results are matched and highlighted as you look, with tabs to narrow the view to **All**, **Tasks**, **Projects**, or **Labels**.
+Type a word or phrase and press Enter to open the full results page. Results are matched and highlighted as you look, with tabs to narrow the view to **All**, **Tasks**, **Projects**, or **Labels**.
 
 ## What gets searched
 

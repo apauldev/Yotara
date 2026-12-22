@@ -104,12 +104,18 @@ test('rendered index, post, sitemap, and rss include crawlable links and canonic
 test('sitemap includes the help center and every help guide', () => {
   const raw = JSON.parse(readFileSync(resolve(websiteDir, 'data/blog.json'), 'utf8'));
   const posts = preparePosts(raw, websiteDir);
-  const { pages } = loadHelpContent();
-  const sitemap = renderSitemapXml(posts, pages);
+  const { pages, updated } = loadHelpContent();
+  const sitemap = renderSitemapXml(posts, pages, updated || undefined);
 
-  assert.ok(sitemap.includes('<loc>https://yotara.website/help</loc>'));
+  assert.ok(
+    sitemap.includes(`<loc>https://yotara.website/help</loc><lastmod>${updated}</lastmod>`),
+  );
   for (const page of pages) {
-    assert.ok(sitemap.includes(`<loc>https://yotara.website/help/${page.slug}</loc>`));
+    assert.ok(
+      sitemap.includes(
+        `<loc>https://yotara.website/help/${page.slug}</loc><lastmod>${updated}</lastmod>`,
+      ),
+    );
   }
 });
 

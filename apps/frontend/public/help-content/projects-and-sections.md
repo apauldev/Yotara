@@ -22,7 +22,7 @@ Use sections when a project grows past a single flat list; smaller projects are 
 
 ## Tidy up finished work
 
-When a project is done, use the controls on the Projects page to complete or archive it. Completed and archived projects remain available from their own part of the page, and their tasks are not deleted.
+When a project is done, use the controls on the Projects page to complete, archive, or delete it. Completed and archived projects remain available in their own tabs (`Completed` and `Archived`), and deleted projects and tasks stay in the **Trash** tab for **30 days** so you can restore them. You can also pin important projects to keep them handy in the sidebar.
 
 ## Related guides
 

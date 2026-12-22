@@ -814,6 +814,13 @@ details[open] > summary .material-symbols-outlined {
 }
 
 /* Help center (/help) */
+.help-shell {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-top: 1.5rem;
+}
+
 .help-layout {
   display: grid;
   grid-template-columns: minmax(0, 15.5rem) minmax(0, 1fr);
@@ -824,13 +831,14 @@ details[open] > summary .material-symbols-outlined {
 .help-sidebar {
   position: sticky;
   top: 6.5rem;
+  display: flex;
+  flex-direction: column;
   max-height: calc(100vh - 8rem);
-  overflow-y: auto;
-  padding-right: 0.25rem;
 }
 
 .help-search {
   position: relative;
+  flex-shrink: 0;
   margin-bottom: 1.25rem;
 }
 
@@ -879,6 +887,7 @@ details[open] > summary .material-symbols-outlined {
   box-shadow: 0 18px 40px rgba(28, 28, 23, 0.14);
   max-height: 70vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .help-search-empty {
@@ -901,6 +910,7 @@ details[open] > summary .material-symbols-outlined {
   flex-direction: column;
   gap: 0.125rem;
   padding: 0.5rem 0.625rem;
+  border-radius: 0.5rem;
   text-decoration: none;
 }
 
@@ -928,6 +938,52 @@ details[open] > summary .material-symbols-outlined {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.5rem;
+  padding-bottom: 0.5rem;
+  border-radius: 0.625rem;
+  scrollbar-gutter: stable;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .help-nav,
+  .help-search-results,
+  .help-table-wrap {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(112, 121, 114, 0.38) transparent;
+  }
+}
+
+.help-nav::-webkit-scrollbar,
+.help-search-results::-webkit-scrollbar,
+.help-table-wrap::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.help-nav::-webkit-scrollbar-track,
+.help-search-results::-webkit-scrollbar-track,
+.help-table-wrap::-webkit-scrollbar-track {
+  margin-block: 4px;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.help-nav::-webkit-scrollbar-thumb,
+.help-search-results::-webkit-scrollbar-thumb,
+.help-table-wrap::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-color: rgba(112, 121, 114, 0.38);
+  background-clip: content-box;
+}
+
+.help-nav::-webkit-scrollbar-thumb:hover,
+.help-search-results::-webkit-scrollbar-thumb:hover,
+.help-table-wrap::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(64, 73, 67, 0.6);
 }
 
 .help-nav-home {
@@ -1164,6 +1220,22 @@ details[open] > summary .material-symbols-outlined {
   text-decoration: underline;
 }
 
+.help-prose {
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+
+.help-prose > div {
+  max-width: none;
+}
+
+.help-prose > div > p,
+.help-prose > div > ul,
+.help-prose > div > ol,
+.help-prose > div > blockquote {
+  max-width: 68ch;
+}
+
 .help-prose h2,
 .help-prose h3 {
   color: #1c1c17;
@@ -1210,9 +1282,16 @@ details[open] > summary .material-symbols-outlined {
   border-top: 1px solid rgba(191, 201, 193, 0.4);
 }
 
-.help-prose table {
+.help-table-wrap {
   width: 100%;
   margin: 1.25rem 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.help-prose table {
+  width: 100%;
+  margin: 0;
   border-collapse: collapse;
   font-size: 0.95rem;
 }
@@ -1289,6 +1368,10 @@ details[open] > summary .material-symbols-outlined {
 }
 
 @media (max-width: 900px) {
+  .help-shell {
+    padding-top: 0.5rem;
+  }
+
   .help-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.25rem;
@@ -1311,8 +1394,31 @@ details[open] > summary .material-symbols-outlined {
     order: 3;
     gap: 0.875rem;
     padding: 1rem 1.25rem;
+    overflow: visible;
+    scrollbar-gutter: auto;
     border-radius: 1rem;
     background: #fcf9f0;
     border: 1px solid rgba(191, 201, 193, 0.35);
+  }
+}
+
+@media (max-width: 640px) {
+  .help-category,
+  .help-article {
+    padding: 1.125rem;
+  }
+
+  .help-pager {
+    flex-direction: column;
+  }
+
+  .help-pager-link {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .help-pager-next {
+    margin-left: 0;
+    text-align: left;
   }
 }

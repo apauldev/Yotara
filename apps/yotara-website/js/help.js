@@ -90,14 +90,15 @@ document.addEventListener('DOMContentLoaded', () => {
     input.setAttribute('aria-expanded', 'true');
     matches.forEach((match, i) => {
       const li = document.createElement('li');
-      li.id = optionId(i);
       li.className = 'help-search-result';
-      li.setAttribute('role', 'option');
-      li.setAttribute('aria-selected', 'false');
+      li.setAttribute('role', 'presentation');
 
       const link = document.createElement('a');
+      link.id = optionId(i);
       link.className = 'help-search-result-link';
       link.href = match.path;
+      link.setAttribute('role', 'option');
+      link.setAttribute('aria-selected', 'false');
 
       const title = document.createElement('span');
       title.className = 'help-search-result-title';
@@ -157,7 +158,7 @@ document.addEventListener('DOMContentLoaded', () => {
       setActive(activeIndex <= 0 ? results.length - 1 : activeIndex - 1);
     } else if (event.key === 'Enter' && activeIndex >= 0) {
       event.preventDefault();
-      const target = resultsEl.querySelectorAll('[role="option"] a')[activeIndex];
+      const target = resultsEl.querySelectorAll('a[role="option"]')[activeIndex];
       if (target) window.location.assign(target.getAttribute('href'));
     }
   });

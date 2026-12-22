@@ -23,15 +23,15 @@
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Yotara" />
     <meta property="og:locale" content="en_US" />
-    <meta property="og:image" content="https://yotara.website/assets/blog/security-hardening.webp" />
+    <meta property="og:image" content="https://yotara.website/assets/inbox.webp" />
     <meta property="og:image:alt" content="Yotara help and guides" />
-    <meta property="og:image:width" content="900" />
-    <meta property="og:image:height" content="506" />
+    <meta property="og:image:width" content="1400" />
+    <meta property="og:image:height" content="875" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@apauldev" />
     <meta name="twitter:title" content="Troubleshooting — Yotara Help" />
     <meta name="twitter:description" content="Fixes for calendar refresh failures, import problems, sign-in issues, and common error messages." />
-    <meta name="twitter:image" content="https://yotara.website/assets/blog/security-hardening.webp" />
+    <meta name="twitter:image" content="https://yotara.website/assets/inbox.webp" />
 
     <script id="ld-help" type="application/ld+json">
 {
@@ -196,7 +196,7 @@
     </nav>
 
     <main id="main-content" class="flex-grow pt-24 pb-24 px-4 sm:px-6 lg:px-8">
-      <div class="help-shell max-w-6xl mx-auto">
+      <div class="help-shell">
         <div class="help-layout">
           <aside class="help-sidebar" aria-label="Help navigation">
         <div class="help-search" data-help-search>
@@ -436,7 +436,7 @@
 <p>Files are parsed in your browser first, so a failed parse does not upload anything.</p>
 <h2 id="sign-in-and-password-problems">Sign-in and password problems</h2>
 <ul>
-<li><strong>Local accounts mode:</strong> there is no self-service password reset. Contact the local administrator of the instance and ask them to reset your password. Administrators use the <code>manage-user reset-password</code> command; it also signs out existing sessions and clears lockouts.</li>
+<li><strong>Local accounts mode:</strong> there is no self-service password reset. Contact the local administrator of the instance and ask them to reset your password via the user management script (<code>docker compose exec api node apps/api/dist/scripts/manage-user.js reset-password --username &lt;user&gt;</code> or <code>LOCAL_ACCOUNTS=true pnpm user:manage reset-password --username &lt;user&gt;</code>). It also signs out existing sessions and clears lockouts. See <a href="https://github.com/apauldev/yotara/blob/main/docs/LOCAL-ACCOUNTS.md">docs/LOCAL-ACCOUNTS.md</a>.</li>
 <li><strong>Email mode:</strong> use <strong>Forgot password?</strong> on the sign-in screen. If the reset email never arrives, the server may not have email delivery configured — ask the administrator.</li>
 <li><strong>Email still unverified:</strong> check <strong>Settings → Account</strong> for the Verified badge and follow the link in your verification email.</li>
 </ul>

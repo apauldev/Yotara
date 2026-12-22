@@ -14,12 +14,12 @@ Use it as your daily working list: finish what is here, or reschedule what no lo
 
 **Upcoming** looks ahead at tasks scheduled for future dates, so you can plan your week and spot busy days before they arrive.
 
-## Completed, archive, and trash
+## Completed and Trash
 
-- Completing a task adds it to **Completed**.
-- In **Settings → Workflow**, **Auto-clear completed tasks** removes completed tasks over time. Turn the toggle off to keep completed tasks indefinitely.
+- Completing a task moves it to **Completed** in the sidebar. (Archived projects live separately under **Projects → Archived**.)
+- In **Settings → Workflow**, **Auto-clear completed tasks** deletes completed tasks after **30 days**. Turn the toggle off to keep completed tasks indefinitely.
 - On the Completed page, **Clear completed** removes completed tasks, skipping any tasks marked "Keep forever".
-- Deleted tasks move to **Trash**, where you can restore them if you change your mind.
+- Deleted tasks and projects move to **Projects → Trash**, where you can restore them within **30 days**.
 
 ## Filtering and sorting
 

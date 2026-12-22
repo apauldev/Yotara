@@ -5,7 +5,6 @@ import { marked } from 'marked';
 
 import { DEFAULT_HELP_CONTENT_DIR, loadHelpContent } from './help-content.mjs';
 import {
-  DEFAULT_SITE_IMAGE,
   SITE_NAME,
   SITE_URL,
   escapeAttr,
@@ -22,6 +21,9 @@ const root = resolve(__dirname, '..');
 export const DEFAULT_HELP_WEBSITE_DIR = resolve(root, 'apps/yotara-website');
 const MINISEARCH_UMD_PATH = resolve(root, 'node_modules/minisearch/dist/umd/index.js');
 const HELP_TITLE = 'Help & guides';
+const HELP_OG_IMAGE = 'assets/inbox.webp';
+const HELP_OG_IMAGE_WIDTH = 1400;
+const HELP_OG_IMAGE_HEIGHT = 875;
 const HELP_INDEX_DESCRIPTION =
   'Short, practical guides for using Yotara — capturing tasks, planning your day, organizing projects, managing your data, and self-hosting.';
 
@@ -56,7 +58,11 @@ export function renderHelpMarkdown(markdown) {
     if (level === '2' || level === '3') headings.push({ id, text, level: Number(level) });
     return `<h${level} id="${escapeAttr(id)}">${inner}</h${level}>`;
   });
-  return { html: htmlWithIds, headings };
+  const htmlWithTables = htmlWithIds.replace(
+    /<table>([\s\S]*?)<\/table>/g,
+    '<div class="help-table-wrap"><table>$1</table></div>',
+  );
+  return { html: htmlWithTables, headings };
 }
 
 function prepareHelpPages(content) {
@@ -224,8 +230,10 @@ function renderHeadFor({ title, description, canonicalUrl, ogType, jsonLdScripts
     description,
     canonicalUrl,
     ogType,
-    imageUrl: `${SITE_URL}/${DEFAULT_SITE_IMAGE}`,
+    imageUrl: `${SITE_URL}/${HELP_OG_IMAGE}`,
     imageAlt: 'Yotara help and guides',
+    imageWidth: HELP_OG_IMAGE_WIDTH,
+    imageHeight: HELP_OG_IMAGE_HEIGHT,
     jsonLdScripts,
   });
 }
@@ -242,7 +250,7 @@ ${head}
 ${renderNav('help')}
 
     <main id="main-content" class="flex-grow pt-24 pb-24 px-4 sm:px-6 lg:px-8">
-      <div class="help-shell max-w-6xl mx-auto">
+      <div class="help-shell">
         <div class="help-layout">
           <aside class="help-sidebar" aria-label="Help navigation">
 ${sidebar}

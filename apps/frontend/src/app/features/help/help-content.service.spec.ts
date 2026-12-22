@@ -190,5 +190,8 @@ describe('HelpContentService', () => {
       markdownToPlainText('## Heading\n\nUse **bold** and [a link](https://example.com).'),
     ).toBe('Heading Use bold and a link.');
     expect(markdownToPlainText('```js\nconst value = 1;\n```')).toBe('const value = 1;');
+    expect(markdownToPlainText('| Keys | Action |\n|:---|:---|\n| `Q` | Quick capture |')).toBe(
+      'Keys Action Q Quick capture',
+    );
   });
 });

@@ -10,14 +10,14 @@ How you sign in depends on how the instance is set up:
 In **Settings → Account** you can:
 
 - Add or change a **profile photo**. Photos are cropped and resized in your browser; initials show when no photo is set.
-- **Change password** — passwords need at least 8 characters, an uppercase letter, a lowercase letter, a number, and a symbol.
+- **Change password** — passwords must be 8–128 characters and include an uppercase letter, a lowercase letter, a number, and a symbol.
 - **Log out** of the account.
 - **Delete account** — permanently removes the account and all of its data. This cannot be undone.
 
 ## Password resets
 
 - **Email mode:** choose **Forgot password?** on the sign-in screen and follow the emailed link. If email is not configured on that server, ask the administrator.
-- **Local accounts mode:** there is no self-service reset. Contact the local administrator of the instance and ask them to reset your password. Administrators use the `manage-user reset-password` command, which also signs out existing sessions and clears login lockouts. Commands are documented in [docs/LOCAL-ACCOUNTS.md](https://github.com/apauldev/yotara/blob/main/docs/LOCAL-ACCOUNTS.md).
+- **Local accounts mode:** there is no self-service reset. Contact the local administrator of the instance and ask them to reset your password using the user management script (for example `docker compose exec api node apps/api/dist/scripts/manage-user.js reset-password --username <user>` or `LOCAL_ACCOUNTS=true pnpm user:manage reset-password --username <user>`), which also signs out existing sessions and clears login lockouts. Commands are documented in [docs/LOCAL-ACCOUNTS.md](https://github.com/apauldev/yotara/blob/main/docs/LOCAL-ACCOUNTS.md).
 
 ## Privacy
 

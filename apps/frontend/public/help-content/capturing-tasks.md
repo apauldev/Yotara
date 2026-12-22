@@ -8,10 +8,10 @@ While you type a task title, you can set details without opening a form:
 |:---|:---|
 | `#label` | A label, e.g. `#errands`. Keep typing to filter existing labels, or create a new one. |
 | `@project` | The project the task belongs to, e.g. `@groceries`. |
-| `!high`, `!med`, or `!low` | Priority: high, medium, or low. |
+| `!high`, `!med`, or `!low` (also `!h`, `!m`, `!medium`, `!l`) | Priority: high, medium, or low. |
 | A date phrase | A due date in plain language, e.g. `tomorrow`, `next Friday`, or `in 2 weeks`. |
 
-Label and project names can use English letters, numbers, and hyphens. As you type a `#` or `@` token, Yotara shows what it is looking for — for example "Choose or create a label for this task".
+Label and project names can use English letters, numbers, and hyphens. If you enter more than one `@project` token, only the first one applies. As you type a `#` or `@` token, Yotara shows what it is looking for — for example "Choose or create a label for this task".
 
 ## Plain-language dates
 

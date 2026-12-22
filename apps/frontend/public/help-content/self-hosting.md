@@ -21,7 +21,7 @@ Or use the prebuilt images described on the install page. Yotara serves the app 
 Set `BETTER_AUTH_SECRET` before starting — it is required, must be at least 32 random bytes (for example `openssl rand -base64 32`), and the API refuses to boot with placeholders or weak values. Then pick how accounts work:
 
 - **Email mode** — set `RESEND_API_KEY` and `EMAIL_FROM` so sign-in verification and password-reset emails can be delivered.
-- **Local accounts mode** — set `LOCAL_ACCOUNTS=true` and create users with the `manage-user` command (`create`, `reset-password`, `list`).
+- **Local accounts mode** — set `LOCAL_ACCOUNTS=true` and manage users (`create`, `reset-password`, `list`) via `docker compose exec api node apps/api/dist/scripts/manage-user.js` (or `LOCAL_ACCOUNTS=true pnpm user:manage` locally). See [docs/LOCAL-ACCOUNTS.md](https://github.com/apauldev/yotara/blob/main/docs/LOCAL-ACCOUNTS.md).
 
 For any deployment that is not on localhost, set `APP_BASE_URL`, `FRONTEND_BASE_URL`, and `TRUSTED_ORIGINS` so cookies and CSRF checks work; see [DOCKER.md](https://github.com/apauldev/yotara/blob/main/DOCKER.md).
 

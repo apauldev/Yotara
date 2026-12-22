@@ -24,7 +24,7 @@ New tasks created with no due date start in Simple mode, and the toggle turns of
 
 ## Daily prompts
 
-Want a gentle nudge to reflect each day? Turn on **Settings → Prompts → Daily insights** to show **Daily Clarity** and **Yotara Journal** prompts in the page header. Turn it off whenever you want a quieter screen.
+Want a gentle nudge to reflect each day? Turn on **Settings → Prompts → Daily insights** to show **Daily Clarity** and **The Yotara Journal** prompts in the page header. Turn it off whenever you want a quieter screen.
 
 ## Tips on sign-in
 

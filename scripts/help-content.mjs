@@ -7,6 +7,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_HELP_CONTENT_DIR = resolve(__dirname, '../apps/frontend/public/help-content');
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 function nonEmptyString(value, label) {
   if (typeof value !== 'string' || value.trim().length === 0) {
@@ -102,7 +103,17 @@ export function validateHelpManifest(rawManifest) {
     (a, b) => categoryIndex.get(a.category) - categoryIndex.get(b.category) || a.order - b.order,
   );
 
+  let updated = null;
+  if (rawManifest.updated !== undefined) {
+    const value = nonEmptyString(rawManifest.updated, 'updated');
+    if (!ISO_DATE_PATTERN.test(value)) {
+      throw new Error(`Help manifest: "updated" must be an ISO date (YYYY-MM-DD), got "${value}".`);
+    }
+    updated = value;
+  }
+
   return {
+    updated,
     categories,
     pages: pages.map((page) => ({ ...page, categoryTitle: categoryTitles.get(page.category) })),
   };
@@ -119,7 +130,7 @@ export function loadHelpContent(contentDir = DEFAULT_HELP_CONTENT_DIR) {
   } catch (error) {
     throw new Error(`Could not parse help manifest ${manifestPath}: ${error.message}`);
   }
-  const { categories, pages } = validateHelpManifest(rawManifest);
+  const { updated, categories, pages } = validateHelpManifest(rawManifest);
   const expectedMarkdown = new Set(pages.map((page) => `${page.slug}.md`));
 
   for (const entry of readdirSync(contentDir).sort()) {
@@ -142,5 +153,5 @@ export function loadHelpContent(contentDir = DEFAULT_HELP_CONTENT_DIR) {
     page.markdown = markdown;
   }
 
-  return { categories, pages };
+  return { updated, categories, pages };
 }
