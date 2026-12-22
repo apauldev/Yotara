@@ -15,6 +15,7 @@ import {
   slugFor,
   writeWebsiteBlogArtifacts,
 } from './generate-website-blog.mjs';
+import { loadHelpContent } from './help-content.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const websiteDir = resolve(root, 'apps/yotara-website');
@@ -97,6 +98,24 @@ test('rendered index, post, sitemap, and rss include crawlable links and canonic
   assert.ok(rss.includes('<rss version="2.0"'));
   for (const post of posts) {
     assert.ok(rss.includes(`<link>${post.url}</link>`));
+  }
+});
+
+test('sitemap includes the help center and every help guide', () => {
+  const raw = JSON.parse(readFileSync(resolve(websiteDir, 'data/blog.json'), 'utf8'));
+  const posts = preparePosts(raw, websiteDir);
+  const { pages, updated } = loadHelpContent();
+  const sitemap = renderSitemapXml(posts, pages, updated || undefined);
+
+  assert.ok(
+    sitemap.includes(`<loc>https://yotara.website/help</loc><lastmod>${updated}</lastmod>`),
+  );
+  for (const page of pages) {
+    assert.ok(
+      sitemap.includes(
+        `<loc>https://yotara.website/help/${page.slug}</loc><lastmod>${updated}</lastmod>`,
+      ),
+    );
   }
 });
 

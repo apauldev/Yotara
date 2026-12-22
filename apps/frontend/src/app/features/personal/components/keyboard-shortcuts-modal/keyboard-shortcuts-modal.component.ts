@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -55,7 +56,15 @@ import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
 
       <div modal-footer class="shortcuts-footer">
         <p class="shortcuts-note">You can turn keyboard shortcuts on or off anytime in Settings.</p>
-        <button type="button" class="primary-button" (click)="close.emit()">Done</button>
+        <div class="shortcuts-actions">
+          <a
+            class="shortcuts-guide-link"
+            href="/help/keyboard-shortcuts"
+            (click)="openHelpGuide($event)"
+            >Open the help guide</a
+          >
+          <button type="button" class="primary-button" (click)="close.emit()">Done</button>
+        </div>
       </div>
     </app-modal>
   `,
@@ -156,6 +165,26 @@ import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
         gap: 1rem;
       }
 
+      .shortcuts-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.75rem;
+      }
+
+      .shortcuts-guide-link {
+        color: var(--primary-solid);
+        font-size: 0.85rem;
+        font-weight: 700;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .shortcuts-guide-link:hover {
+        color: var(--on-surface);
+      }
+
       .shortcuts-note {
         margin: 0;
         font-size: 0.82rem;
@@ -203,9 +232,16 @@ import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
 })
 export class KeyboardShortcutsModalComponent {
   private readonly keyboardShortcuts = inject(KeyboardShortcutService);
+  private readonly router = inject(Router);
 
   @Input() open = false;
   @Output() readonly close = new EventEmitter<void>();
 
   protected readonly sections = buildShortcutSections(this.keyboardShortcuts.isMac);
+
+  protected openHelpGuide(event: Event): void {
+    event.preventDefault();
+    this.close.emit();
+    void this.router.navigate(['/help', 'keyboard-shortcuts']);
+  }
 }

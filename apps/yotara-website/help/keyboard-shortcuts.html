@@ -1,0 +1,720 @@
+<!doctype html>
+<html class="light" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Keyboard shortcuts — Yotara Help</title>
+    <meta name="description" content="Every shortcut in Yotara, from quick capture to jumping between views." />
+    <meta name="theme-color" content="#0d2a1d" />
+    <link rel="canonical" href="https://yotara.website/help/keyboard-shortcuts" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="Yotara Blog RSS"
+      href="https://yotara.website/rss.xml"
+    />
+    <link rel="alternate" type="text/markdown" title="Keyboard shortcuts (Markdown)" href="https://yotara.website/help/keyboard-shortcuts.md" />
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="/assets/favicon.ico" />
+
+    <!-- Open Graph / Social -->
+    <meta property="og:title" content="Keyboard shortcuts — Yotara Help" />
+    <meta property="og:description" content="Every shortcut in Yotara, from quick capture to jumping between views." />
+    <meta property="og:url" content="https://yotara.website/help/keyboard-shortcuts" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Yotara" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:image" content="https://yotara.website/assets/inbox.webp" />
+    <meta property="og:image:alt" content="Keyboard shortcuts — Yotara help guide" />
+    <meta property="og:image:width" content="1400" />
+    <meta property="og:image:height" content="875" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@apauldev" />
+    <meta name="twitter:title" content="Keyboard shortcuts — Yotara Help" />
+    <meta name="twitter:description" content="Every shortcut in Yotara, from quick capture to jumping between views." />
+    <meta name="twitter:image" content="https://yotara.website/assets/inbox.webp" />
+
+    <script id="ld-help" type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Keyboard shortcuts",
+  "description": "Every shortcut in Yotara, from quick capture to jumping between views.",
+  "url": "https://yotara.website/help/keyboard-shortcuts",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://yotara.website/help/keyboard-shortcuts"
+  },
+  "dateModified": "2026-12-22",
+  "publisher": {
+    "@type": "Organization",
+    "name": "Yotara",
+    "url": "https://yotara.website",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://yotara.website/assets/logo.svg"
+    }
+  }
+}
+    </script>
+    <script id="ld-breadcrumbs" type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://yotara.website/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Help",
+      "item": "https://yotara.website/help"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Keyboard shortcuts",
+      "item": "https://yotara.website/help/keyboard-shortcuts"
+    }
+  ]
+}
+    </script>
+    <link
+      rel="preload"
+      href="/assets/fonts/manrope-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/assets/fonts/material-symbols-outlined.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <style>
+      @font-face {
+        font-family: 'Manrope';
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url('/assets/fonts/manrope-latin.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Material Symbols Outlined';
+        font-style: normal;
+        font-weight: 100 700;
+        font-display: swap;
+        src: url('/assets/fonts/material-symbols-outlined.woff2') format('woff2');
+      }
+    </style>
+    <link rel="stylesheet" href="/css/tailwind.min.css" />
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body
+    class="bg-surface text-on-surface font-body antialiased min-h-screen flex flex-col selection:bg-primary-fixed selection:text-on-primary-fixed"
+  >
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <nav
+      class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-sm transition-all duration-300"
+      aria-label="Main navigation"
+    >
+      <div
+        class="nav-wrapper relative flex justify-between items-center px-8 py-4 max-w-7xl mx-auto"
+      >
+        <a
+          class="text-[1.375rem] font-bold text-primary tracking-wide font-headline flex items-center gap-2"
+          href="/"
+        >
+          <img src="/assets/logo.svg" alt="" class="h-8 w-8" />
+          Yotara
+        </a>
+        <div
+          id="nav-links"
+          class="nav-links hidden md:flex items-center gap-8 text-[1.125rem] tracking-tight"
+        >
+          <a
+            class="nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
+            href="/"
+            >Home</a
+          >
+          <a
+            class="nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
+            href="/features"
+            >Features</a
+          >
+          <a
+            class="nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
+            href="/install"
+            >Install</a
+          >
+          <a
+            class="nav-link nav-link-active text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
+            href="/help"
+            aria-current="page"
+            >Help</a
+          >
+          <a
+            class="nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50"
+            href="/blog"
+            >Blog</a
+          >
+          <a
+            class="nav-link text-on-surface-variant hover:text-primary rounded-xl px-4 py-2 font-medium transition-colors hover:bg-surface-container-high/50 inline-flex items-center gap-1.5"
+            href="https://github.com/apauldev/yotara"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Yotara on GitHub"
+          >
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+              />
+            </svg>
+            <span class="github-star-count text-xs hidden"></span>
+          </a>
+        </div>
+        <a
+          class="btn-primary bg-primary text-on-primary px-6 py-3 rounded-2xl font-medium tracking-wide hidden md:inline-block text-center"
+          href="https://beta.yotara.website/login"
+        >
+          Try the Beta
+        </a>
+        <button
+          class="mobile-menu-btn md:hidden text-on-surface p-2"
+          aria-label="Toggle navigation"
+          aria-expanded="false"
+          aria-controls="nav-links"
+        >
+          <span class="material-symbols-outlined text-3xl">menu</span>
+        </button>
+      </div>
+    </nav>
+
+    <main id="main-content" class="flex-grow pt-24 pb-24 px-4 sm:px-6 lg:px-8">
+      <div class="help-shell">
+        <div class="help-layout">
+          <aside class="help-sidebar" aria-label="Help navigation">
+        <div class="help-search" data-help-search>
+          <label class="help-search-label" for="help-search-input">Search help</label>
+          <input
+            id="help-search-input"
+            class="help-search-input"
+            type="search"
+            name="q"
+            placeholder="Search guides"
+            autocomplete="off"
+            spellcheck="false"
+            role="combobox"
+            aria-expanded="false"
+            aria-controls="help-search-results"
+            aria-autocomplete="list"
+            data-help-search-input
+          />
+          <ul
+            id="help-search-results"
+            class="help-search-results"
+            role="listbox"
+            aria-label="Search results"
+            data-help-search-results
+            hidden
+          ></ul>
+        </div>
+        <nav class="help-nav" aria-label="Help topics">
+          <a
+            class="help-nav-link help-nav-home"
+            href="/help"
+            
+          >All guides</a>
+          <div class="help-nav-group">
+            <p class="help-nav-category">Getting started</p>
+            <ul class="help-nav-list">
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/getting-started"
+                
+              >Getting started</a>
+            </li>
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/capturing-tasks"
+                
+              >Capturing tasks</a>
+            </li>
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/views-and-filters"
+                
+              >Inbox, Today, and Upcoming</a>
+            </li>
+            </ul>
+          </div>
+          <div class="help-nav-group">
+            <p class="help-nav-category">Organize your work</p>
+            <ul class="help-nav-list">
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/projects-and-sections"
+                
+              >Projects and sections</a>
+            </li>
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/labels-and-priorities"
+                
+              >Labels and priorities</a>
+            </li>
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/subtasks-and-notes"
+                
+              >Subtasks and notes</a>
+            </li>
+            </ul>
+          </div>
+          <div class="help-nav-group">
+            <p class="help-nav-category">Plan ahead</p>
+            <ul class="help-nav-list">
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/recurring-tasks"
+                
+              >Recurring tasks</a>
+            </li>
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/reminders-and-notifications"
+                
+              >Reminders and notifications</a>
+            </li>
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/calendar-feeds"
+                
+              >Connecting a calendar feed</a>
+            </li>
+            </ul>
+          </div>
+          <div class="help-nav-group">
+            <p class="help-nav-category">Find &amp; customize</p>
+            <ul class="help-nav-list">
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/search"
+                
+              >Search</a>
+            </li>
+            <li>
+              <a
+                class="help-nav-link help-nav-link-active"
+                href="/help/keyboard-shortcuts"
+                aria-current="page"
+              >Keyboard shortcuts</a>
+            </li>
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/personalize"
+                
+              >Themes, Simple Mode, and daily prompts</a>
+            </li>
+            </ul>
+          </div>
+          <div class="help-nav-group">
+            <p class="help-nav-category">Data &amp; account</p>
+            <ul class="help-nav-list">
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/import-and-export"
+                
+              >Import and export</a>
+            </li>
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/account-and-privacy"
+                
+              >Account, sign-in, and privacy</a>
+            </li>
+            </ul>
+          </div>
+          <div class="help-nav-group">
+            <p class="help-nav-category">Self-hosting &amp; troubleshooting</p>
+            <ul class="help-nav-list">
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/self-hosting"
+                
+              >Self-hosting, backups, and upgrades</a>
+            </li>
+            <li>
+              <a
+                class="help-nav-link"
+                href="/help/troubleshooting"
+                
+              >Troubleshooting</a>
+            </li>
+            </ul>
+          </div>
+        </nav>
+          </aside>
+          <div class="help-content">
+            <article class="help-article">
+              <div class="help-article-head">
+                <a class="help-back-link" href="/help">
+                  <span class="material-symbols-outlined text-base" aria-hidden="true">arrow_back</span>
+                  <span>All guides</span>
+                </a>
+                <p class="help-category-label">Find &amp; customize</p>
+                <h1 class="help-article-title">Keyboard shortcuts</h1>
+              </div>
+            <nav class="help-toc" aria-label="On this page">
+              <p class="help-toc-title">On this page</p>
+              <ul class="help-toc-list">
+                <li class="help-toc-item help-toc-level-2">
+                  <a href="#general-and-capture">General and capture</a>
+                </li>
+                <li class="help-toc-item help-toc-level-2">
+                  <a href="#navigation">Navigation</a>
+                </li>
+                <li class="help-toc-item help-toc-level-2">
+                  <a href="#task-list-with-a-task-focused">Task list (with a task focused)</a>
+                </li>
+                <li class="help-toc-item help-toc-level-2">
+                  <a href="#calendar">Calendar</a>
+                </li>
+                <li class="help-toc-item help-toc-level-2">
+                  <a href="#task-modal-and-dialogs">Task modal and dialogs</a>
+                </li>
+                <li class="help-toc-item help-toc-level-2">
+                  <a href="#inline-capture-syntax">Inline capture syntax</a>
+                </li>
+                <li class="help-toc-item help-toc-level-2">
+                  <a href="#related-guides">Related guides</a>
+                </li>
+              </ul>
+            </nav>
+              <div class="blog-full help-prose text-on-surface-variant leading-relaxed">
+                <div class="pt-4 border-t border-outline-variant/20">
+<p>Shortcuts work anywhere outside text fields and open dialogs. Press <code>?</code> to open this list in the app, or turn shortcuts on or off in <strong>Settings → Workflow → Keyboard shortcuts</strong>.</p>
+<h2 id="general-and-capture">General and capture</h2>
+<div class="help-table-wrap"><table>
+<thead>
+<tr>
+<th align="left">Keys</th>
+<th align="left">Action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>Q</code></td>
+<td align="left">Quick capture or create a new task</td>
+</tr>
+<tr>
+<td align="left"><code>/</code></td>
+<td align="left">Focus the search bar</td>
+</tr>
+<tr>
+<td align="left"><code>M</code></td>
+<td align="left">Collapse or expand the sidebar</td>
+</tr>
+<tr>
+<td align="left"><code>?</code></td>
+<td align="left">Open keyboard shortcuts help</td>
+</tr>
+</tbody></table></div>
+<h2 id="navigation">Navigation</h2>
+<p>Press <code>G</code>, then the second key. A small indicator shows the chord while you type it.</p>
+<div class="help-table-wrap"><table>
+<thead>
+<tr>
+<th align="left">Keys</th>
+<th align="left">Go to</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>G</code> then <code>I</code></td>
+<td align="left">Inbox</td>
+</tr>
+<tr>
+<td align="left"><code>G</code> then <code>T</code></td>
+<td align="left">Today</td>
+</tr>
+<tr>
+<td align="left"><code>G</code> then <code>U</code></td>
+<td align="left">Upcoming</td>
+</tr>
+<tr>
+<td align="left"><code>G</code> then <code>C</code></td>
+<td align="left">Calendar</td>
+</tr>
+<tr>
+<td align="left"><code>G</code> then <code>P</code></td>
+<td align="left">Projects</td>
+</tr>
+<tr>
+<td align="left"><code>G</code> then <code>L</code></td>
+<td align="left">Labels</td>
+</tr>
+<tr>
+<td align="left"><code>G</code> then <code>A</code></td>
+<td align="left">Completed</td>
+</tr>
+<tr>
+<td align="left"><code>G</code> then <code>S</code></td>
+<td align="left">Settings</td>
+</tr>
+</tbody></table></div>
+<h2 id="task-list-with-a-task-focused">Task list (with a task focused)</h2>
+<div class="help-table-wrap"><table>
+<thead>
+<tr>
+<th align="left">Keys</th>
+<th align="left">Action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>J</code> or <code>K</code></td>
+<td align="left">Focus the next or previous task</td>
+</tr>
+<tr>
+<td align="left"><code>Enter</code></td>
+<td align="left">Open task details</td>
+</tr>
+<tr>
+<td align="left"><code>E</code></td>
+<td align="left">Complete or restore the task</td>
+</tr>
+<tr>
+<td align="left"><code>A</code></td>
+<td align="left">Open the quick actions menu</td>
+</tr>
+<tr>
+<td align="left"><code>1</code>, <code>2</code>, <code>3</code></td>
+<td align="left">Set priority: high, medium, low</td>
+</tr>
+<tr>
+<td align="left"><code>⇧ Delete</code> or <code>Fn + Delete</code> (macOS)</td>
+<td align="left">Delete the task</td>
+</tr>
+<tr>
+<td align="left"><code>Delete</code> or <code>⇧ Backspace</code> (Windows/Linux)</td>
+<td align="left">Delete the task</td>
+</tr>
+</tbody></table></div>
+<h2 id="calendar">Calendar</h2>
+<div class="help-table-wrap"><table>
+<thead>
+<tr>
+<th align="left">Keys</th>
+<th align="left">Action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>P</code> or <code>N</code></td>
+<td align="left">Previous or next month</td>
+</tr>
+<tr>
+<td align="left"><code>T</code></td>
+<td align="left">Jump to today</td>
+</tr>
+<tr>
+<td align="left">Arrow keys</td>
+<td align="left">Move across calendar days</td>
+</tr>
+</tbody></table></div>
+<h2 id="task-modal-and-dialogs">Task modal and dialogs</h2>
+<div class="help-table-wrap"><table>
+<thead>
+<tr>
+<th align="left">Keys</th>
+<th align="left">Action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>⌘ Cmd + Enter</code> (macOS) or <code>Ctrl + Enter</code> (Windows/Linux)</td>
+<td align="left">Save or create the task</td>
+</tr>
+<tr>
+<td align="left"><code>L</code></td>
+<td align="left">Jump to the label picker (outside text fields)</td>
+</tr>
+<tr>
+<td align="left"><code>Esc</code></td>
+<td align="left">Close the active modal or popover</td>
+</tr>
+</tbody></table></div>
+<h2 id="inline-capture-syntax">Inline capture syntax</h2>
+<p>These are typed straight into a task title, not pressed as shortcuts:</p>
+<div class="help-table-wrap"><table>
+<thead>
+<tr>
+<th align="left">Type</th>
+<th align="left">To set</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>#label</code></td>
+<td align="left">Add a label while typing a task</td>
+</tr>
+<tr>
+<td align="left"><code>@project</code></td>
+<td align="left">Assign to a project while typing</td>
+</tr>
+<tr>
+<td align="left"><code>!high</code>, <code>!med</code>, <code>!low</code></td>
+<td align="left">Set priority inline</td>
+</tr>
+<tr>
+<td align="left">A date phrase like <code>tomorrow</code></td>
+<td align="left">Parse a natural-language due date</td>
+</tr>
+</tbody></table></div>
+<h2 id="related-guides">Related guides</h2>
+<ul>
+<li><a href="/help/capturing-tasks">Capturing tasks</a></li>
+<li><a href="/help/views-and-filters">Inbox, Today, and Upcoming</a></li>
+<li><a href="/help/personalize">Themes, Simple Mode, and daily prompts</a></li>
+</ul>
+
+                </div>
+              </div>
+            </article>
+            <nav class="help-pager" aria-label="More guides">
+              <a class="help-pager-link help-pager-prev" href="/help/search" rel="prev">
+                <span class="help-pager-label">Previous</span>
+                <span class="help-pager-title">Search</span>
+              </a>
+              <a class="help-pager-link help-pager-next" href="/help/personalize" rel="next">
+                <span class="help-pager-label">Next</span>
+                <span class="help-pager-title">Themes, Simple Mode, and daily prompts</span>
+              </a>
+            </nav>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="w-full mt-auto bg-inverse-surface">
+      <div class="max-w-7xl mx-auto py-16 px-8 grid grid-cols-1 md:grid-cols-4 gap-12">
+        <div class="md:col-span-1">
+          <p class="text-[1.25rem] font-bold text-surface-bright mb-4 font-headline">Yotara</p>
+          <p class="leading-relaxed text-surface-variant mb-4">
+            &copy; <span class="copyright-year">2026</span> Yotara. Built by
+            <a href="https://github.com/apauldev" class="hover:underline">apauldev</a>.
+          </p>
+          <p class="text-xs text-surface-variant leading-relaxed">
+            No cookies. No cross-site tracking. Cookieless Cloudflare analytics.
+            <a href="/privacy/" class="underline hover:text-surface-bright">Privacy</a>
+          </p>
+        </div>
+        <div>
+          <h2 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Pages</h2>
+          <ul class="space-y-3">
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="/"
+                >Home</a
+              >
+            </li>
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="/features"
+                >Features</a
+              >
+            </li>
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="/install"
+                >Install</a
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">Resources</h2>
+          <ul class="space-y-3">
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="/help"
+                >Help &amp; guides</a
+              >
+            </li>
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="/blog"
+                >Blog</a
+              >
+            </li>
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="/rss.xml"
+                >RSS Feed</a
+              >
+            </li>
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="/privacy/"
+                >Privacy</a
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="text-primary-fixed font-bold mb-4 font-headline tracking-wide">GitHub</h2>
+          <ul class="space-y-3">
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="https://github.com/apauldev/yotara"
+                >Source Code</a
+              >
+            </li>
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="https://github.com/apauldev/yotara/issues"
+                >Issue Tracker</a
+              >
+            </li>
+            <li>
+              <a
+                class="text-surface-variant hover:text-surface-bright transition-colors hover:underline decoration-primary-fixed/30"
+                href="https://github.com/apauldev/yotara/releases"
+                >Releases</a
+              >
+            </li>
+          </ul>
+        </div>
+      </div>
+    </footer>
+
+    <script src="/js/scripts.js"></script>
+    <script src="/js/minisearch.js"></script>
+    <script src="/js/help.js"></script>
+  </body>
+</html>

@@ -108,6 +108,7 @@ describe('SettingsPageComponent', () => {
     fragment = new BehaviorSubject<string | null>(null);
 
     const mockAuthState = {
+      currentUserId: signal('user-1'),
       user: signal({
         id: 'user-1',
         email: 'test@example.com',
@@ -651,6 +652,20 @@ describe('SettingsPageComponent', () => {
       fixture.detectChanges();
 
       expect(prefs.keyboardShortcutsEnabled()).toBeFalse();
+    });
+  });
+
+  describe('support section', () => {
+    it('navigates to the in-app help center and shortcuts guide', () => {
+      const router = TestBed.inject(Router);
+      const helpButton = findButtonByText(fixture, 'Help center');
+      const shortcutsButton = findButtonByText(fixture, 'Keyboard shortcuts');
+      expect(helpButton).not.toBeNull();
+      expect(shortcutsButton).not.toBeNull();
+      helpButton?.click();
+      shortcutsButton?.click();
+      expect(router.navigate).toHaveBeenCalledWith(['/help']);
+      expect(router.navigate).toHaveBeenCalledWith(['/help/keyboard-shortcuts']);
     });
   });
 });

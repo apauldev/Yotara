@@ -12,6 +12,8 @@ manifest. Open a page in a browser, or serve the directory, and it works.
 | `index.html` | `/` — landing page |
 | `features.html` | `/features` |
 | `install.html` | `/install` — install instructions for the public site |
+| `help.html` | `/help` — generated help center index from `apps/frontend/public/help-content/` |
+| `help/<slug>.html` | `/help/<slug>` — generated help guides |
 | `blog.html` | `/blog` — generated blog index from `data/blog.json` |
 | `blog/<slug>.html` | `/blog/<slug>` — generated static post pages from `data/blog.json` |
 | `privacy/index.html` | `/privacy` |
@@ -20,6 +22,8 @@ manifest. Open a page in a browser, or serve the directory, and it works.
 ## Content
 
 - `data/blog.json` — every blog post, as an array of `{date, title, image, author, excerpt, content}`. Post images live in `assets/blog/`. After editing this file, run `pnpm website:blog` from the repo root to regenerate `blog.html`, `blog/<slug>.html`, `sitemap.xml`, and `rss.xml`.
+- `../frontend/public/help-content/` — the canonical help guides. `manifest.json` owns categories plus page titles, descriptions, and order; each `<slug>.md` holds the Markdown body for that page. After editing, run `pnpm website:help` to regenerate `help.html`, `help/<slug>.html`, `help/<slug>.md` (clean Markdown alternates for AI readers), `llms.txt`, `help/search-index.json`, and the vendored MiniSearch bundle at `js/minisearch.js`. `pnpm website:content` runs both generators (and refreshes `sitemap.xml`, which includes `/help` and every guide); `pnpm website:content:check` verifies everything is in sync for CI.
+- `js/help.js` — help search box: loads `/help/search-index.json`, builds a MiniSearch index in the browser, and shows ranked results with keyboard navigation
 - `js/blog.js` — redirects legacy `/blog#<slug>` links and handles `Copy link` buttons
 - `js/scripts.js` — shared page behaviour
 - `css/` — styles
@@ -32,7 +36,9 @@ Hosted on Cloudflare Pages, which reads two conventions from this directory:
 - `_headers` — response headers applied to every route (nosniff, DENY framing, strict-origin-when-cross-origin referrer policy, same-origin COOP)
 - `functions/api/stars.js` — a Pages Function serving `GET /api/stars`, which proxies the GitHub star count with a one-hour in-memory cache. It uses an optional `GITHUB_TOKEN` environment variable; without it, the unauthenticated GitHub rate limit applies server-side. **Important:** in Cloudflare Pages settings, set the project's **Root directory** to `apps/yotara-website` (and Build output directory `.`) so Cloudflare discovers `functions/api/stars.js` instead of looking at the monorepo root.
 
-`robots.txt`, `sitemap.xml`, and `rss.xml` are served as-is (`sitemap.xml` and `rss.xml` are updated by `pnpm website:blog`; update `STATIC_SITEMAP_URLS` in `scripts/generate-website-blog.mjs` when adding another top-level page).
+`robots.txt`, `sitemap.xml`, and `rss.xml` are served as-is (`sitemap.xml` and `rss.xml` are updated by `pnpm website:blog`; `pnpm website:content` updates both and includes `/help` plus every guide in `sitemap.xml` — update `STATIC_SITEMAP_URLS` in `scripts/generate-website-blog.mjs` when adding another top-level page). Help page titles, descriptions, and the sitemap `updated` date live in `../frontend/public/help-content/manifest.json` (with `DEFAULT_HELP_SITEMAP_LASTMOD` in `scripts/generate-website-blog.mjs` as a fallback); `help/` is generated output — edit `../frontend/public/help-content/` instead.
+
+Cloudflare Pages serves `/help` and `/help/<slug>` as pretty URLs. When previewing with a plain static server (below), request the `.html` paths directly.
 
 ## Release version badge
 

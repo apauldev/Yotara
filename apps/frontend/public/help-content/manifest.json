@@ -1,0 +1,149 @@
+{
+  "updated": "2026-12-22",
+  "categories": [
+    {
+      "id": "getting-started",
+      "title": "Getting started",
+      "description": "Get set up and learn the basics of capturing and planning your tasks."
+    },
+    {
+      "id": "organize",
+      "title": "Organize your work",
+      "description": "Projects, labels, priorities, and notes that keep tasks findable."
+    },
+    {
+      "id": "planning",
+      "title": "Plan ahead",
+      "description": "Recurring tasks, reminders, and your calendar all in one place."
+    },
+    {
+      "id": "find-and-customize",
+      "title": "Find & customize",
+      "description": "Search, keyboard shortcuts, and making Yotara feel like yours."
+    },
+    {
+      "id": "data-and-account",
+      "title": "Data & account",
+      "description": "Move your data in and out, and manage your account."
+    },
+    {
+      "id": "self-hosting-and-troubleshooting",
+      "title": "Self-hosting & troubleshooting",
+      "description": "Run Yotara on your own server and fix common snags."
+    }
+  ],
+  "pages": [
+    {
+      "slug": "getting-started",
+      "title": "Getting started",
+      "description": "A quick tour of Yotara: signing in, the first-run setup, and where everything lives.",
+      "category": "getting-started",
+      "order": 1
+    },
+    {
+      "slug": "capturing-tasks",
+      "title": "Capturing tasks",
+      "description": "Add tasks fast with the capture bar, shorthand tokens, and everyday date phrases.",
+      "category": "getting-started",
+      "order": 2
+    },
+    {
+      "slug": "views-and-filters",
+      "title": "Inbox, Today, and Upcoming",
+      "description": "What each task view is for, plus how filters, sorting, Completed, and Trash work.",
+      "category": "getting-started",
+      "order": 3
+    },
+    {
+      "slug": "projects-and-sections",
+      "title": "Projects and sections",
+      "description": "Group related tasks into projects, break them into sections, and tidy finished work.",
+      "category": "organize",
+      "order": 1
+    },
+    {
+      "slug": "labels-and-priorities",
+      "title": "Labels and priorities",
+      "description": "Tag tasks with labels, set high, medium, or low priority, and merge duplicate labels.",
+      "category": "organize",
+      "order": 2
+    },
+    {
+      "slug": "subtasks-and-notes",
+      "title": "Subtasks and notes",
+      "description": "Break a task into steps and add formatted notes with Markdown.",
+      "category": "organize",
+      "order": 3
+    },
+    {
+      "slug": "recurring-tasks",
+      "title": "Recurring tasks",
+      "description": "Set tasks to repeat daily, weekly, monthly, or yearly, and know how the next occurrence is created.",
+      "category": "planning",
+      "order": 1
+    },
+    {
+      "slug": "reminders-and-notifications",
+      "title": "Reminders and notifications",
+      "description": "How in-app reminders work, where to review notifications, and how to tune them.",
+      "category": "planning",
+      "order": 2
+    },
+    {
+      "slug": "calendar-feeds",
+      "title": "Connecting a calendar feed",
+      "description": "Show read-only events from Google, Apple, Outlook, Fastmail, or any ICS feed next to your tasks.",
+      "category": "planning",
+      "order": 3
+    },
+    {
+      "slug": "search",
+      "title": "Search",
+      "description": "Find tasks, projects, and labels quickly with full-text search.",
+      "category": "find-and-customize",
+      "order": 1
+    },
+    {
+      "slug": "keyboard-shortcuts",
+      "title": "Keyboard shortcuts",
+      "description": "Every shortcut in Yotara, from quick capture to jumping between views.",
+      "category": "find-and-customize",
+      "order": 2
+    },
+    {
+      "slug": "personalize",
+      "title": "Themes, Simple Mode, and daily prompts",
+      "description": "Change the look, quiet down the interface, and set up a gentle daily nudge.",
+      "category": "find-and-customize",
+      "order": 3
+    },
+    {
+      "slug": "import-and-export",
+      "title": "Import and export",
+      "description": "Export your tasks as CSV, and bring tasks in from Yotara, Todoist, TickTick, or your own file.",
+      "category": "data-and-account",
+      "order": 1
+    },
+    {
+      "slug": "account-and-privacy",
+      "title": "Account, sign-in, and privacy",
+      "description": "Manage your password and account, understand hosted vs self-hosted sign-in, and what stays private.",
+      "category": "data-and-account",
+      "order": 2
+    },
+    {
+      "slug": "self-hosting",
+      "title": "Self-hosting, backups, and upgrades",
+      "description": "Where to find the install guide, how your data is stored, and what to back up before upgrading.",
+      "category": "self-hosting-and-troubleshooting",
+      "order": 1
+    },
+    {
+      "slug": "troubleshooting",
+      "title": "Troubleshooting",
+      "description": "Fixes for calendar refresh failures, import problems, sign-in issues, and common error messages.",
+      "category": "self-hosting-and-troubleshooting",
+      "order": 2
+    }
+  ]
+}

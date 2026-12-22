@@ -1,3 +1,4 @@
+import { Router } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { buildShortcutSections, detectMacPlatform } from '../../../../core/constants/shortcuts';
@@ -7,6 +8,12 @@ describe('KeyboardShortcutsModalComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [KeyboardShortcutsModalComponent],
+      providers: [
+        {
+          provide: Router,
+          useValue: { navigate: jasmine.createSpy('navigate').and.resolveTo(true) },
+        },
+      ],
     }).compileComponents();
   });
 
@@ -47,5 +54,21 @@ describe('KeyboardShortcutsModalComponent', () => {
     expect(detectMacPlatform({ userAgentData: { platform: 'Windows' } })).toBeFalse();
     expect(detectMacPlatform({ platform: 'MacIntel' })).toBeTrue();
     expect(detectMacPlatform({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' })).toBeFalse();
+  });
+
+  it('navigates to the keyboard shortcuts guide and closes when the help link is used', () => {
+    const fixture = TestBed.createComponent(KeyboardShortcutsModalComponent);
+    fixture.componentInstance.open = true;
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    const closeSpy = spyOn(fixture.componentInstance.close, 'emit');
+
+    const link = fixture.nativeElement.querySelector('a.shortcuts-guide-link');
+    if (!(link instanceof HTMLAnchorElement)) throw new Error('shortcuts help link missing');
+    expect(link.getAttribute('href')).toBe('/help/keyboard-shortcuts');
+    link.click();
+
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+    expect(router.navigate).toHaveBeenCalledWith(['/help', 'keyboard-shortcuts']);
   });
 });

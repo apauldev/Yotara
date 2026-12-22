@@ -290,6 +290,8 @@ services:
   Leaving these at `http://localhost:8080` causes CSRF checks to reject mutations with `403` and puts `localhost` URLs inside verification emails.
 - **Host bind mounts need UID `1000`.** If you replace `yotara_api_data:/app/apps/api/data` with a host directory (e.g. `./data:/app/apps/api/data`), run `chown 1000:1000 ./data` before starting. The API container runs as non-root `node` (UID `1000`) with `read_only: true` and `cap_drop: ALL`.
 
+## Upgrading, backups, and rollback
+
 ### Backups
 
 The `api` container does not include the `sqlite3` CLI, and SQLite runs in WAL mode (`-wal` and `-shm` sidecar files). Either stop the stack before copying the volume, or run a WAL-safe online backup via an ephemeral Alpine container (replace `<project>` with your Compose directory prefix from `docker volume ls`):
@@ -302,6 +304,34 @@ docker run --rm \
 ```
 
 See [`scripts/ec2-backup.sh`](./scripts/ec2-backup.sh) for an example with integrity verification, optional `age` encryption, and S3 upload.
+
+### Restoring a backup
+
+1. Stop the stack: `docker compose down`.
+2. Put the backup file back as `yotara.db` in `/app/apps/api/data` (the `yotara_api_data` volume, or your host bind mount). Remove any stale `yotara.db-wal` and `yotara.db-shm` sidecar files next to it so SQLite does not replay changes from the old database.
+3. If you use a host bind mount (`./data:/app/apps/api/data`), run `chown 1000:1000 ./data` first — the API runs as non-root UID `1000`.
+4. Start the stack again: `docker compose up -d`.
+
+Before starting, verify the backup with `sqlite3 yotara-backup.db "PRAGMA integrity_check;"` and expect `ok`.
+
+### Upgrading
+
+1. Take a backup (above) before every upgrade.
+2. Pull the new image tags (prebuilt images) or rebuild from source (`docker compose up --build -d`), then start the stack.
+3. The API creates missing tables and applies additive column migrations automatically at startup (`apps/api/src/db/client.ts`); no manual migration step is required. Check `docker compose logs api` for a clean boot and confirm `/api/health` responds.
+
+### Rolling back
+
+- Pin the previous image tag in your compose file and run `docker compose up -d` to start that version again. Keep the compose file's image tags in version control (or backed up alongside the database) so a rollback is a tag change.
+- Schema changes are additive and run automatically, but if an older version cannot read a newer database, restore the pre-upgrade backup (above) first, then start the old version.
+- `scripts/deploy.mjs --rollback` automates this for the maintainer's beta host; self-hosters follow the same steps manually.
+
+### Rotating secrets
+
+- **`BETTER_AUTH_SECRET`** — changing it invalidates every active session, so users sign in again. Generate a new value with `openssl rand -base64 32` in `.env` and restart the API. When `CALENDAR_ENCRYPTION_KEY` is unset, the calendar key is derived from this secret, so rotating it also makes stored calendar feed URLs undecryptable (see below).
+- **`CALENDAR_ENCRYPTION_KEY`** — encrypts calendar source URLs at rest. Existing ciphertexts can only be decrypted with the key that wrote them, so after rotating either key, remove the affected sources in **Settings → Calendars** and reconnect them. Set a dedicated `CALENDAR_ENCRYPTION_KEY` up front if you want to rotate the session secret independently.
+
+See [`docs/CONFIGURATION.md`](./docs/CONFIGURATION.md) for every variable and its validation rules.
 
 ## Troubleshooting
 
@@ -374,7 +404,7 @@ docker compose exec api sh  # Shell into API container
 - **`BETTER_AUTH_SECRET` is required** — set it on every deploy via `export BETTER_AUTH_SECRET=...` or a `.env` file. Compose fails fast if it is missing, and the API refuses to start with the old placeholder. Never commit a real value.
 - Use HTTPS with a reverse proxy (Traefik, Caddy, nginx). The nginx config has an HSTS comment for enabling once TLS is terminated at nginx.
 - `NODE_ENV=production` is baked into the Dockerfile — session cookies are `Secure` and the boot guard is active by default in the container.
-- Configure backup for the Docker volume (`yotara_api_data` contains the SQLite database).
+- Configure backups for the Docker volume (`yotara_api_data` contains the SQLite database) and take a backup before every upgrade — see [Upgrading, backups, and rollback](#upgrading-backups-and-rollback).
 
 ## API Entry Point
 

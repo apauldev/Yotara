@@ -17,6 +17,8 @@ not sure where something belongs, this table is the answer.
 | Write or run tests | [testing.md](../testing.md) |
 | Cut a release | [docs/RELEASING.md](./RELEASING.md) |
 | Report a vulnerability | [SECURITY.md](../SECURITY.md) |
+| Get help using Yotara | [yotara.website/help](https://yotara.website/help) (also bundled in the app at `/help`) |
+| Edit or add user help guides | [apps/yotara-website/README.md](../apps/yotara-website/README.md) |
 | See the API reference | Swagger UI at `/docs`, or [`/docs/openapi.json`](http://localhost:3000/docs/openapi.json) from a running instance |
 
 ## In `docs/`

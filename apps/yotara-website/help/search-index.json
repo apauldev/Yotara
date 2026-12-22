@@ -1,0 +1,293 @@
+{
+  "version": 1,
+  "categories": [
+    {
+      "id": "getting-started",
+      "title": "Getting started"
+    },
+    {
+      "id": "organize",
+      "title": "Organize your work"
+    },
+    {
+      "id": "planning",
+      "title": "Plan ahead"
+    },
+    {
+      "id": "find-and-customize",
+      "title": "Find & customize"
+    },
+    {
+      "id": "data-and-account",
+      "title": "Data & account"
+    },
+    {
+      "id": "self-hosting-and-troubleshooting",
+      "title": "Self-hosting & troubleshooting"
+    }
+  ],
+  "pages": [
+    {
+      "slug": "getting-started",
+      "path": "/help/getting-started",
+      "title": "Getting started",
+      "description": "A quick tour of Yotara: signing in, the first-run setup, and where everything lives.",
+      "category": "getting-started",
+      "categoryTitle": "Getting started",
+      "headings": [
+        "Your first sign-in",
+        "Find your way around",
+        "Try it with one task",
+        "When you need a hand"
+      ],
+      "text": "Yotara is a calm task manager: capture what you need to do, plan a few days ahead, and leave the rest in a list. This guide covers signing in, the first-run setup, and where everything lives. Your first sign-in After you sign in, Yotara may show a short setup wizard. It walks through theme choice, how you like to work, starter projects and labels, importing existing tasks, and a few quick tips. Preferences can be changed later in Settings, and starter projects and labels can be edited or removed on the Projects and Labels pages. The wizard is optional. Use Skip setup if you would rather jump straight in. Find your way around Capture bar — the input at the top of the screen. Type a task and press Enter to add it. See Capturing tasks for shortcuts like #label and @project. Views — Inbox, Today, and Upcoming in the sidebar show different slices of your tasks. See Inbox, Today, and Upcoming. Calendar — tasks with dates plus any read-only calendar feeds you connect. See Connecting a calendar feed. Projects and Labels — organize related tasks and tag them across views. See Projects and sections and Labels and priorities. Completed — review finished tasks. Deleted tasks and projects live under Projects → Trash for 30 days, where you can restore them. Notifications — the bell in the header collects reminders for tasks coming due. Settings — themes, workflow options, account, data import and export, and connected calendars. Try it with one task Click the capture bar, type Water the plants #home, and press Enter. Type a task with a day in plain language, like Call the dentist tomorrow, and check the date preview before saving. Open Today to see what is due today. When you need a hand Press ? anywhere outside a text field to open the keyboard-shortcut list, or choose Help center in Settings. The rest of these guides are grouped by what you are trying to do — if something is not working, start with Troubleshooting."
+    },
+    {
+      "slug": "capturing-tasks",
+      "path": "/help/capturing-tasks",
+      "title": "Capturing tasks",
+      "description": "Add tasks fast with the capture bar, shorthand tokens, and everyday date phrases.",
+      "category": "getting-started",
+      "categoryTitle": "Getting started",
+      "headings": [
+        "Inline shorthand",
+        "Plain-language dates",
+        "Quick Capture vs Full Capture",
+        "Tips while you build the habit"
+      ],
+      "text": "The fastest way to add a task is the capture bar at the top of Yotara. Click it (or press Q), type, and press Enter. Inline shorthand While you type a task title, you can set details without opening a form: Type this To set #label A label, e.g. #errands. Keep typing to filter existing labels, or create a new one. @project The project the task belongs to, e.g. @groceries. !high, !med, or !low (also !h, !m, !medium, !l) Priority: high, medium, or low. A date phrase A due date in plain language, e.g. tomorrow, next Friday, or in 2 weeks. Label and project names can use English letters, numbers, and hyphens. If you enter more than one @project token, only the first one applies. As you type a # or @ token, Yotara shows what it is looking for — for example \"Choose or create a label for this task\". Plain-language dates Type everyday phrases for due dates and check the preview before you save. If a phrase cannot be interpreted confidently, or your time zone affects the result, Yotara shows a notice instead of guessing silently. When in doubt, open the full task form and pick the date directly. Quick Capture vs Full Capture By default the capture bar uses Quick Capture: Enter saves the task and keeps you moving. If you would rather open the full task form every time, change Settings → Workflow → Capture behavior to Full Capture (Open Modal). The full form (also opened by clicking a task) adds description and notes, due time, repeat rules, subtasks, and project sections. See Subtasks and notes and Recurring tasks. Tips while you build the habit Press Q from anywhere to jump into capture. Adding a project or due date moves a task out of your unfiled Inbox (see Inbox, Today, and Upcoming). Press Enter to quickly add from the capture bar without touching the mouse. Press ? to see every keyboard shortcut, or read Keyboard shortcuts."
+    },
+    {
+      "slug": "views-and-filters",
+      "path": "/help/views-and-filters",
+      "title": "Inbox, Today, and Upcoming",
+      "description": "What each task view is for, plus how filters, sorting, Completed, and Trash work.",
+      "category": "getting-started",
+      "categoryTitle": "Getting started",
+      "headings": [
+        "Inbox",
+        "Today",
+        "Upcoming",
+        "Completed and Trash",
+        "Filtering and sorting",
+        "Moving between views",
+        "Related guides"
+      ],
+      "text": "Yotara sorts your tasks into a few simple views. Each one answers a different question. Inbox Inbox is for unfiled tasks — things you captured quickly that do not have a project or a due date yet. Adding a project or a due date moves a task out of the Inbox, which keeps it for new ideas rather than your whole backlog. Today Today shows everything due today or marked for today in one place. Overdue tasks are marked in your task lists so they stand out. Use it as your daily working list: finish what is here, or reschedule what no longer fits. Upcoming Upcoming looks ahead at tasks scheduled for future dates, so you can plan your week and spot busy days before they arrive. Completed and Trash Completing a task moves it to Completed in the sidebar. (Archived projects live separately under Projects → Archived.) In Settings → Workflow, Auto-clear completed tasks deletes completed tasks after 30 days. Turn the toggle off to keep completed tasks indefinitely. On the Completed page, Clear completed removes completed tasks, skipping any tasks marked \"Keep forever\". Deleted tasks and projects move to Projects → Trash, where you can restore them within 30 days. Filtering and sorting Each task list has filter and sort controls above the tasks. Combine filters to narrow a long list by what you need — then clear them to see everything again. For finding one specific task by text, use Search. Moving between views Use the sidebar, or the keyboard: G then I for Inbox, G then T for Today, and G then U for Upcoming. You can collapse the sidebar with M when you want more room for tasks. See Keyboard shortcuts. Related guides Capturing tasks Projects and sections Search"
+    },
+    {
+      "slug": "projects-and-sections",
+      "path": "/help/projects-and-sections",
+      "title": "Projects and sections",
+      "description": "Group related tasks into projects, break them into sections, and tidy finished work.",
+      "category": "organize",
+      "categoryTitle": "Organize your work",
+      "headings": [
+        "Create a project",
+        "Put tasks in a project",
+        "Sections inside projects",
+        "Tidy up finished work",
+        "Related guides"
+      ],
+      "text": "Projects group related tasks — a home renovation, a launch, or just \"Work\". Labels are for cross-cutting tags (see Labels and priorities). Create a project Open Projects in the sidebar and choose Create project. Give it a name and, if you like, a custom color so it stands out in lists and menus. The Projects page splits active projects from completed and archived ones so finished work stays out of the way. Put tasks in a project There are three ways to assign a project: Type @project-name while capturing a task. See Capturing tasks. Open the task and choose the project from the Project picker. On a project page, add tasks directly from there. Adding a project moves a task out of your unfiled Inbox. Sections inside projects Projects can be divided into sections — for example \"Now\", \"Next\", or \"Waiting on\". On an empty project page, choose Add Section to create the first one. When a project has sections, the task form shows a Section picker beside the project picker. Use sections when a project grows past a single flat list; smaller projects are fine without them. Tidy up finished work When a project is done, use the controls on the Projects page to complete, archive, or delete it. Completed and archived projects remain available in their own tabs (Completed and Archived), and deleted projects and tasks stay in the Trash tab for 30 days so you can restore them. You can also pin important projects to keep them handy in the sidebar. Related guides Labels and priorities Inbox, Today, and Upcoming Sample workflow in Getting started"
+    },
+    {
+      "slug": "labels-and-priorities",
+      "path": "/help/labels-and-priorities",
+      "title": "Labels and priorities",
+      "description": "Tag tasks with labels, set high, medium, or low priority, and merge duplicate labels.",
+      "category": "organize",
+      "categoryTitle": "Organize your work",
+      "headings": [
+        "Labels",
+        "Merge duplicate labels",
+        "Priorities",
+        "Related guides"
+      ],
+      "text": "Labels help you categorize tasks across projects and views. Priorities flag what matters most right now. Labels A label is a short tag that can be attached to tasks in any project. Yotara ships with a few starter labels during onboarding, and you can add your own at any time. Add a label — type #label-name in the capture bar, or use the Labels picker in the task form. You can create a new label right from the picker. Make labels easy to spot — give each label its own icon and color. On the Labels page you can sort by Pinned, Most used, or A–Z; pinned labels appear in their own section at the top. Press L while a task form is open to jump to the label picker (outside text fields). Change how labels look in lists — in Settings → Appearance, Show label names in task lists shows up to two label names beside their icons (with a +N button for the rest) when on, or icons only when off. Color-first labels fills label chips with the label's color instead of a soft tint. Merge duplicate labels If two labels end up meaning the same thing, merge them. On the Labels page, choose to merge one label into another: every task with the source label moves to the target label, the source label is deleted, and your tasks are never deleted. You will see a confirmation explaining exactly what will happen before it runs. Priorities Every task can have a priority of high, medium, or low: In the task form, pick a dot under Priority. In the capture bar, type !high, !med, or !low. With a task focused in a list, press 1 for high, 2 for medium, or 3 for low. Priorities give you a quick visual cue in lists and pair well with filters and Search. Related guides Capturing tasks Subtasks and notes Themes, Simple Mode, and daily prompts"
+    },
+    {
+      "slug": "subtasks-and-notes",
+      "path": "/help/subtasks-and-notes",
+      "title": "Subtasks and notes",
+      "description": "Break a task into steps and add formatted notes with Markdown.",
+      "category": "organize",
+      "categoryTitle": "Organize your work",
+      "headings": [
+        "Subtasks",
+        "Notes with Markdown",
+        "Keyboard shortcuts",
+        "Related guides"
+      ],
+      "text": "Some tasks are really a few small steps, and some need context written down. Subtasks and Markdown notes handle both. Subtasks Open a task and find the Subtasks section: Choose Add subtask. Type the step and press Enter to add it; the input stays open so you can add several in a row. Check off subtasks as you finish them. A counter shows how many are done out of the total. Subtasks appear beneath their parent task in lists and search results. They are one level deep — a subtask cannot have subtasks of its own. Completing or editing the parent task does not delete its subtasks; they stay with the task for reference. Notes with Markdown Every task has a Description field for longer notes — context, constraints, links, or a quick checklist. The field supports Markdown and shows a live preview, with a small formatting toolbar for common styles such as emphasis, lists, and headings. Try it for things like: Meeting notes and decisions Links and reference material Acceptance details for a project task Markdown formatting is rendered when you view the task, so notes stay readable instead of showing raw punctuation. Keyboard shortcuts With a task focused in a list, press Enter to open its details. In the task form, press ⌘ Cmd + Enter (macOS) or Ctrl + Enter (Windows/Linux) to save, and Esc to close. See Keyboard shortcuts for the rest. Related guides Projects and sections Recurring tasks Capturing tasks"
+    },
+    {
+      "slug": "recurring-tasks",
+      "path": "/help/recurring-tasks",
+      "title": "Recurring tasks",
+      "description": "Set tasks to repeat daily, weekly, monthly, or yearly, and know how the next occurrence is created.",
+      "category": "planning",
+      "categoryTitle": "Plan ahead",
+      "headings": [
+        "Set a repeat",
+        "How the next occurrence is created",
+        "Good to know",
+        "Related guides"
+      ],
+      "text": "Recurring tasks repeat without you re-typing them: watering plants, invoicing monthly, or a weekly review. Set a repeat Open the task, find the Repeat section, and pick a frequency: Daily — repeat every N days. Weekdays — Monday to Friday only. Weekly — repeat every N weeks, optionally choosing which weekdays it lands on. Monthly — repeat every N months. Yearly — repeat every N years. For Daily, Weekly, Monthly, and Yearly, the repeat interval N can be between 1 and 30, and you can also set an End repeat date. How the next occurrence is created Completing a recurring task creates the next one automatically: The new task keeps the same title, description, priority, labels, project, section, and due time, with its due date advanced by the repeat rule. The task you completed stays in Completed as a record. Daily, weekday, and weekly-with-chosen-days repeats count forward from today. Plain weekly, monthly, and yearly repeats count forward from the task's due date, so completing late does not shift the schedule. Weekday repeats skip Saturdays and Sundays. Monthly and yearly repeats follow the calendar, so month-end dates land on the last day of shorter months (for example, January 31 advances to the end of February). The schedule stops if the next date would fall after End repeat. A series is also capped at 365 instances to keep the database from growing without bound. If you clear Repeat before completing the task, no next instance is created. Recurring tasks show a small repeat indicator in task lists. Good to know A recurring task works best with a due date; without one, the next instance is scheduled from the day you complete it. Subtasks are not copied automatically to the next occurrence. Check Reminders and notifications if you want a nudge when each occurrence comes due. Related guides Capturing tasks Reminders and notifications Subtasks and notes"
+    },
+    {
+      "slug": "reminders-and-notifications",
+      "path": "/help/reminders-and-notifications",
+      "title": "Reminders and notifications",
+      "description": "How in-app reminders work, where to review notifications, and how to tune them.",
+      "category": "planning",
+      "categoryTitle": "Plan ahead",
+      "headings": [
+        "Due reminders",
+        "Desktop notifications",
+        "Completion toasts",
+        "Daily prompts",
+        "Related guides"
+      ],
+      "text": "Yotara reminds you about tasks while you are using it. There is no push notification and no email reminder, so nothing leaves your browser or server to chase you down. Due reminders When a task has a due date, Yotara creates a reminder as it comes due. Add a due time in the task form (Schedule → Due time) to be reminded at a specific moment; a due time requires a due date. Without a time, the reminder follows the date. New reminders appear in the notification bell in the header and on the Notifications page. You can mark notifications as read there. Desktop notifications For a nudge outside the tab, turn on Settings → Notifications → Desktop notifications. Yotara asks your browser for permission and shows a browser notification when a task comes due. Things to know: Desktop notifications only work while Yotara is open in this browser. They are not push notifications and cannot reach you when Yotara is closed. If the browser has blocked notifications, the setting shows Blocked — enable in browser settings. Allow notifications for the Yotara site in your browser's site settings, then try again. If the browser does not support notifications, the setting reads Not supported in this browser. Completion toasts Settings → Notifications → Task completion notifications controls the small confirmation toast shown when you check a task as done. Daily prompts If you like a gentle nudge to reflect, Settings → Prompts → Daily insights shows Daily Clarity and Yotara Journal prompts in the page header. See Themes, Simple Mode, and daily prompts. Related guides Recurring tasks Connecting a calendar feed Troubleshooting"
+    },
+    {
+      "slug": "calendar-feeds",
+      "path": "/help/calendar-feeds",
+      "title": "Connecting a calendar feed",
+      "description": "Show read-only events from Google, Apple, Outlook, Fastmail, or any ICS feed next to your tasks.",
+      "category": "planning",
+      "categoryTitle": "Plan ahead",
+      "headings": [
+        "Connect a calendar",
+        "Is the URL private?",
+        "Where to find an ICS link",
+        "Google Calendar",
+        "Outlook.com or Microsoft 365",
+        "Apple iCloud Calendar",
+        "Fastmail",
+        "Another calendar app",
+        "Keeping feeds fresh",
+        "Related guides"
+      ],
+      "text": "Yotara can show events from an external calendar next to your tasks. Calendar feeds are read-only: events come from your calendar and are never edited from Yotara; tasks remain yours to complete. Connect a calendar Copy the calendar's secret ICS link (instructions below). Open Settings → Calendars. Paste the link into Calendar URL, give it an optional name and color, then choose Connect calendar. You can connect more than one calendar. Each source row shows its name, host, how many events were found, when it last synced, and an error message if the last refresh failed. Is the URL private? The URL is a secret: it usually contains a token that grants access to your calendar. Yotara encrypts it at rest, never shows it again after saving, and never returns it from the API or writes it to logs. Only connect a calendar you are comfortable sharing with your Yotara account. Where to find an ICS link Google Calendar Open Google Calendar on the web and select Settings. Under Settings for my calendars, choose your calendar. Open Integrate calendar. Copy Secret address in iCal format and paste it into Yotara. The secret address grants access to this feed, so keep it private. If you cannot find it, your work or school administrator may have disabled it. Google's setup guide Outlook.com or Microsoft 365 Open Outlook on the web, switch to Calendar, then open Settings. Go to Calendar → Shared calendars. Under Publish a calendar, choose your calendar and the detail level, then select Publish. Copy the ICS link (not the HTML link) and paste it into Yotara. A published link can be viewed by anyone who has it. Your organization may disable calendar publishing. Microsoft's setup guide Apple iCloud Calendar In Calendar on iPhone, iPad, or Mac, open the calendar list. Tap or click the info button beside the iCloud calendar you want to share. Turn on Public Calendar, then choose Share Link. Paste the link into Yotara as copied. Links starting with webcal:// are converted to HTTPS automatically. A public calendar link can be opened by anyone who has it. Turn off Public Calendar when you no longer need the feed. Apple's setup guide Fastmail Open Settings → Calendars. Select the calendar to edit and find its Publish section. Enable Full event details, save, then copy the public calendar URL. Paste that URL into Yotara. The public URL can be viewed by anyone who has it. Fastmail's free/busy link does not include event details. Fastmail's setup guide Another calendar app Look in the calendar's sharing or publishing settings for an ICS or iCalendar address, then copy the full web address. HTTPS links work directly and webcal:// links are converted to HTTPS automatically. The feed must be reachable without signing in. A calendar webpage, a Google ?cid= link, a local .ics file, or an account sign-in URL is not an ICS feed URL. Keeping feeds fresh Yotara refreshes enabled feeds about every 15 minutes. It waits briefly after startup and backs off when a feed keeps failing. In Settings → Calendars you can toggle Enabled, choose Refresh now, or remove a source. Events appear on the Calendar page alongside dated tasks. If you have not connected a calendar, the Calendar page simply shows your dated tasks on their own. Related guides Troubleshooting Reminders and notifications Self-hosting, backups, and upgrades"
+    },
+    {
+      "slug": "search",
+      "path": "/help/search",
+      "title": "Search",
+      "description": "Find tasks, projects, and labels quickly with full-text search.",
+      "category": "find-and-customize",
+      "categoryTitle": "Find & customize",
+      "headings": [
+        "Open search",
+        "What gets searched",
+        "When nothing matches",
+        "Related guides"
+      ],
+      "text": "Search finds tasks, projects, and labels in one place. Open search Click the search bar in the top bar, or press / to focus it. Type a word or phrase and press Enter to open the full results page. Results are matched and highlighted as you look, with tabs to narrow the view to All, Tasks, Projects, or Labels. What gets searched Tasks — titles, descriptions, and status names such as Inbox, Today, or Completed. Subtasks appear under their parent task in results. Projects — names and descriptions, with task counts and how many are done. Labels — names, linking to the label's task list. Use Search Completed on the results page to also search your completed and archived tasks when you need to look back. When nothing matches The results page shows how many matches were found and suggests trying a different name, project, or status. Check that you are on the right tab — a match in labels will not show under the Tasks tab — and try a shorter or plainer word. Related guides Inbox, Today, and Upcoming Labels and priorities Keyboard shortcuts"
+    },
+    {
+      "slug": "keyboard-shortcuts",
+      "path": "/help/keyboard-shortcuts",
+      "title": "Keyboard shortcuts",
+      "description": "Every shortcut in Yotara, from quick capture to jumping between views.",
+      "category": "find-and-customize",
+      "categoryTitle": "Find & customize",
+      "headings": [
+        "General and capture",
+        "Navigation",
+        "Task list (with a task focused)",
+        "Calendar",
+        "Task modal and dialogs",
+        "Inline capture syntax",
+        "Related guides"
+      ],
+      "text": "Shortcuts work anywhere outside text fields and open dialogs. Press ? to open this list in the app, or turn shortcuts on or off in Settings → Workflow → Keyboard shortcuts. General and capture Keys Action Q Quick capture or create a new task / Focus the search bar M Collapse or expand the sidebar ? Open keyboard shortcuts help Navigation Press G, then the second key. A small indicator shows the chord while you type it. Keys Go to G then I Inbox G then T Today G then U Upcoming G then C Calendar G then P Projects G then L Labels G then A Completed G then S Settings Task list (with a task focused) Keys Action J or K Focus the next or previous task Enter Open task details E Complete or restore the task A Open the quick actions menu 1, 2, 3 Set priority: high, medium, low ⇧ Delete or Fn + Delete (macOS) Delete the task Delete or ⇧ Backspace (Windows/Linux) Delete the task Calendar Keys Action P or N Previous or next month T Jump to today Arrow keys Move across calendar days Task modal and dialogs Keys Action ⌘ Cmd + Enter (macOS) or Ctrl + Enter (Windows/Linux) Save or create the task L Jump to the label picker (outside text fields) Esc Close the active modal or popover Inline capture syntax These are typed straight into a task title, not pressed as shortcuts: Type To set #label Add a label while typing a task @project Assign to a project while typing !high, !med, !low Set priority inline A date phrase like tomorrow Parse a natural-language due date Related guides Capturing tasks Inbox, Today, and Upcoming Themes, Simple Mode, and daily prompts"
+    },
+    {
+      "slug": "personalize",
+      "path": "/help/personalize",
+      "title": "Themes, Simple Mode, and daily prompts",
+      "description": "Change the look, quiet down the interface, and set up a gentle daily nudge.",
+      "category": "find-and-customize",
+      "categoryTitle": "Find & customize",
+      "headings": [
+        "Themes",
+        "Simple Mode",
+        "Daily prompts",
+        "Tips on sign-in",
+        "Workflow options worth knowing",
+        "Related guides"
+      ],
+      "text": "Make Yotara look and feel right with a small set of options in Settings. Themes Open Settings → Appearance → Application theme and pick from nine color themes: Light Forest (the default) Dark Forest Coastal Calm Minimal Slate Floral Blossoms Midnight Amethyst Ember Hearth Golden Hour Deep Trench Your theme and display preferences are saved in this browser, so try a few and see what helps you focus. Also in Appearance: Show label names in task lists and Color-first labels (see Labels and priorities). Simple Mode Simple Mode keeps a task lightweight with no date metadata. In the task form, toggle Simple mode to disable the date fields and hide scheduling extras; the task shows a small Simple mode pill in lists. New tasks created with no due date start in Simple mode, and the toggle turns off automatically when you give a task a due date. It is a per-task choice, not a global switch — use it for \"someday\" items and quick reminders that do not need a schedule. Daily prompts Want a gentle nudge to reflect each day? Turn on Settings → Prompts → Daily insights to show Daily Clarity and The Yotara Journal prompts in the page header. Turn it off whenever you want a quieter screen. Tips on sign-in Settings → Prompts → Show login tips shows short tips about Yotara after you sign in. The first-run setup wizard shows a few of these too; both can be dismissed or turned off. Workflow options worth knowing While you are in Settings, Workflow holds a few other preferences: Auto-clear completed tasks — turn off to keep completed tasks indefinitely. Capture behavior — Quick Capture (default, Enter saves) or Full Capture (opens the task form). Ask before completing tasks — confirm before marking a task done. Keyboard shortcuts — turn single-key shortcuts and G-chords on or off. Related guides Reminders and notifications Keyboard shortcuts Subtasks and notes"
+    },
+    {
+      "slug": "import-and-export",
+      "path": "/help/import-and-export",
+      "title": "Import and export",
+      "description": "Export your tasks as CSV, and bring tasks in from Yotara, Todoist, TickTick, or your own file.",
+      "category": "data-and-account",
+      "categoryTitle": "Data & account",
+      "headings": [
+        "Export",
+        "Import",
+        "Limits",
+        "What import does with your existing data",
+        "Related guides"
+      ],
+      "text": "Move your data in and out of Yotara from Settings → Data. Export Choose Export data on Settings → Data to download your projects, sections, labels, and up to 10,000 tasks as a single CSV file named yotara-export.csv. The export includes tasks, projects, sections, and labels in one file, so it can be imported back into Yotara later. Cells are protected against spreadsheet formula injection: values that could be interpreted as formulas are escaped so opening the file in a spreadsheet does not run them. For larger datasets than 10,000 tasks, use a database-level backup instead — see Self-hosting, backups, and upgrades. Import Choose Import on Settings → Data to open the import wizard: Select CSV — drop a CSV file or browse for one. Accepted types are .csv, text/csv, and text/plain. Map columns and values — Yotara CSV exports skip straight ahead. CSVs from other apps (Todoist, TickTick, or any custom file) show a mapping step to match columns and translate values. Mapping for other apps is experimental. Preview and warnings — review counts and warnings, and check sample rows before committing. Import — normalized data is imported; the wizard reports what was created and merged. Files are parsed locally in your browser first. Only the normalized tasks, projects, sections, and labels are sent to your Yotara server. Limits File size: up to 10 MB Up to 10,000 tasks, 20,000 rows, and 100 columns per file Cell values up to 100,000 characters Up to 1,000 new projects, sections, and labels each If a file exceeds a limit, split it into smaller batches. What import does with your existing data Existing projects, sections, and labels are matched and merged by name, so importing does not duplicate them. Imported tasks are added; nothing is replaced or deleted. Preview warnings list anything skipped or approximated before you commit. Related guides Troubleshooting Self-hosting, backups, and upgrades Projects and sections"
+    },
+    {
+      "slug": "account-and-privacy",
+      "path": "/help/account-and-privacy",
+      "title": "Account, sign-in, and privacy",
+      "description": "Manage your password and account, understand hosted vs self-hosted sign-in, and what stays private.",
+      "category": "data-and-account",
+      "categoryTitle": "Data & account",
+      "headings": [
+        "Account and sign-in",
+        "Password resets",
+        "Privacy",
+        "Related guides"
+      ],
+      "text": "Yotara can run as a hosted beta at beta.yotara.website or on your own server. In both cases your tasks live in that instance's SQLite database. Account and sign-in How you sign in depends on how the instance is set up: Email mode — sign in with your email and password. New accounts verify their email address first, and Forgot password? sends a reset link by email. Settings → Account shows whether your email is Verified or Unverified. Local accounts mode — sign in with a username and password created by the server administrator. There is no email delivery; Settings → Account labels the account Server account, and password resets are handled by the administrator (see below). In Settings → Account you can: Add or change a profile photo. Photos are cropped and resized in your browser; initials show when no photo is set. Change password — passwords must be 8–128 characters and include an uppercase letter, a lowercase letter, a number, and a symbol. Log out of the account. Delete account — permanently removes the account and all of its data. This cannot be undone. Password resets Email mode: choose Forgot password? on the sign-in screen and follow the emailed link. If email is not configured on that server, ask the administrator. Local accounts mode: there is no self-service reset. Contact the local administrator of the instance and ask them to reset your password using the user management script (for example docker compose exec api node apps/api/dist/scripts/manage-user.js reset-password --username <user> or LOCAL_ACCOUNTS=true pnpm user:manage reset-password --username <user>), which also signs out existing sessions and clears login lockouts. Commands are documented in docs/LOCAL-ACCOUNTS.md. Privacy On the hosted beta your data lives on the hosted instance; when you self-host, it stays in your own database and backups. Calendar feed URLs are treated like passwords: encrypted at rest and never returned by the API or written to logs. See Connecting a calendar feed. The marketing site at yotara.website uses no cookies and no cross-site tracking, only cookieless analytics. Its privacy page has the details. Related guides Self-hosting, backups, and upgrades Themes, Simple Mode, and daily prompts Troubleshooting"
+    },
+    {
+      "slug": "self-hosting",
+      "path": "/help/self-hosting",
+      "title": "Self-hosting, backups, and upgrades",
+      "description": "Where to find the install guide, how your data is stored, and what to back up before upgrading.",
+      "category": "self-hosting-and-troubleshooting",
+      "categoryTitle": "Self-hosting & troubleshooting",
+      "headings": [
+        "Start here",
+        "Quick start",
+        "Your data and backups",
+        "Upgrades and rollback",
+        "Secrets to handle with care",
+        "Related guides"
+      ],
+      "text": "Yotara is designed to be self-hosted: one SQLite database and a Docker Compose stack you control. Start here The public install guide is at yotara.website/install. For the full reference, read these files in the repository: DOCKER.md — Compose, environment variables, hardening, HTTPS/domains, backups, and troubleshooting docs/CONFIGURATION.md — every environment variable, default, and purpose docs/LOCAL-ACCOUNTS.md — running without an email provider Quick start With Docker and Compose available: docker compose up --build -d Or use the prebuilt images described on the install page. Yotara serves the app on port 8080. Set BETTER_AUTH_SECRET before starting — it is required, must be at least 32 random bytes (for example openssl rand -base64 32), and the API refuses to boot with placeholders or weak values. Then pick how accounts work: Email mode — set RESEND_API_KEY and EMAIL_FROM so sign-in verification and password-reset emails can be delivered. Local accounts mode — set LOCAL_ACCOUNTS=true and manage users (create, reset-password, list) via docker compose exec api node apps/api/dist/scripts/manage-user.js (or LOCAL_ACCOUNTS=true pnpm user:manage locally). See docs/LOCAL-ACCOUNTS.md. For any deployment that is not on localhost, set APP_BASE_URL, FRONTEND_BASE_URL, and TRUSTED_ORIGINS so cookies and CSRF checks work; see DOCKER.md. Your data and backups Yotara stores everything in a SQLite database named yotara.db, inside the yotara_api_data volume mounted at /app/apps/api/data. SQLite runs in WAL mode, so expect -wal and -shm sidecar files next to it. To back up: stop the stack and copy the volume, or take a WAL-safe online backup with sqlite3 .backup from an ephemeral container. The command is in the Backups section of DOCKER.md. To restore: stop the stack, put the backup file back as yotara.db in the data volume, and start again. If you use a host bind mount, make sure the directory is owned by UID 1000. Upgrades and rollback Pull the new image tag or rebuild, then restart with docker compose up -d. Database schema updates run automatically when the API starts. Take a backup before every upgrade so you can roll back safely. To roll back, pin the previous image tag and start again. If a newer schema change is incompatible with the old version, restore the pre-upgrade backup first. The exact commands and caveats are kept up to date in DOCKER.md. Secrets to handle with care BETTER_AUTH_SECRET signs sessions. Changing it signs every user out. CALENDAR_ENCRYPTION_KEY encrypts stored calendar feed URLs. When it is unset, the key is derived from BETTER_AUTH_SECRET. Rotating either key makes existing calendar URLs undecryptable, so remove and reconnect those feeds afterward. Set a dedicated CALENDAR_ENCRYPTION_KEY if you want to rotate it without affecting sessions. Related guides Troubleshooting Account, sign-in, and privacy Import and export"
+    },
+    {
+      "slug": "troubleshooting",
+      "path": "/help/troubleshooting",
+      "title": "Troubleshooting",
+      "description": "Fixes for calendar refresh failures, import problems, sign-in issues, and common error messages.",
+      "category": "self-hosting-and-troubleshooting",
+      "categoryTitle": "Self-hosting & troubleshooting",
+      "headings": [
+        "Calendar feeds",
+        "Import problems",
+        "Sign-in and password problems",
+        "Notifications",
+        "Exports over 10,000 tasks",
+        "If something still fails",
+        "Related guides"
+      ],
+      "text": "Most issues have a simple cause. Start with the guide for the feature, then check the quick fixes below. Calendar feeds A feed shows an error or will not connect Settings → Calendars shows the last error under each source. Try: Open the calendar URL in a new browser tab. It should download or show an iCalendar (.ics) feed — not a calendar webpage or a sign-in page. The feed has to be reachable without signing in. Check you copied the right link. A Google ?cid= link, a calendar webpage, a local .ics file, or an account sign-in URL is not an ICS feed URL. Remember that webcal:// links are converted to HTTPS automatically, so they work as copied. If you connected through work or school, calendar publishing may be disabled by the administrator. Select Refresh now on the source to retry immediately. If the URL itself is wrong, you cannot view it again in Yotara (it is encrypted and hidden). Remove the source and connect it again with the correct link. Events seem out of date Enabled feeds refresh about every 15 minutes, with a short delay after startup and backoff for feeds that keep failing. Check that Enabled is on, confirm your server can reach the calendar provider, and use Refresh now to test. Import problems \"File exceeds the ... limit\" — CSV imports are capped at 10 MB and 10,000 tasks. Split the file into smaller batches. Nothing parses — the file must be .csv, text/csv, or text/plain, and it cannot be empty or contain headers with no rows. Too many rows or columns — a file can have up to 20,000 rows and 100 columns. Unexpected values — mapping for other apps (Todoist, TickTick, custom CSVs) is experimental; review the warnings in the preview step before confirming. Files are parsed in your browser first, so a failed parse does not upload anything. Sign-in and password problems Local accounts mode: there is no self-service password reset. Contact the local administrator of the instance and ask them to reset your password via the user management script (docker compose exec api node apps/api/dist/scripts/manage-user.js reset-password --username <user> or LOCAL_ACCOUNTS=true pnpm user:manage reset-password --username <user>). It also signs out existing sessions and clears lockouts. See docs/LOCAL-ACCOUNTS.md. Email mode: use Forgot password? on the sign-in screen. If the reset email never arrives, the server may not have email delivery configured — ask the administrator. Email still unverified: check Settings → Account for the Verified badge and follow the link in your verification email. Notifications Desktop notifications only work while Yotara is open in that browser. They are not push notifications. If the setting reads Blocked — enable in browser settings, allow notifications for the site in your browser's site settings. Confirm the task has a due date (and a due time if you want an exact-time reminder). See Reminders and notifications. Exports over 10,000 tasks The in-app export covers up to 10,000 tasks. For larger datasets, back up the SQLite database directly — see Self-hosting, backups, and upgrades. If something still fails Yotara shows short messages like \"Could not load your tasks right now. Try again.\" when a request fails. Retry first. If you self-host, check the API logs (docker compose logs api) and confirm the API health check responds (/api/health). For bugs, open an issue at github.com/apauldev/yotara/issues. Related guides Connecting a calendar feed Import and export Self-hosting, backups, and upgrades"
+    }
+  ]
+}

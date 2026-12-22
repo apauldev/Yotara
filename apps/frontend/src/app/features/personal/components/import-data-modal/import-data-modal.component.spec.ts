@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   YOTARA_IMPORT_MAX_FILE_BYTES,
@@ -55,6 +56,7 @@ describe('ImportDataModalComponent', () => {
   let fixture: ComponentFixture<ImportDataModalComponent>;
   let component: ImportDataModalComponent;
   let taskServiceSpy: jasmine.SpyObj<Pick<TaskService, 'importData'>>;
+  let navigateSpy: jasmine.Spy;
 
   const defaultResult: YotaraImportResult = {
     created: { projects: 1, sections: 1, labels: 1, tasks: 2 },
@@ -68,15 +70,31 @@ describe('ImportDataModalComponent', () => {
     ]);
     taskServiceSpy.importData.and.resolveTo(defaultResult);
 
+    navigateSpy = jasmine.createSpy('navigate').and.resolveTo(true);
     await TestBed.configureTestingModule({
       imports: [ImportDataModalComponent],
-      providers: [{ provide: TaskService, useValue: taskServiceSpy }],
+      providers: [
+        { provide: TaskService, useValue: taskServiceSpy },
+        { provide: Router, useValue: { navigate: navigateSpy } },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ImportDataModalComponent);
     component = fixture.componentInstance;
     component.open = true;
     fixture.detectChanges();
+  });
+
+  it('closes the modal and links to the in-app import and export guide', () => {
+    const closeSpy = spyOn(component.close, 'emit');
+    const link = fixture.nativeElement.querySelector('a.helper-link');
+    if (!(link instanceof HTMLAnchorElement)) throw new Error('import help link missing');
+
+    expect(link.getAttribute('href')).toBe('/help/import-and-export');
+    link.click();
+
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+    expect(navigateSpy).toHaveBeenCalledWith(['/help', 'import-and-export']);
   });
 
   it('rejects non-CSV extensions and disallowed MIME types before parsing', async () => {

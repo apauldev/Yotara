@@ -1,0 +1,179 @@
+<section class="help-page">
+  <header class="help-page-header">
+    @if (activeSlug() && page()) {
+      <p class="help-page-title">Help &amp; guides</p>
+    } @else {
+      <h1 class="help-page-title">Help &amp; guides</h1>
+    }
+    <p class="help-page-subtitle">
+      Short guides for using Yotara. Everything here ships with the app, so it works offline and
+      matches your version.
+    </p>
+  </header>
+
+  <div class="help-layout">
+    <aside class="help-sidebar" aria-label="Help navigation">
+      <form class="help-search" role="search" (submit)="onSearchSubmit($event)">
+        <label class="help-search-label" for="app-help-search">Search help</label>
+        <div class="help-search-row">
+          <input
+            id="app-help-search"
+            class="help-search-input"
+            type="search"
+            placeholder="Search guides"
+            autocomplete="off"
+            [value]="searchQuery()"
+            (input)="onSearchInput(searchValue($event))"
+            (keydown.escape)="clearSearch()"
+          />
+          @if (searchQuery()) {
+            <button
+              type="button"
+              class="help-search-clear"
+              (click)="clearSearch()"
+              aria-label="Clear search"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">close</span>
+            </button>
+          }
+        </div>
+      </form>
+
+      @if (searchQuery().trim()) {
+        <div
+          class="help-search-results"
+          role="region"
+          aria-live="polite"
+          aria-label="Search results"
+        >
+          @if (searchBusy()) {
+            <p class="help-search-status">Searching…</p>
+          } @else if (searchError()) {
+            <p class="help-search-status">Search is unavailable right now.</p>
+          } @else if (searchResults().length === 0) {
+            <p class="help-search-status">No guides match "{{ searchQuery().trim() }}".</p>
+          } @else {
+            <ul class="help-search-list">
+              @for (result of searchResults(); track result.slug) {
+                <li>
+                  <button
+                    type="button"
+                    class="help-search-result"
+                    (click)="openSearchResult(result)"
+                  >
+                    <span class="help-search-result-title">{{ result.title }}</span>
+                    <span class="help-search-result-category">{{ result.categoryTitle }}</span>
+                    <span class="help-search-result-desc">{{ result.description }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
+
+      <nav class="help-nav" aria-label="Help topics">
+        <a
+          class="help-nav-home"
+          [class.help-nav-active]="activeSlug() === null"
+          [attr.aria-current]="activeSlug() === null ? 'page' : null"
+          routerLink="/help"
+        >
+          All guides
+        </a>
+        @for (group of groups(); track group.id) {
+          <div class="help-nav-group">
+            <p class="help-nav-category">{{ group.title }}</p>
+            <ul class="help-nav-list">
+              @for (item of group.pages; track item.slug) {
+                <li>
+                  <a
+                    class="help-nav-link"
+                    [class.help-nav-active]="activeSlug() === item.slug"
+                    [attr.aria-current]="activeSlug() === item.slug ? 'page' : null"
+                    [routerLink]="['/help', item.slug]"
+                  >
+                    {{ item.title }}
+                  </a>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </nav>
+    </aside>
+
+    <div class="help-main">
+      @if (manifestLoading()) {
+        <p class="help-state">Loading help…</p>
+      } @else if (manifestError()) {
+        <div class="help-state help-state-error" role="alert">
+          <p>{{ manifestError() }}</p>
+          <button type="button" class="help-retry" (click)="retry()">Try again</button>
+        </div>
+      } @else if (activeSlug()) {
+        @if (pageLoading()) {
+          <p class="help-state">Loading guide…</p>
+        } @else if (pageError()) {
+          <div class="help-state help-state-error" role="alert">
+            <p>{{ pageError() }}</p>
+            <a class="help-retry" routerLink="/help">Back to all guides</a>
+          </div>
+        } @else if (page(); as current) {
+          <article class="help-article-card">
+            <div class="help-article-head">
+              <a class="help-back-link" routerLink="/help">
+                <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+                <span>All guides</span>
+              </a>
+              <p class="help-category-label">{{ current.categoryTitle }}</p>
+              <h1 class="help-article-title">{{ current.title }}</h1>
+              <p class="help-article-desc">{{ current.description }}</p>
+            </div>
+            <div class="help-markdown" (click)="onContentClick($event)">
+              <markdown [data]="current.markdown" />
+            </div>
+            <p class="help-online">
+              <a [href]="onlineUrl(current.slug)" target="_blank" rel="noopener noreferrer"
+                >Open this guide on yotara.website</a
+              >
+            </p>
+          </article>
+          <nav class="help-pager" aria-label="More guides">
+            @if (previousPage(); as prev) {
+              <a class="help-pager-link" [routerLink]="['/help', prev.slug]">
+                <span class="help-pager-label">Previous</span>
+                <span class="help-pager-title">{{ prev.title }}</span>
+              </a>
+            }
+            @if (nextPage(); as next) {
+              <a class="help-pager-link help-pager-next" [routerLink]="['/help', next.slug]">
+                <span class="help-pager-label">Next</span>
+                <span class="help-pager-title">{{ next.title }}</span>
+              </a>
+            }
+          </nav>
+        }
+      } @else {
+        <div class="help-index">
+          @for (group of groups(); track group.id) {
+            <section class="help-category-card">
+              <h2 class="help-category-title">{{ group.title }}</h2>
+              <p class="help-category-desc">{{ group.description }}</p>
+              <ul class="help-card-list">
+                @for (item of group.pages; track item.slug) {
+                  <li>
+                    <a class="help-card-link" [routerLink]="['/help', item.slug]">
+                      <span class="help-card-title">{{ item.title }}</span>
+                      <span class="help-card-desc">{{ item.description }}</span>
+                    </a>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</section>

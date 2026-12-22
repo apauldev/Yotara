@@ -1,0 +1,55 @@
+# Yotara
+
+> Lightweight, self-hosted task manager backed by SQLite. Capture tasks fast, plan your day, organize projects, connect read-only ICS calendars, and keep your data in your own hands.
+
+Last updated: 2026-12-22
+
+## Core pages
+
+- [Home](https://yotara.website/): Product overview
+- [Features](https://yotara.website/features): Feature walkthrough
+- [Install](https://yotara.website/install): Self-hosting quick start
+- [Help & guides](https://yotara.website/help): Full user help center
+- [Blog](https://yotara.website/blog): Engineering notes and release posts
+
+## Help guides (Markdown)
+
+### Getting started
+
+- [Getting started](https://yotara.website/help/getting-started.md): A quick tour of Yotara: signing in, the first-run setup, and where everything lives. (HTML: https://yotara.website/help/getting-started)
+- [Capturing tasks](https://yotara.website/help/capturing-tasks.md): Add tasks fast with the capture bar, shorthand tokens, and everyday date phrases. (HTML: https://yotara.website/help/capturing-tasks)
+- [Inbox, Today, and Upcoming](https://yotara.website/help/views-and-filters.md): What each task view is for, plus how filters, sorting, Completed, and Trash work. (HTML: https://yotara.website/help/views-and-filters)
+
+### Organize your work
+
+- [Projects and sections](https://yotara.website/help/projects-and-sections.md): Group related tasks into projects, break them into sections, and tidy finished work. (HTML: https://yotara.website/help/projects-and-sections)
+- [Labels and priorities](https://yotara.website/help/labels-and-priorities.md): Tag tasks with labels, set high, medium, or low priority, and merge duplicate labels. (HTML: https://yotara.website/help/labels-and-priorities)
+- [Subtasks and notes](https://yotara.website/help/subtasks-and-notes.md): Break a task into steps and add formatted notes with Markdown. (HTML: https://yotara.website/help/subtasks-and-notes)
+
+### Plan ahead
+
+- [Recurring tasks](https://yotara.website/help/recurring-tasks.md): Set tasks to repeat daily, weekly, monthly, or yearly, and know how the next occurrence is created. (HTML: https://yotara.website/help/recurring-tasks)
+- [Reminders and notifications](https://yotara.website/help/reminders-and-notifications.md): How in-app reminders work, where to review notifications, and how to tune them. (HTML: https://yotara.website/help/reminders-and-notifications)
+- [Connecting a calendar feed](https://yotara.website/help/calendar-feeds.md): Show read-only events from Google, Apple, Outlook, Fastmail, or any ICS feed next to your tasks. (HTML: https://yotara.website/help/calendar-feeds)
+
+### Find & customize
+
+- [Search](https://yotara.website/help/search.md): Find tasks, projects, and labels quickly with full-text search. (HTML: https://yotara.website/help/search)
+- [Keyboard shortcuts](https://yotara.website/help/keyboard-shortcuts.md): Every shortcut in Yotara, from quick capture to jumping between views. (HTML: https://yotara.website/help/keyboard-shortcuts)
+- [Themes, Simple Mode, and daily prompts](https://yotara.website/help/personalize.md): Change the look, quiet down the interface, and set up a gentle daily nudge. (HTML: https://yotara.website/help/personalize)
+
+### Data & account
+
+- [Import and export](https://yotara.website/help/import-and-export.md): Export your tasks as CSV, and bring tasks in from Yotara, Todoist, TickTick, or your own file. (HTML: https://yotara.website/help/import-and-export)
+- [Account, sign-in, and privacy](https://yotara.website/help/account-and-privacy.md): Manage your password and account, understand hosted vs self-hosted sign-in, and what stays private. (HTML: https://yotara.website/help/account-and-privacy)
+
+### Self-hosting & troubleshooting
+
+- [Self-hosting, backups, and upgrades](https://yotara.website/help/self-hosting.md): Where to find the install guide, how your data is stored, and what to back up before upgrading. (HTML: https://yotara.website/help/self-hosting)
+- [Troubleshooting](https://yotara.website/help/troubleshooting.md): Fixes for calendar refresh failures, import problems, sign-in issues, and common error messages. (HTML: https://yotara.website/help/troubleshooting)
+
+## Technical reference
+
+- [DOCKER.md](https://github.com/apauldev/yotara/blob/main/DOCKER.md): Docker Compose, backups, upgrades, rollback, and secret rotation
+- [docs/CONFIGURATION.md](https://github.com/apauldev/yotara/blob/main/docs/CONFIGURATION.md): Environment variables and defaults
+- [docs/LOCAL-ACCOUNTS.md](https://github.com/apauldev/yotara/blob/main/docs/LOCAL-ACCOUNTS.md): Email-free local accounts mode and user management CLI

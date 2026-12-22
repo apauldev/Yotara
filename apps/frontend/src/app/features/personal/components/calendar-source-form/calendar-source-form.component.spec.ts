@@ -1,21 +1,30 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
+import { signal } from '@angular/core';
+import { Router } from '@angular/router';
 import type { CalendarSource } from '@yotara/shared';
+import { AuthStateService } from '../../../../core/services/auth-state.service';
 import { CalendarService } from '../../../../core/services/calendar.service';
 import { CalendarSourceFormComponent } from './calendar-source-form.component';
 
 describe('CalendarSourceFormComponent provider help', () => {
   let fixture: ComponentFixture<CalendarSourceFormComponent>;
   let createSource: jasmine.Spy;
+  let navigateSpy: jasmine.Spy;
+  let currentUserId: ReturnType<typeof signal<string | null>>;
 
   beforeEach(async () => {
+    currentUserId = signal<string | null>('user-1');
+    navigateSpy = jasmine.createSpy('navigate').and.resolveTo(true);
     await TestBed.configureTestingModule({
       imports: [CalendarSourceFormComponent],
       providers: [
+        { provide: AuthStateService, useValue: { currentUserId } },
         {
           provide: CalendarService,
           useValue: { createSource: (createSource = jasmine.createSpy('createSource')) },
         },
+        { provide: Router, useValue: { navigate: navigateSpy } },
       ],
     }).compileComponents();
 
@@ -23,7 +32,7 @@ describe('CalendarSourceFormComponent provider help', () => {
     fixture.detectChanges();
   });
 
-  it('opens provider instructions in a dialog with Google steps by default', () => {
+  it('opens a short help dialog that links to the calendar feeds guide and closes on Escape', () => {
     const helpButton = fixture.nativeElement.querySelector(
       '.provider-help-button',
     ) as HTMLButtonElement;
@@ -32,67 +41,25 @@ describe('CalendarSourceFormComponent provider help', () => {
 
     const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
     expect(dialog).not.toBeNull();
-    expect(dialog.textContent).toContain('Secret address in iCal format');
-    expect(
-      dialog.querySelector('a[href="https://support.google.com/calendar/answer/37648"]'),
-    ).not.toBeNull();
-  });
+    expect(dialog.textContent).toContain('not an ICS feed URL');
+    const link = dialog.querySelector('a.provider-guide-link');
+    expect(link?.getAttribute('href')).toBe('/help/calendar-feeds');
 
-  it('switches provider instructions and closes on Escape', () => {
-    (fixture.nativeElement.querySelector('.provider-help-button') as HTMLButtonElement).click();
-    fixture.detectChanges();
-
-    const tabs = fixture.nativeElement.querySelectorAll('.provider-tabs button');
-    (tabs[1] as HTMLButtonElement).click();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.provider-instructions h3')?.textContent).toContain(
-      'Outlook.com or Microsoft 365',
-    );
-
-    const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
     dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     fixture.detectChanges();
-
     expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it('explains that a calendar page URL with cid is not an ICS feed', () => {
+  it('navigates to the in-app calendar guide from the dialog link and closes it', () => {
     (fixture.nativeElement.querySelector('.provider-help-button') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    const tabs = fixture.nativeElement.querySelectorAll('.provider-tabs button');
-    (tabs[4] as HTMLButtonElement).click();
+    const link = fixture.nativeElement.querySelector('a.provider-guide-link') as HTMLAnchorElement;
+    link.click();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.provider-instructions')?.textContent).toContain(
-      '?cid=',
-    );
-    expect(fixture.nativeElement.querySelector('.provider-instructions')?.textContent).toContain(
-      'not an ICS feed URL',
-    );
-  });
-
-  it('tells users they can paste webcal links unchanged', () => {
-    (fixture.nativeElement.querySelector('.provider-help-button') as HTMLButtonElement).click();
-    fixture.detectChanges();
-
-    const tabs = fixture.nativeElement.querySelectorAll('.provider-tabs button');
-    (tabs[2] as HTMLButtonElement).click();
-    fixture.detectChanges();
-
-    const instructions = fixture.nativeElement.querySelector(
-      '.provider-instructions',
-    ) as HTMLElement;
-    expect(instructions.textContent).toContain('Paste the link into Yotara as copied');
-    expect(instructions.textContent).toContain('webcal://');
-    expect(instructions.textContent).toContain('converted to HTTPS automatically');
-
-    (tabs[4] as HTMLButtonElement).click();
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelector('.provider-instructions')?.textContent).toContain(
-      'webcal:// links are converted to HTTPS automatically',
-    );
+    expect(navigateSpy).toHaveBeenCalledWith(['/help', 'calendar-feeds']);
+    expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
   });
 
   it('connects a trimmed URL, reports success, clears fields, and emits the source', async () => {
@@ -158,5 +125,39 @@ describe('CalendarSourceFormComponent provider help', () => {
       'The feed URL is not allowed.',
     );
     expect(fixture.nativeElement.querySelector('.source-success')).toBeNull();
+  });
+
+  it('preserves unsaved form values in memory across remounts and clears on user switch', () => {
+    const localSetSpy = spyOn(localStorage, 'setItem');
+    const sessionSetSpy = spyOn(sessionStorage, 'setItem');
+
+    const urlInput = fixture.nativeElement.querySelector('input[type="url"]') as HTMLInputElement;
+    const nameInput = fixture.nativeElement.querySelector('input[type="text"]') as HTMLInputElement;
+    urlInput.value = 'https://calendar.example.com/secret.ics';
+    urlInput.dispatchEvent(new Event('input'));
+    nameInput.value = 'Work';
+    nameInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(localSetSpy).not.toHaveBeenCalled();
+    expect(sessionSetSpy).not.toHaveBeenCalled();
+
+    fixture.destroy();
+    const remounted = TestBed.createComponent(CalendarSourceFormComponent);
+    remounted.detectChanges();
+
+    const remountedUrl = remounted.nativeElement.querySelector(
+      'input[type="url"]',
+    ) as HTMLInputElement;
+    const remountedName = remounted.nativeElement.querySelector(
+      'input[type="text"]',
+    ) as HTMLInputElement;
+    expect(remountedUrl.value).toBe('https://calendar.example.com/secret.ics');
+    expect(remountedName.value).toBe('Work');
+
+    currentUserId.set('user-2');
+    remounted.detectChanges();
+    expect(remountedUrl.value).toBe('');
+    expect(remountedName.value).toBe('');
   });
 });

@@ -16,9 +16,11 @@ export const onboardingGuard: CanActivateFn = async (_route, state) => {
     }
 
     const needsOnboarding = authState.needsOnboarding();
+    const path = state.url.split(/[?#]/, 1)[0];
     const isOnboardingRoute = state.url.startsWith('/onboarding');
+    const isHelpRoute = path === '/help' || path.startsWith('/help/');
 
-    if (needsOnboarding && !isOnboardingRoute) {
+    if (needsOnboarding && !isOnboardingRoute && !isHelpRoute) {
       return router.parseUrl('/onboarding');
     }
 

@@ -1,3 +1,4 @@
+import { Router } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
@@ -160,7 +161,7 @@ describe('SettingsDataSectionComponent', () => {
   let projectsSignal: ReturnType<typeof signal<Project[]>>;
   let labelsSignal: ReturnType<typeof signal<Label[]>>;
   let createObjectURLSpy: jasmine.Spy;
-  let anchor: { href: string; download: string; click: jasmine.Spy };
+  let anchor!: HTMLAnchorElement;
   let taskServiceMock: { fetchAllTasks: jasmine.Spy };
   let projectServiceMock: {
     projects: typeof projectsSignal;
@@ -185,13 +186,17 @@ describe('SettingsDataSectionComponent', () => {
   beforeEach(async () => {
     projectsSignal = signal([...mockProjects]);
     labelsSignal = signal([...mockLabels]);
-    anchor = { href: '', download: '', click: jasmine.createSpy('click') };
 
     createObjectURLSpy = spyOn(URL, 'createObjectURL').and.returnValue('blob:test');
     spyOn(URL, 'revokeObjectURL').and.returnValue();
-    spyOn(document, 'createElement').and.callFake((tag: string) =>
-      tag === 'a' ? (anchor as unknown as HTMLElement) : originalCreateElement(tag),
-    );
+    spyOn(document, 'createElement').and.callFake((tag: string) => {
+      const el = originalCreateElement(tag);
+      if (el instanceof HTMLAnchorElement) {
+        anchor = el;
+        spyOn(el, 'click');
+      }
+      return el;
+    });
 
     taskServiceMock = {
       fetchAllTasks: jasmine.createSpy('fetchAllTasks').and.resolveTo([...mockTasks]),
@@ -219,6 +224,10 @@ describe('SettingsDataSectionComponent', () => {
         { provide: ProjectService, useValue: projectServiceMock },
         { provide: LabelService, useValue: { labels: labelsSignal } },
         { provide: LogService, useValue: logServiceMock },
+        {
+          provide: Router,
+          useValue: { navigate: jasmine.createSpy('navigate').and.resolveTo(true) },
+        },
       ],
     }).compileComponents();
 
