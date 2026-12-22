@@ -27,13 +27,30 @@ const HELP_OG_IMAGE_HEIGHT = 875;
 const HELP_INDEX_DESCRIPTION =
   'Short, practical guides for using Yotara — capturing tasks, planning your day, organizing projects, managing your data, and self-hosting.';
 
+function removeHtmlTags(input) {
+  let out = '';
+  let inTag = false;
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input[i];
+    if (ch === '<') {
+      inTag = true;
+      continue;
+    }
+    if (ch === '>' && inTag) {
+      inTag = false;
+      continue;
+    }
+    if (!inTag) out += ch;
+  }
+  return out;
+}
+
 export function stripHtmlToText(html) {
-  return String(html)
-    .replace(
-      /<\/?(?:p|div|li|ul|ol|h[1-6]|pre|blockquote|tr|td|th|table|section|br)\b[^>]*>/gi,
-      ' ',
-    )
-    .replace(/<[^>]+>/g, '')
+  const spaced = String(html).replace(
+    /<\/?(?:p|div|li|ul|ol|h[1-6]|pre|blockquote|tr|td|th|table|section|br)\b[^>]*>/gi,
+    ' ',
+  );
+  return removeHtmlTags(spaced)
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')

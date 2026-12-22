@@ -243,7 +243,28 @@ export class HelpContentService {
 
     this.searchIndexPromise = (async () => {
       const manifest = await this.loadManifest();
-      const pages = await Promise.all(manifest.pages.map((page) => this.loadPage(page.slug)));
+      const settled = await Promise.allSettled(
+        manifest.pages.map((page) => this.loadPage(page.slug)),
+      );
+      const pages: HelpPage[] = [];
+      let firstError: unknown = null;
+      for (const result of settled) {
+        if (result.status === 'fulfilled') {
+          pages.push(result.value);
+        } else if (firstError === null) {
+          firstError = result.reason;
+        }
+      }
+      if (pages.length === 0) {
+        throw firstError ?? new Error('No help guides could be loaded.');
+      }
+      if (firstError !== null) {
+        this.log.warn(
+          'Some help guides failed to load while building the search index',
+          firstError,
+          'HelpContentService',
+        );
+      }
       const index = new MiniSearch<HelpSearchRecord>({
         idField: 'slug',
         fields: ['title', 'description', 'body'],

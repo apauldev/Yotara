@@ -207,6 +207,7 @@ test('stripHtmlToText removes tags, decodes entities, and collapses whitespace',
     stripHtmlToText('<p>One &amp; two</p>\n<p>&quot;quoted&quot; <strong>text</strong></p>'),
     'One & two "quoted" text',
   );
+  assert.equal(stripHtmlToText('<scr<script>ipt>alert(1)</script>ok'), 'ipt>alert(1)ok');
 });
 
 test('loadHelpContent rejects malformed updated date', () => {

@@ -56,14 +56,16 @@ describe('HelpContentService', () => {
   let service: HelpContentService;
   let httpMock: HttpTestingController;
   let logSpy: jasmine.Spy;
+  let warnSpy: jasmine.Spy;
 
   beforeEach(() => {
     logSpy = jasmine.createSpy('error');
+    warnSpy = jasmine.createSpy('warn');
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
-        { provide: LogService, useValue: { error: logSpy } },
+        { provide: LogService, useValue: { error: logSpy, warn: warnSpy } },
       ],
     });
 
@@ -178,6 +180,21 @@ describe('HelpContentService', () => {
 
     const shortcutResults = await service.search('shortcuts');
     expect(shortcutResults.map((result) => result.slug)).toContain('advanced-guide');
+  });
+
+  it('keeps search working when an individual guide fails to load', async () => {
+    const searchPromise = service.search('first');
+    httpMock.expectOne('/help-content/manifest.json').flush(manifest);
+    await settle();
+    httpMock.expectOne('/help-content/first-guide.md').flush(markdownBySlug['first-guide']);
+    httpMock.expectOne('/help-content/second-guide.md').flush(markdownBySlug['second-guide']);
+    httpMock
+      .expectOne('/help-content/advanced-guide.md')
+      .flush('Server error', { status: 500, statusText: 'Server Error' });
+
+    const results = await searchPromise;
+    expect(results.map((result) => result.slug)).toContain('first-guide');
+    expect(warnSpy).toHaveBeenCalled();
   });
 
   it('validates manifest shapes and strips markdown for search text', () => {

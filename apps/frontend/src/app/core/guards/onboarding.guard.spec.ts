@@ -44,4 +44,30 @@ describe('onboardingGuard', () => {
 
     expect(router.serializeUrl(result as UrlTree)).toBe('/dashboard');
   });
+
+  it('allows users who have not finished onboarding to open help guides', async () => {
+    const authState = {
+      ...createAuthState('personal'),
+      needsOnboarding: jasmine.createSpy().and.returnValue(true),
+    };
+
+    await TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: AuthStateService, useValue: authState }],
+    }).compileComponents();
+
+    const helpIndex = await TestBed.runInInjectionContext(() =>
+      onboardingGuard({} as never, { url: '/help' } as never),
+    );
+    const helpGuide = await TestBed.runInInjectionContext(() =>
+      onboardingGuard({} as never, { url: '/help/calendar-feeds?from=wizard' } as never),
+    );
+    const blockedRoute = await TestBed.runInInjectionContext(() =>
+      onboardingGuard({} as never, { url: '/inbox' } as never),
+    );
+    const router = TestBed.inject(Router);
+
+    expect(helpIndex).toBeTrue();
+    expect(helpGuide).toBeTrue();
+    expect(router.serializeUrl(blockedRoute as UrlTree)).toBe('/onboarding');
+  });
 });

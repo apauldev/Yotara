@@ -72,6 +72,7 @@ document.addEventListener('DOMContentLoaded', () => {
     resultsEl.textContent = '';
     const li = document.createElement('li');
     li.className = 'help-search-empty';
+    li.setAttribute('role', 'presentation');
     li.textContent = text;
     resultsEl.appendChild(li);
     resultsEl.hidden = false;
