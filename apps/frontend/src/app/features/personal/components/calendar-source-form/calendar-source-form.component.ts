@@ -8,7 +8,6 @@ import {
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
-import { Router } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { faCircleInfo, faXmark } from '@fortawesome/free-solid-svg-icons';
 import {
@@ -111,7 +110,13 @@ import { CalendarService } from '../../../../core/services/calendar.service';
               or an account sign-in URL is not an ICS feed URL.
             </p>
           </div>
-          <a class="provider-guide-link" href="/help/calendar-feeds" (click)="openGuide($event)">
+          <a
+            class="provider-guide-link"
+            href="/help/calendar-feeds"
+            target="_blank"
+            rel="noopener noreferrer"
+            (click)="closeHelp()"
+          >
             Open the calendar feeds guide
           </a>
 
@@ -315,7 +320,6 @@ import { CalendarService } from '../../../../core/services/calendar.service';
 })
 export class CalendarSourceFormComponent {
   private readonly calendarService = inject(CalendarService);
-  private readonly router = inject(Router);
   @Output() readonly connected = new EventEmitter<CalendarSource>();
   protected readonly colors = PROJECT_COLORS;
   protected readonly faCircleInfo = faCircleInfo;
@@ -336,12 +340,6 @@ export class CalendarSourceFormComponent {
 
   protected closeHelp(): void {
     this.helpOpen.set(false);
-  }
-
-  protected openGuide(event: Event): void {
-    event.preventDefault();
-    this.closeHelp();
-    void this.router.navigate(['/help', 'calendar-feeds']);
   }
 
   protected valueOf(event: Event): string {
