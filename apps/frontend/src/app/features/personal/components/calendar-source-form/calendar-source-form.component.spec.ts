@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
 import type { CalendarSource } from '@yotara/shared';
 import { CalendarService } from '../../../../core/services/calendar.service';
 import { CalendarSourceFormComponent } from './calendar-source-form.component';
@@ -7,8 +8,10 @@ import { CalendarSourceFormComponent } from './calendar-source-form.component';
 describe('CalendarSourceFormComponent provider help', () => {
   let fixture: ComponentFixture<CalendarSourceFormComponent>;
   let createSource: jasmine.Spy;
+  let navigateSpy: jasmine.Spy;
 
   beforeEach(async () => {
+    navigateSpy = jasmine.createSpy('navigate').and.resolveTo(true);
     await TestBed.configureTestingModule({
       imports: [CalendarSourceFormComponent],
       providers: [
@@ -16,6 +19,7 @@ describe('CalendarSourceFormComponent provider help', () => {
           provide: CalendarService,
           useValue: { createSource: (createSource = jasmine.createSpy('createSource')) },
         },
+        { provide: Router, useValue: { navigate: navigateSpy } },
       ],
     }).compileComponents();
 
@@ -35,36 +39,22 @@ describe('CalendarSourceFormComponent provider help', () => {
     expect(dialog.textContent).toContain('not an ICS feed URL');
     const link = dialog.querySelector('a.provider-guide-link');
     expect(link?.getAttribute('href')).toBe('/help/calendar-feeds');
-    expect(link?.getAttribute('target')).toBe('_blank');
-    expect(link?.getAttribute('rel')).toBe('noopener noreferrer');
 
     dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it('opens the calendar guide in a new tab, closes the dialog, and preserves form inputs', () => {
-    const urlInput = fixture.nativeElement.querySelector('input[type="url"]') as HTMLInputElement;
-    const nameInput = fixture.nativeElement.querySelector('input[type="text"]') as HTMLInputElement;
-    urlInput.value = 'https://calendar.example.com/feed.ics';
-    urlInput.dispatchEvent(new Event('input'));
-    nameInput.value = 'Work';
-    nameInput.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-
+  it('navigates to the in-app calendar guide from the dialog link and closes it', () => {
     (fixture.nativeElement.querySelector('.provider-help-button') as HTMLButtonElement).click();
     fixture.detectChanges();
 
     const link = fixture.nativeElement.querySelector('a.provider-guide-link') as HTMLAnchorElement;
-    link.addEventListener('click', (event) => event.preventDefault());
     link.click();
     fixture.detectChanges();
 
-    expect(link.getAttribute('href')).toBe('/help/calendar-feeds');
-    expect(link.getAttribute('target')).toBe('_blank');
+    expect(navigateSpy).toHaveBeenCalledWith(['/help', 'calendar-feeds']);
     expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
-    expect(urlInput.value).toBe('https://calendar.example.com/feed.ics');
-    expect(nameInput.value).toBe('Work');
   });
 
   it('connects a trimmed URL, reports success, clears fields, and emits the source', async () => {
