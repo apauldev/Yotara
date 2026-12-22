@@ -108,13 +108,14 @@ function publisherJsonLd() {
   };
 }
 
-function buildHelpIndexJsonLd(categories, pages) {
+function buildHelpIndexJsonLd(categories, pages, updated) {
   return {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
     name: `${SITE_NAME} ${HELP_TITLE}`,
     description: HELP_INDEX_DESCRIPTION,
     url: `${SITE_URL}/help`,
+    ...(updated ? { dateModified: updated } : {}),
     hasPart: pages.map((page) => ({
       '@type': 'TechArticle',
       headline: page.title,
@@ -135,7 +136,7 @@ function buildHelpIndexBreadcrumbsJsonLd() {
   };
 }
 
-function buildHelpPageJsonLd(page) {
+function buildHelpPageJsonLd(page, updated) {
   return {
     '@context': 'https://schema.org',
     '@type': 'TechArticle',
@@ -143,8 +144,60 @@ function buildHelpPageJsonLd(page) {
     description: page.description,
     url: page.url,
     mainEntityOfPage: { '@type': 'WebPage', '@id': page.url },
+    ...(updated ? { dateModified: updated } : {}),
     publisher: publisherJsonLd(),
   };
+}
+
+export function renderHelpPageMarkdown(page) {
+  return `# ${page.title}
+
+> ${page.description}
+
+Category: ${page.categoryTitle}
+Canonical URL: ${page.url}
+
+${page.markdown.trim()}
+`;
+}
+
+export function renderLlmsTxt(content, pages = prepareHelpPages(content)) {
+  const sections = content.categories
+    .map((category) => {
+      const items = pages
+        .filter((page) => page.category === category.id)
+        .map(
+          (page) =>
+            `- [${page.title}](${SITE_URL}/help/${page.slug}.md): ${page.description} (HTML: ${page.url})`,
+        )
+        .join('\n');
+      return `### ${category.title}\n\n${items}`;
+    })
+    .join('\n\n');
+
+  const updatedLine = content.updated ? `\nLast updated: ${content.updated}\n` : '\n';
+  return `# ${SITE_NAME}
+
+> Lightweight, self-hosted task manager backed by SQLite. Capture tasks fast, plan your day, organize projects, connect read-only ICS calendars, and keep your data in your own hands.
+${updatedLine}
+## Core pages
+
+- [Home](${SITE_URL}/): Product overview
+- [Features](${SITE_URL}/features): Feature walkthrough
+- [Install](${SITE_URL}/install): Self-hosting quick start
+- [Help & guides](${SITE_URL}/help): Full user help center
+- [Blog](${SITE_URL}/blog): Engineering notes and release posts
+
+## Help guides (Markdown)
+
+${sections}
+
+## Technical reference
+
+- [DOCKER.md](https://github.com/apauldev/yotara/blob/main/DOCKER.md): Docker Compose, backups, upgrades, rollback, and secret rotation
+- [docs/CONFIGURATION.md](https://github.com/apauldev/yotara/blob/main/docs/CONFIGURATION.md): Environment variables and defaults
+- [docs/LOCAL-ACCOUNTS.md](https://github.com/apauldev/yotara/blob/main/docs/LOCAL-ACCOUNTS.md): Email-free local accounts mode and user management CLI
+`;
 }
 
 function buildHelpPageBreadcrumbsJsonLd(page) {
@@ -224,16 +277,25 @@ ${groups}
         </nav>`;
 }
 
-function renderHeadFor({ title, description, canonicalUrl, ogType, jsonLdScripts }) {
+function renderHeadFor({
+  title,
+  description,
+  canonicalUrl,
+  ogType,
+  imageAlt = 'Yotara help and guides',
+  extraHeadLinks = '',
+  jsonLdScripts,
+}) {
   return renderHead({
     title,
     description,
     canonicalUrl,
     ogType,
     imageUrl: `${SITE_URL}/${HELP_OG_IMAGE}`,
-    imageAlt: 'Yotara help and guides',
+    imageAlt,
     imageWidth: HELP_OG_IMAGE_WIDTH,
     imageHeight: HELP_OG_IMAGE_HEIGHT,
+    extraHeadLinks,
     jsonLdScripts,
   });
 }
@@ -274,7 +336,7 @@ ${renderFooter()}
 
 export function renderHelpIndexHtml(content, pages = prepareHelpPages(content)) {
   const jsonLdScripts = `    <script id="ld-help" type="application/ld+json">
-${serializeJsonLd(buildHelpIndexJsonLd(content.categories, pages))}
+${serializeJsonLd(buildHelpIndexJsonLd(content.categories, pages, content.updated))}
     </script>
     <script id="ld-breadcrumbs" type="application/ld+json">
 ${serializeJsonLd(buildHelpIndexBreadcrumbsJsonLd())}
@@ -285,6 +347,7 @@ ${serializeJsonLd(buildHelpIndexBreadcrumbsJsonLd())}
     description: HELP_INDEX_DESCRIPTION,
     canonicalUrl: `${SITE_URL}/help`,
     ogType: 'website',
+    extraHeadLinks: `    <link rel="alternate" type="text/plain" title="LLMs guide index" href="${SITE_URL}/llms.txt" />`,
     jsonLdScripts,
   });
 
@@ -333,7 +396,7 @@ export function renderHelpPageHtml(page, content, pages = prepareHelpPages(conte
   const nextPage = index >= 0 && index < pages.length - 1 ? pages[index + 1] : null;
 
   const jsonLdScripts = `    <script id="ld-help" type="application/ld+json">
-${serializeJsonLd(buildHelpPageJsonLd(page))}
+${serializeJsonLd(buildHelpPageJsonLd(page, content.updated))}
     </script>
     <script id="ld-breadcrumbs" type="application/ld+json">
 ${serializeJsonLd(buildHelpPageBreadcrumbsJsonLd(page))}
@@ -344,6 +407,8 @@ ${serializeJsonLd(buildHelpPageBreadcrumbsJsonLd(page))}
     description: page.description,
     canonicalUrl: page.url,
     ogType: 'article',
+    imageAlt: `${page.title} — Yotara help guide`,
+    extraHeadLinks: `    <link rel="alternate" type="text/markdown" title="${escapeAttr(page.title)} (Markdown)" href="${escapeAttr(`${SITE_URL}/help/${page.slug}.md`)}" />`,
     jsonLdScripts,
   });
 
@@ -415,12 +480,14 @@ export function buildWebsiteHelpArtifacts(
   const files = new Map();
 
   files.set('help.html', renderHelpIndexHtml(content, pages));
+  files.set('llms.txt', renderLlmsTxt(content, pages));
   files.set(
     'help/search-index.json',
     JSON.stringify(buildSearchIndex(content.categories, pages), null, 2) + '\n',
   );
   for (const page of pages) {
     files.set(`help/${page.slug}.html`, renderHelpPageHtml(page, content, pages));
+    files.set(`help/${page.slug}.md`, renderHelpPageMarkdown(page));
   }
   files.set('js/minisearch.js', readFileSync(MINISEARCH_UMD_PATH, 'utf8'));
 

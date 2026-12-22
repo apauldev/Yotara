@@ -229,6 +229,11 @@ test('rendered help index and pages include canonical metadata, sidebar state, a
     assert.ok(indexHtml.includes('<link rel="canonical" href="https://yotara.website/help" />'));
     assert.ok(
       indexHtml.includes(
+        '<link rel="alternate" type="text/plain" title="LLMs guide index" href="https://yotara.website/llms.txt" />',
+      ),
+    );
+    assert.ok(
+      indexHtml.includes(
         '<meta property="og:image" content="https://yotara.website/assets/inbox.webp" />',
       ),
     );
@@ -265,6 +270,17 @@ test('rendered help index and pages include canonical metadata, sidebar state, a
     assert.ok(!firstHtml.includes('help-pager-prev'));
     assert.ok(firstHtml.includes('<h2 id="first-heading">First heading</h2>'));
     assert.ok(firstHtml.includes('"@type": "TechArticle"'));
+    assert.ok(firstHtml.includes('dateModified') === false);
+    assert.ok(
+      renderHelpPageHtml(first, { ...content, updated: '2026-12-22' }, pages).includes(
+        '"dateModified": "2026-12-22"',
+      ),
+    );
+    assert.ok(
+      firstHtml.includes(
+        '<link rel="alternate" type="text/markdown" title="First guide (Markdown)" href="https://yotara.website/help/first-guide.md" />',
+      ),
+    );
     assert.ok(firstHtml.includes('help-toc'));
 
     const second = pages.find((page) => page.slug === 'second-guide');
@@ -317,9 +333,16 @@ test('writeWebsiteHelpArtifacts removes orphaned files and passes the drift chec
     writeWebsiteHelpArtifacts(targetWebsiteDir, contentDir);
     assert.deepEqual(checkWebsiteHelpArtifacts(targetWebsiteDir, contentDir), []);
     assert.ok(existsSync(resolve(targetWebsiteDir, 'help.html')));
+    assert.ok(existsSync(resolve(targetWebsiteDir, 'llms.txt')));
     assert.ok(existsSync(resolve(targetWebsiteDir, 'help/first-guide.html')));
+    assert.ok(existsSync(resolve(targetWebsiteDir, 'help/first-guide.md')));
     assert.ok(existsSync(resolve(targetWebsiteDir, 'help/search-index.json')));
     assert.ok(existsSync(resolve(targetWebsiteDir, 'js/minisearch.js')));
+
+    const llms = readFileSync(resolve(targetWebsiteDir, 'llms.txt'), 'utf8');
+    assert.ok(llms.includes('# Yotara'));
+    assert.ok(llms.includes('https://yotara.website/help/first-guide.md'));
+    assert.ok(llms.includes('https://yotara.website/help/second-guide.md'));
 
     writeFileSync(resolve(targetWebsiteDir, 'help/removed-guide.html'), '<html></html>');
     const orphanIssues = checkWebsiteHelpArtifacts(targetWebsiteDir, contentDir);

@@ -240,6 +240,7 @@ export function renderHead({
   imageHeight = 506,
   publishedTime,
   authorName,
+  extraHeadLinks = '',
   jsonLdScripts,
 }) {
   const articleMeta =
@@ -262,7 +263,7 @@ export function renderHead({
       type="application/rss+xml"
       title="${SITE_NAME} Blog RSS"
       href="${SITE_URL}/rss.xml"
-    />
+    />${extraHeadLinks ? `\n${extraHeadLinks}` : ''}
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
     <link rel="icon" type="image/x-icon" href="/assets/favicon.ico" />
 

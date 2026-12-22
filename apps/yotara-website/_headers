@@ -4,3 +4,10 @@
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Cross-Origin-Opener-Policy: same-origin
+
+# Keep raw search index and Markdown alternates out of search results
+/help/search-index.json
+  X-Robots-Tag: noindex
+
+/help/*.md
+  X-Robots-Tag: noindex
