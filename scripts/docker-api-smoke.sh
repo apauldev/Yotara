@@ -30,7 +30,7 @@ for ((attempt = 1; attempt <= attempts; attempt++)); do
 done
 
 for ((attempt = 1; attempt <= attempts; attempt++)); do
-  if compose exec -w /app/apps/api -T "$service" node --input-type=module -e "const response = await fetch('http://localhost:3000/health'); if (!response.ok) process.exit(1);" >/dev/null 2>&1; then
+  if compose exec -w /app/apps/api -T "$service" node --input-type=module -e "const response = await fetch('http://127.0.0.1:3000/health'); if (!response.ok) process.exit(1);" >/dev/null 2>&1; then
     break
   fi
 
@@ -60,7 +60,7 @@ console.log('better-sqlite3 loaded and executed a SQLite query');
 NODE
 
 compose exec -w /app/apps/api -T "$service" node --input-type=module <<'NODE'
-const baseUrl = 'http://localhost:3000';
+const baseUrl = 'http://127.0.0.1:3000';
 const origin = process.env['APP_BASE_URL'] ?? 'http://localhost:8080';
 
 async function request(path, options = {}) {

@@ -57,7 +57,7 @@ EOF
   docker logs "${RESTORE_PROJECT}_api_1" 2>&1 | tail -20 || docker logs "${RESTORE_PROJECT}-api-1" 2>&1 | tail -20 || true
   if docker ps --format '{{.Names}}' | grep -q "$RESTORE_PROJECT"; then
     echo "[restore-test] checking health via exec"
-    HEALTH_OUTPUT=$(docker exec "${RESTORE_PROJECT}_api_1" wget -qO- http://localhost:3000/health 2>&1 || docker exec "${RESTORE_PROJECT}-api-1" wget -qO- http://localhost:3000/health 2>&1 || true)
+    HEALTH_OUTPUT=$(docker exec "${RESTORE_PROJECT}_api_1" wget -qO- http://127.0.0.1:3000/health 2>&1 || docker exec "${RESTORE_PROJECT}-api-1" wget -qO- http://127.0.0.1:3000/health 2>&1 || true)
     echo "$HEALTH_OUTPUT" | head -5
     if echo "$HEALTH_OUTPUT" | grep -q '"status":"ok"'; then
       echo "[restore-test] health ok"
