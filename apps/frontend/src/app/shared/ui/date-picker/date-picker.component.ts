@@ -54,6 +54,7 @@ import { parseCalendarDate } from '../../utils/timestamps';
   template: `
     <div class="date-picker-shell">
       <button
+        #datePickerTrigger
         type="button"
         class="date-picker-trigger picker-trigger"
         [disabled]="disabled"
@@ -61,6 +62,7 @@ import { parseCalendarDate } from '../../utils/timestamps';
         [attr.aria-describedby]="describedBy || null"
         brnPopoverTrigger
         [brnPopoverTriggerFor]="popover"
+        (click)="onTriggerClick($event)"
       >
         <span class="date-picker-copy picker-copy">
           <span class="date-picker-label picker-label">{{ label }}</span>
@@ -318,6 +320,7 @@ export class DatePickerComponent implements OnChanges, OnDestroy, OnInit {
   protected readonly faXmark = faXmark;
 
   private readonly popover = viewChild(BrnPopover);
+  private readonly triggerButton = viewChild<ElementRef<HTMLButtonElement>>('datePickerTrigger');
   private readonly previousMonthButton =
     viewChild<ElementRef<HTMLButtonElement>>('previousMonthButton');
   private readonly calendar = viewChild(BrnCalendar<Date>);
@@ -393,8 +396,32 @@ export class DatePickerComponent implements OnChanges, OnDestroy, OnInit {
     });
   }
 
+  protected onTriggerClick(event: Event): void {
+    if (this.popover()?.state() === 'open') return;
+    this.scrollTriggerIntoViewIfNeeded(
+      event.currentTarget instanceof Element ? event.currentTarget : null,
+    );
+  }
+
+  /**
+   * Brain 1.x disables CDK overlay push, so on short viewports the panel
+   * confines itself over the trigger when neither the below- nor
+   * above-trigger position fits. Scrolling the trigger to the top of its
+   * scroll container (clear of the sticky header via scroll-margin-top)
+   * makes room below; brain's reposition scroll strategy then keeps the
+   * panel clear of the trigger and tap-to-toggle keeps working.
+   */
+  private scrollTriggerIntoViewIfNeeded(trigger: Element | null | undefined): void {
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    // Panel is ~355px tall at mobile widths (square day cells), plus sideOffset.
+    if (window.innerHeight - rect.bottom >= 380) return;
+    trigger.scrollIntoView({ block: 'start' });
+  }
+
   /** Opens the calendar popover for external Change buttons. */
   open(): void {
+    this.scrollTriggerIntoViewIfNeeded(this.triggerButton()?.nativeElement);
     this.popover()?.open();
     queueMicrotask(() => this.previousMonthButton()?.nativeElement.focus());
   }

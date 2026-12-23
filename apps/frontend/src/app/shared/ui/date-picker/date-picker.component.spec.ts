@@ -69,6 +69,37 @@ describe('DatePickerComponent trigger semantics', () => {
     ).toBe('false');
   });
 
+  it('scrolls the trigger into view when opening without enough space below', () => {
+    const trigger = fixture.debugElement.query(By.css('.date-picker-trigger'))
+      .nativeElement as HTMLElement;
+    const scrollSpy = spyOn(trigger, 'scrollIntoView');
+    const originalRect = trigger.getBoundingClientRect.bind(trigger);
+    trigger.getBoundingClientRect = () => {
+      const rect = originalRect();
+      return new DOMRect(rect.x, window.innerHeight - 10 - rect.height, rect.width, rect.height);
+    };
+
+    fixture.componentInstance.open();
+
+    expect(scrollSpy).toHaveBeenCalledOnceWith({ block: 'start' });
+  });
+
+  it('does not scroll the trigger when opening with enough space below', () => {
+    const trigger = fixture.debugElement.query(By.css('.date-picker-trigger'))
+      .nativeElement as HTMLElement;
+    const scrollSpy = spyOn(trigger, 'scrollIntoView');
+    const originalRect = trigger.getBoundingClientRect.bind(trigger);
+    trigger.getBoundingClientRect = () => {
+      const rect = originalRect();
+      // 400px of space below the trigger, regardless of the Karma viewport height.
+      return new DOMRect(rect.x, window.innerHeight - 400 - rect.height, rect.width, rect.height);
+    };
+
+    fixture.componentInstance.open();
+
+    expect(scrollSpy).not.toHaveBeenCalled();
+  });
+
   it('leaves the trigger unmarked by default', () => {
     const trigger = fixture.debugElement.query(By.css('.date-picker-trigger'));
 
