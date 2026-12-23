@@ -357,6 +357,8 @@ test.describe('Task modal on mobile', () => {
     }
 
     await page.locator('.date-picker-day:not([data-disabled])').first().click();
+    await expect(page.locator('.date-picker-panel')).toHaveCount(0);
+    await page.locator('.schedule-picker .date-picker-trigger').click();
     const clearTarget = await measureTouchTargets(page, ['.date-picker-clear']);
     expect(clearTarget[0].width).toBeGreaterThanOrEqual(44);
     expect(clearTarget[0].height).toBeGreaterThanOrEqual(44);
