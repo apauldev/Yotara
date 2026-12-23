@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.106.2](https://github.com/apauldev/Yotara/compare/v0.106.1...v0.106.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **scripts:** use 127.0.0.1 for in-container API health checks ([912c917](https://github.com/apauldev/Yotara/commit/912c917b164d16a4495e99566b3f0e886a381076))
+
 ## [0.106.1](https://github.com/apauldev/Yotara/compare/v0.106.0...v0.106.1) (2026-12-23)
 
 
