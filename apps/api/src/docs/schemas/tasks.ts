@@ -20,7 +20,11 @@ export const taskSchema = {
     completed: { type: 'boolean' },
     dueDate: { type: 'string', format: 'date' },
     dueTime: timeOfDaySchema,
-    simpleMode: { type: 'boolean' },
+    simpleMode: {
+      type: 'boolean',
+      description:
+        'Per-task unscheduled flag. When true, the task carries no dueDate or dueTime; it does not hide notes, priorities, labels, subtasks, projects, or recurrence.',
+    },
     projectId: { type: 'string', format: 'uuid' },
     sectionId: { type: 'string', format: 'uuid' },
     parentId: { type: 'string' },
@@ -59,7 +63,11 @@ export const createTaskSchema = {
     },
     dueDate: { type: 'string', format: 'date' },
     dueTime: timeOfDaySchema,
-    simpleMode: { type: 'boolean' },
+    simpleMode: {
+      type: 'boolean',
+      description:
+        'Per-task unscheduled flag. When true, the task carries no dueDate or dueTime; it does not hide notes, priorities, labels, subtasks, projects, or recurrence.',
+    },
     projectId: {
       anyOf: [{ type: 'string', format: 'uuid' }, { type: 'null' }],
     },
@@ -109,7 +117,11 @@ export const updateTaskSchema = {
     dueTime: {
       anyOf: [timeOfDaySchema, { type: 'null' }],
     },
-    simpleMode: { type: 'boolean' },
+    simpleMode: {
+      type: 'boolean',
+      description:
+        'Per-task unscheduled flag. When true, the task carries no dueDate or dueTime; it does not hide notes, priorities, labels, subtasks, projects, or recurrence.',
+    },
     projectId: {
       anyOf: [{ type: 'string', format: 'uuid' }, { type: 'null' }],
     },

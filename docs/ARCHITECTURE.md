@@ -353,13 +353,23 @@ Issues rather than here, so this document cannot drift out of sync with them.
 | API boundary quality | Keep auth bridging, CORS, validation, and structured errors centralized and tested at the boundary. |
 | Query and data scalability | Prefer SQL filtering, sorting, batching, and bounded pagination; protect the request/response contract with per-view integration tests. |
 | Deployment and observability | Keep releases reproducible and make coverage, image risk, bundle growth, and production request context visible. |
-| Product model and UX | Document the meaning of `done`, `archived`, `simpleMode`, and search results before adding more workflow concepts. |
+| Product model and UX | Document the meaning of `done`, `archived`, and search results before adding more workflow concepts (`simpleMode` semantics are documented below). |
 | Team-mode boundary | Preserve workspace-scoped seams in new code, while keeping personal mode the supported center of gravity. |
 
 Future features such as data import, read-only project sharing, project-level
 collaboration, task duplication, bulk actions, and PWA support are product Issues,
 not architectural commitments. They should not change the core system shape
 without an explicit design decision.
+
+### Task `simpleMode` semantics
+
+`tasks.simple_mode` (boolean, DB default `false`) is a per-task **"unscheduled / no due date"** flag — it does **not** hide notes, priorities, labels, subtasks, projects, or recurrence:
+
+- **Create (`POST /tasks`):** `simpleMode: true` strips `dueDate` and `dueTime` (`apps/api/src/services/task-policy.ts`). Subtasks created with the parent inherit its `simpleMode` value.
+- **Update (`PATCH /tasks/:id`):** an explicit `simpleMode: true` clears `dueDate` and `dueTime` to `null`. Omitting `simpleMode` while supplying a non-empty `dueDate` automatically flips `simpleMode` to `false` so scheduling a task is never silently dropped (`apps/api/src/services/task-write-service.ts`).
+- **CSV import/export:** exported as `Yes`/`No`; imports reject rows where `simpleMode: true` is paired with a `dueDate` or `dueTime`.
+- **Frontend modal default:** initialized to `task?.simpleMode ?? !initialDueDate`, so new undated tasks start with `simpleMode: true` and show the **Simple mode** pill when context metadata is displayed. Entering a due date turns it off; turning it on clears and disables the due date and due time pickers.
+- **Relationship to `Inbox` / `done` / `archived`:** `simpleMode` does not control completion or archiving; undated, incomplete, unfiled tasks appear in `Inbox` regardless of whether `simpleMode` is toggled manually. User-facing overview lives in `apps/frontend/public/help-content/personalize.md`.
 
 ## Testing and verification policy
 
