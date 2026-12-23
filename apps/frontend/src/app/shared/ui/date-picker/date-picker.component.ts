@@ -401,25 +401,6 @@ export class DatePickerComponent implements OnChanges, OnDestroy, OnInit {
     this.scrollTriggerIntoViewIfNeeded(
       event.currentTarget instanceof Element ? event.currentTarget : null,
     );
-    this.repositionAfterOpen();
-  }
-
-  /**
-   * CDK measures the panel at attach time, before its final height (day
-   * cells, fonts) settles, and with push disabled it confines the overlay
-   * into the viewport — on short viewports that can leave the panel
-   * shifted up over the trigger even when the settled height would fit
-   * below it. Re-running the position strategy after the next renders
-   * lets CDK place the panel below the trigger with the real height.
-   */
-  private repositionAfterOpen(): void {
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        if (this.popover()?.state() === 'open') {
-          this.popover()?.updatePosition();
-        }
-      });
-    });
   }
 
   /**
@@ -448,8 +429,12 @@ export class DatePickerComponent implements OnChanges, OnDestroy, OnInit {
   /** Opens the calendar popover for external Change buttons. */
   open(): void {
     this.scrollTriggerIntoViewIfNeeded(this.triggerButton()?.nativeElement);
+    // Brain 1.x only registers the anchor element when opening via its
+    // trigger directive's open()/toggle(). Opening programmatically
+    // without setOrigin() leaves attachTo null and the popover falls
+    // back to centered global positioning over the trigger.
+    this.popover()?.setOrigin(this.triggerButton()?.nativeElement);
     this.popover()?.open();
-    this.repositionAfterOpen();
     queueMicrotask(() => this.previousMonthButton()?.nativeElement.focus({ preventScroll: true }));
   }
 
