@@ -48,10 +48,8 @@ Consolidated open items from Yotara's security, launch-hardening, code-quality, 
 
 ## 3. Open Bugs & Small Hygiene
 
-- [ ] **Unverified legacy login error (`#399`):** `handleFailedSignIn` in `apps/api/src/plugins/auth-bridge.ts:127-130` returns `'Invalid email or password.'` / `'Invalid username or password.'` even when Better Auth rejects with `EMAIL_NOT_VERIFIED` for unverified legacy accounts (`emailVerified = 0`).
 - [ ] **Reset-link expiry mismatch (`#371`):** `dev-reset-store.ts` expires dev links in 10 minutes while production reset tokens last 1 hour (`resetPasswordTokenExpiresIn: 3600` in `auth.ts`, matching the email copy) and a dev-only line in `forgot-password.component.ts` still says "15 minutes" — align the dev store and its copy, or document the different windows.
 - [ ] **Recurring `"every other <X> on <day>"` parser (`#394`):** `RECURRING_BEFORE_PATTERN` in `task-due-date-parser.ts` misses non-adjacent `"every other ... on <day>"` phrases.
-- [ ] **Docker smoke IPv4/IPv6 check (`#402`):** Verify `localhost:3000` health/smoke checks in `scripts/docker-smoke.sh` and `scripts/docker-api-smoke.sh` work cleanly on dual-stack hosts.
 - [ ] **Small docs & test hygiene:** Add a pre-release verification checklist to `docs/RELEASING.md` (`#172`), add missing invalid-priority POST/PATCH payload tests (`#12`; ~~empty-title POST/PATCH/modal and invalid-priority query-param tests exist~~), and adopt or retire unused `hlmBtn` (`#55`).
 
 ---
