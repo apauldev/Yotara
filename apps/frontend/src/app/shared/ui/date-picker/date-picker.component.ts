@@ -397,7 +397,6 @@ export class DatePickerComponent implements OnChanges, OnDestroy, OnInit {
   }
 
   protected onTriggerClick(event: Event): void {
-    if (this.popover()?.state() === 'open') return;
     this.scrollTriggerIntoViewIfNeeded(
       event.currentTarget instanceof Element ? event.currentTarget : null,
     );
