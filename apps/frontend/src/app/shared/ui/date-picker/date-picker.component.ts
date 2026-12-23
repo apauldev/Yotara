@@ -406,16 +406,23 @@ export class DatePickerComponent implements OnChanges, OnDestroy, OnInit {
   /**
    * Brain 1.x disables CDK overlay push, so on short viewports the panel
    * confines itself over the trigger when neither the below- nor
-   * above-trigger position fits. Scrolling the trigger to the top of its
-   * scroll container (clear of the sticky header via scroll-margin-top)
-   * makes room below; brain's reposition scroll strategy then keeps the
-   * panel clear of the trigger and tap-to-toggle keeps working.
+   * above-trigger position fits — and focusing into the panel on open can
+   * scroll the container further, tucking the trigger under the sticky
+   * header. Scrolling the trigger to the top of its scroll container
+   * (clear of the sticky header via scroll-margin-top) makes room below;
+   * brain's reposition scroll strategy then keeps the panel clear of the
+   * trigger and tap-to-toggle keeps working.
    */
   private scrollTriggerIntoViewIfNeeded(trigger: Element | null | undefined): void {
     if (!trigger) return;
     const rect = trigger.getBoundingClientRect();
     // Panel is ~355px tall at mobile widths (square day cells), plus sideOffset.
-    if (window.innerHeight - rect.bottom >= 380) return;
+    // On short viewports always pin the trigger to the top-margin position:
+    // merely having room below is not enough, because focusing into the
+    // panel on open can scroll the container and leave the trigger tucked
+    // under the sticky header with the panel confined over it.
+    const shortViewport = window.innerHeight <= 640;
+    if (!shortViewport && window.innerHeight - rect.bottom >= 380) return;
     trigger.scrollIntoView({ block: 'start' });
   }
 
@@ -423,7 +430,7 @@ export class DatePickerComponent implements OnChanges, OnDestroy, OnInit {
   open(): void {
     this.scrollTriggerIntoViewIfNeeded(this.triggerButton()?.nativeElement);
     this.popover()?.open();
-    queueMicrotask(() => this.previousMonthButton()?.nativeElement.focus());
+    queueMicrotask(() => this.previousMonthButton()?.nativeElement.focus({ preventScroll: true }));
   }
 
   protected displayValue() {

@@ -85,6 +85,7 @@ describe('DatePickerComponent trigger semantics', () => {
   });
 
   it('does not scroll the trigger when opening with enough space below', () => {
+    spyOnProperty(window, 'innerHeight', 'get').and.returnValue(900);
     const trigger = fixture.debugElement.query(By.css('.date-picker-trigger'))
       .nativeElement as HTMLElement;
     const scrollSpy = spyOn(trigger, 'scrollIntoView');
