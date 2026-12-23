@@ -1007,9 +1007,14 @@ test.describe('Capture bar on mobile', () => {
     expect(dayBox?.width ?? 0).toBeGreaterThanOrEqual(32);
     expect(dayBox?.height ?? 0).toBeGreaterThanOrEqual(32);
 
-    // The trigger toggles the overlay closed again.
+    // The trigger toggles the overlay closed again. Force the click: the
+    // trigger is visible and uncovered (panel opens below it), but
+    // Playwright's actionability scroll centers the trigger in the
+    // viewport, which makes CDK reposition the panel over it at this
+    // height and the click lands on the panel instead. A real tap does
+    // not scroll ahead of the click.
     await panel.locator('.date-picker-trigger, .date-picker-nav').first().waitFor();
-    await page.locator('.capture-date-picker .date-picker-trigger').click();
+    await page.locator('.capture-date-picker .date-picker-trigger').click({ force: true });
     await expect(page.locator('.date-picker-panel')).toHaveCount(0);
   });
 

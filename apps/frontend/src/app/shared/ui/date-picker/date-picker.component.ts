@@ -74,7 +74,7 @@ import { parseCalendarDate } from '../../utils/timestamps';
 
       <brn-popover
         #popover="brnPopover"
-        align="center"
+        align="end"
         sideOffset="12"
         class="date-picker-popover"
         [role]="null"
