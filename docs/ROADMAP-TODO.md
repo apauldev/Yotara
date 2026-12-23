@@ -54,13 +54,13 @@ Consolidated backlog of unbuilt features, performance work, and UI polish items 
 
 ### 4.1 Design Tokens & Visual System
 - [ ] Create a single UI token map (color, spacing on a 4/8 scale, radius, elevation tiers `elevation-1/2/3`, typography scale `display/h1/h2/body/caption/overline`) and replace ad-hoc component values.
-- [ ] Replace remaining hardcoded semantic colors (`#dd8b4c`, `#84a4f6`, `#c97c46`, etc.) with named tokens (`--status-overdue`, `--status-complete`, etc.).
+- [x] ~~Replace remaining hardcoded semantic colors (`#dd8b4c`, `#84a4f6`, `#c97c46`, etc.) with named tokens (`--status-overdue`, `--status-complete`, etc.).~~
 - [ ] Normalize uppercase micro-label styles (`eyebrow`, section heading, chip text), shared chip variants (priority/status/meta/labels), modal design language, and repeated card/empty-state patterns.
 - [ ] Add subtle, centralized motion durations/easings.
 
 ### 4.2 Controls, Layout & Density
-- [ ] Define consistent interaction states (`default/hover/focus/active/disabled/loading/success/error`) and explicit `:focus-visible` rings everywhere without unreplaced `outline: none`.
-- [ ] Ensure `44px` minimum touch targets on icon-only actions in topbar, task rows, and section tools.
+- [ ] Define consistent interaction states (`default/hover/focus/active/disabled/loading/success/error`) and explicit `:focus-visible` rings everywhere without unreplaced `outline: none` (global rule + `102` component rules exist; `21` `outline: none` declarations remain, some unreplaced such as `login.component.scss:161`).
+- [ ] Ensure `44px` minimum touch targets on icon-only actions in ~~topbar, task rows, and quick-actions menu~~ (done via `2.75rem` rules); remaining: `calendar-task-chip` (`2.4rem`) and section tools audit.
 - [ ] Add/finish compact density mode (card/list height reductions), align topbar grid rhythm at wide widths, and verify sticky controls (FAB, drawers) never occlude content across `320/375/768/1024/1280+`.
 - [ ] Audit dark-theme parity screen-by-screen, empty/loading/error states, confirmation dialogs, and global search styling.
 
