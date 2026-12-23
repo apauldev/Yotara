@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.106.3](https://github.com/apauldev/Yotara/compare/v0.106.2...v0.106.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **security:** patch vite, domutils, parse5 and remove @spartan-ng/cli ([59c28fd](https://github.com/apauldev/Yotara/commit/59c28fd18cd1f372cd27e2a384784cda98abd7d8))
+
 ## [0.106.2](https://github.com/apauldev/Yotara/compare/v0.106.1...v0.106.2) (2026-12-23)
 
 
