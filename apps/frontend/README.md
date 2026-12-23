@@ -56,10 +56,12 @@ See [CONTRIBUTING.md](../../CONTRIBUTING.md) for the full engineering principles
 
 ## UI Primitives & Spartan UI
 
-Most primitives under `src/app/shared/ui` (such as `modal`, `confirm-dialog`, and `markdown-editor`) are standalone Angular components built in-house. `button` uses [spartan-ng](https://www.spartan.ng/) (`@spartan-ng/brain`), while `date-picker` (calendar, date-time, popover) and `time-picker` (popover) compose `@spartan-ng/brain` primitives with in-house shells. Additional Spartan primitives can be generated with:
+Most primitives under `src/app/shared/ui` (such as `modal`, `confirm-dialog`, and `markdown-editor`) are standalone Angular components built in-house. `button` uses [spartan-ng](https://www.spartan.ng/) (`@spartan-ng/brain`), while `date-picker` (calendar, date-time, popover) and `time-picker` (popover) compose `@spartan-ng/brain` primitives with in-house shells. `@spartan-ng/cli` is not kept in `devDependencies` (it pulls in the full Nx/Rspack toolchain); if you need to scaffold a new Spartan primitive, install it temporarily, run the generator, and remove it afterwards:
 
 ```bash
-pnpm exec ng g @spartan-ng/cli:ui accordion
+pnpm --filter @yotara/frontend add -D @spartan-ng/cli
+pnpm --filter @yotara/frontend exec ng g @spartan-ng/cli:ui accordion
+pnpm --filter @yotara/frontend remove @spartan-ng/cli
 ```
 
 Theming uses Tailwind CSS v4 variables defined in `src/styles.css`.
