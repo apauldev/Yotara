@@ -192,11 +192,12 @@ For the full setup guide, environment files, workspace commands, and troubleshoo
 | **Task details** | Set due dates and times, priorities, descriptions, projects, and labels. Filter by priority, project, or one or more labels. |
 | **Recurring Tasks** | Daily, weekly, monthly, or yearly, including month-end and leap-year cases. |
 | **Subtasks** | Break big tasks into a single level of smaller steps. |
-| **Simple Mode** | Hide dates and metadata when you just need a flat list. Toggle per task. |
-| **9 Themes** | Light, dark, and colorful themes, with preferences saved to your account. |
+| **Simple Mode** | Mark a task as unscheduled (clears and disables due date and due time; other fields stay available). Toggle per task. |
+| **9 Themes** | Light, dark, and colorful themes, with display preferences saved in this browser. |
 | **Keyboard and touch** | Global, list, and calendar keyboard shortcuts (`?` help modal), visible focus states, and touch-friendly controls for phones. |
 | **Archive and recovery** | Restore archived or recently deleted work, or permanently remove it. |
 | **Daily insights** | Optional Daily Clarity and Yotara Journal prompts in the task page header. |
+| **In-app Help** | Bundled help center with searchable guides for capture, planning, data, and self-hosting. |
 
 </details>
 
@@ -208,7 +209,7 @@ For the full setup guide, environment files, workspace commands, and troubleshoo
 - **Read-only events** appear in the Calendar and Today views, with event time, location, description, and safe clickable web links.
 - **Private feed URLs are protected.** Yotara encrypts them at rest, never returns them through the API, and checks destinations and redirects to prevent unsafe server-side requests.
 - **Manage each source** in Settings: enable or disable it, refresh it, or remove it. Events stay separate from tasks and can only be edited in the calendar provider.
-- **Choose your starting setup** in the six-step onboarding wizard, including workspace mode, theme, starter project and labels, and optional profile photo.
+- **Choose your starting setup** in the six-step onboarding wizard, including theme, workflow defaults, starter project and labels, and optional profile photo.
 
 </details>
 
@@ -228,9 +229,9 @@ For the full setup guide, environment files, workspace commands, and troubleshoo
 
 Yotara makes opinionated bets about its stack and deployment model. If you're curious about the reasoning:
 
-- [Why SQLite?](https://yotara.website/blog#why-sqlite) — zero-infrastructure, trivially backup-able, fast enough for one user.
-- [Why self-host?](https://yotara.website/blog#why-self-host) — your data stays on your server, no telemetry, no lock-in.
-- [Designing for Focus](https://yotara.website/blog#designing-for-focus) — how the interface stays out of your way.
+- [Why SQLite?](https://yotara.website/blog/why-sqlite) — zero-infrastructure, trivially backup-able, fast enough for one user.
+- [Why self-host?](https://yotara.website/blog/why-self-host) — your data stays on your server, no telemetry, no lock-in.
+- [Designing for Focus](https://yotara.website/blog/designing-for-focus) — how the interface stays out of your way.
 
 ---
 
@@ -276,19 +277,19 @@ Yotara/
   apps/
     api/                Fastify + Drizzle backend
       src/
-        routes/         Route handlers (tasks, projects, labels, auth, me)
+        routes/         Route handlers (tasks, projects, sections, labels, calendar, search, notifications, me)
         services/       Business logic layer
         db/             Schema, client, upgrade guards
         docs/           OpenAPI spec generation
     frontend/           Angular 22 application
       src/app/
         core/           Auth guards, services, interceptors
-        features/       Feature modules (personal, team, onboarding)
+        features/       Feature modules (personal, onboarding, auth, help, shell, tasks, error)
         shared/         Reusable UI primitives, pipes, utils
       e2e/              Playwright specs and fixtures
-    yotara-website/     Static marketing site (yotara.website)
+    yotara-website/     Static marketing, blog, and help site (yotara.website)
   packages/
-    shared/             Domain types, DTOs, auth client
+    shared/             Domain types, DTOs, CSV import/export, auth client
   docs/                 Architecture, install, configuration, backlogs
   scripts/              Dev runner, release automation, versioning
 ```

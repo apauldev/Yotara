@@ -25,7 +25,7 @@ Your theme and display preferences are saved in this browser, so try a few and s
 
 ## Simple Mode
 
-Simple Mode keeps a task lightweight with no date metadata. In the task form, toggle **Simple mode** to disable the date fields and hide scheduling extras; the task shows a small **Simple mode** pill in lists.
+Simple Mode marks a task as unscheduled with no due date or due time. In the task form, toggle **Simple mode** to clear and disable the due date and due time fields (notes, subtasks, priorities, labels, projects, and recurrence remain available); the task shows a small **Simple mode** pill in lists.
 
 New tasks created with no due date start in Simple mode, and the toggle turns off automatically when you give a task a due date. It is a per-task choice, not a global switch — use it for "someday" items and quick reminders that do not need a schedule.
 
