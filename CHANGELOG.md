@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.106.1](https://github.com/apauldev/Yotara/compare/v0.106.0...v0.106.1) (2026-12-23)
+
+
+### Documentation
+
+* document simpleMode semantics across architecture, OpenAPI, and help ([f2bb128](https://github.com/apauldev/Yotara/commit/f2bb128bec6b7d685551ac525993fa7f525627d4))
+* refresh backlog and roadmap against v0.106.0 ([a88b1a5](https://github.com/apauldev/Yotara/commit/a88b1a56525cac9da6fde2cda51c0adbe4cfe595))
+* update README facts against v0.106.0 ([fa913bd](https://github.com/apauldev/Yotara/commit/fa913bd69ad66900625246d6840787032e3dbc84))
+
 ## [0.106.0](https://github.com/apauldev/Yotara/compare/v0.105.1...v0.106.0) (2026-12-22)
 
 
