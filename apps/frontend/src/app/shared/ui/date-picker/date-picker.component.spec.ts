@@ -101,6 +101,24 @@ describe('DatePickerComponent trigger semantics', () => {
     expect(scrollSpy).not.toHaveBeenCalled();
   });
 
+  it('scrolls the trigger into view when opening from the trigger itself', () => {
+    spyOnProperty(window, 'innerHeight', 'get').and.returnValue(568);
+    const trigger = fixture.debugElement.query(By.css('.date-picker-trigger'))
+      .nativeElement as HTMLElement;
+    const scrollSpy = spyOn(trigger, 'scrollIntoView');
+    const originalRect = trigger.getBoundingClientRect.bind(trigger);
+    trigger.getBoundingClientRect = () => {
+      const rect = originalRect();
+      return new DOMRect(rect.x, window.innerHeight - 10 - rect.height, rect.width, rect.height);
+    };
+
+    trigger.click();
+    fixture.detectChanges();
+
+    expect(scrollSpy).toHaveBeenCalledOnceWith({ block: 'start' });
+    expect(document.querySelector('.date-picker-panel')).toBeTruthy();
+  });
+
   it('leaves the trigger unmarked by default', () => {
     const trigger = fixture.debugElement.query(By.css('.date-picker-trigger'));
 
