@@ -234,11 +234,12 @@ describe('TimePickerComponent', () => {
     await openPopover();
 
     const panel = document.querySelector('.time-picker-panel');
-    expect(panel?.getAttribute('role')).toBeNull();
+    expect(panel?.getAttribute('role')).toBe('dialog');
+    expect(panel?.getAttribute('aria-label')).toBe('Choose due time');
 
-    const dialog = panel?.closest('.cdk-dialog-container');
-    expect(dialog?.getAttribute('role')).toBe('dialog');
-    expect(dialog?.getAttribute('aria-label')).toBe('Choose due time');
+    const overlayPane = panel?.closest('.cdk-overlay-pane');
+    expect(overlayPane).toBeTruthy();
+    expect(overlayPane?.getAttribute('role')).toBeNull();
   });
 
   it('does not open the popover when disabled', async () => {

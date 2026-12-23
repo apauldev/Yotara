@@ -23,6 +23,19 @@ describe('DatePickerComponent trigger semantics', () => {
     expect(document.activeElement?.classList.contains('date-picker-nav')).toBeTrue();
   });
 
+  it('names the popover dialog and does not nest a second dialog role', () => {
+    fixture.componentInstance.open();
+    fixture.detectChanges();
+
+    const panel = document.querySelector('.date-picker-panel');
+    expect(panel?.getAttribute('role')).toBe('dialog');
+    expect(panel?.getAttribute('aria-label')).toBe('Choose due date');
+
+    const overlayPane = panel?.closest('.cdk-overlay-pane');
+    expect(overlayPane).toBeTruthy();
+    expect(overlayPane?.getAttribute('role')).toBeNull();
+  });
+
   it('emits one value change for a calendar day click', () => {
     const emitSpy = spyOn(fixture.componentInstance.valueChange, 'emit');
     fixture.componentInstance.open();

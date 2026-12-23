@@ -61,10 +61,15 @@ export interface TimePreset {
         align="end"
         sideOffset="12"
         class="time-picker-popover"
-        [aria-label]="dialogLabel"
+        [role]="null"
       >
         <ng-template brnPopoverContent>
-          <div appPickerFocusTrap class="time-picker-panel picker-panel">
+          <div
+            appPickerFocusTrap
+            class="time-picker-panel picker-panel"
+            role="dialog"
+            [attr.aria-label]="dialogLabel"
+          >
             <!-- Quick Presets -->
             <div class="time-picker-section">
               <span class="time-picker-section-title">Presets</span>

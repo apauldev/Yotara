@@ -70,10 +70,18 @@ import { parseCalendarDate } from '../../utils/timestamps';
         <fa-icon [icon]="faCalendarDays"></fa-icon>
       </button>
 
-      <brn-popover #popover="brnPopover" align="end" sideOffset="12" class="date-picker-popover">
+      <brn-popover
+        #popover="brnPopover"
+        align="end"
+        sideOffset="12"
+        class="date-picker-popover"
+        [role]="null"
+      >
         <ng-template brnPopoverContent>
           <div
             class="date-picker-panel picker-panel"
+            role="dialog"
+            [attr.aria-label]="dialogLabel"
             appPickerFocusTrap
             brnCalendar
             [date]="selectedDate() ?? undefined"
@@ -287,6 +295,10 @@ export class DatePickerComponent implements OnChanges, OnDestroy, OnInit {
   @Input() min: string | null = null;
   @Input() max: string | null = null;
   @Input() invalid = false;
+
+  protected get dialogLabel(): string {
+    return `Choose ${this.label.toLowerCase()}`;
+  }
   @Input() describedBy: string | null = null;
   @Output() readonly valueChange = new EventEmitter<string>();
 
