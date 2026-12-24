@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.106.4](https://github.com/apauldev/Yotara/compare/v0.106.3...v0.106.4) (2026-12-24)
+
+
+### Chores
+
+* **frontend:** upgrade @spartan-ng/brain to 1.11.3 ([#559](https://github.com/apauldev/Yotara/issues/559)) ([0ac178a](https://github.com/apauldev/Yotara/commit/0ac178ae3bbe1f2ead1e9d393954c081f611d60c))
+
 ## [0.106.3](https://github.com/apauldev/Yotara/compare/v0.106.2...v0.106.3) (2026-12-23)
 
 
