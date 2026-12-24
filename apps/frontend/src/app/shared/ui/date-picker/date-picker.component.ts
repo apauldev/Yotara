@@ -54,6 +54,7 @@ import { parseCalendarDate } from '../../utils/timestamps';
   template: `
     <div class="date-picker-shell">
       <button
+        #datePickerTrigger
         type="button"
         class="date-picker-trigger picker-trigger"
         [disabled]="disabled"
@@ -70,10 +71,19 @@ import { parseCalendarDate } from '../../utils/timestamps';
         <fa-icon [icon]="faCalendarDays"></fa-icon>
       </button>
 
-      <brn-popover #popover="brnPopover" align="end" sideOffset="12" class="date-picker-popover">
+      <brn-popover
+        #popover="brnPopover"
+        align="end"
+        sideOffset="12"
+        class="date-picker-popover"
+        [role]="null"
+        (stateChanged)="onPopoverStateChanged($event)"
+      >
         <ng-template brnPopoverContent>
           <div
             class="date-picker-panel picker-panel"
+            role="dialog"
+            [attr.aria-label]="dialogLabel"
             appPickerFocusTrap
             brnCalendar
             [date]="selectedDate() ?? undefined"
@@ -287,6 +297,10 @@ export class DatePickerComponent implements OnChanges, OnDestroy, OnInit {
   @Input() min: string | null = null;
   @Input() max: string | null = null;
   @Input() invalid = false;
+
+  protected get dialogLabel(): string {
+    return `Choose ${this.label.toLowerCase()}`;
+  }
   @Input() describedBy: string | null = null;
   @Output() readonly valueChange = new EventEmitter<string>();
 
@@ -305,7 +319,25 @@ export class DatePickerComponent implements OnChanges, OnDestroy, OnInit {
   protected readonly faChevronRight = faChevronRight;
   protected readonly faXmark = faXmark;
 
+  private readonly hostElement = inject(ElementRef<HTMLElement>);
   private readonly popover = viewChild(BrnPopover);
+  private readonly popoverOpen = signal(false);
+
+  /**
+   * Capture phase on the host runs before brain's trigger directive
+   * toggles the popover, and popoverOpen was settled by the previous
+   * gesture's stateChanged emission — so this still describes the
+   * popover before the click. Skip the scroll when the click will
+   * close it, avoiding a page jump on dismiss.
+   */
+  private readonly onCaptureClick = (event: Event): void => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const trigger = target.closest('.date-picker-trigger');
+    if (!trigger || this.popoverOpen()) return;
+    this.scrollTriggerIntoViewIfNeeded(trigger);
+  };
+  private readonly triggerButton = viewChild<ElementRef<HTMLButtonElement>>('datePickerTrigger');
   private readonly previousMonthButton =
     viewChild<ElementRef<HTMLButtonElement>>('previousMonthButton');
   private readonly calendar = viewChild(BrnCalendar<Date>);
@@ -339,10 +371,16 @@ export class DatePickerComponent implements OnChanges, OnDestroy, OnInit {
   );
 
   ngOnInit() {
+    this.hostElement.nativeElement.addEventListener('click', this.onCaptureClick, {
+      capture: true,
+    });
     this.scheduleTodayRefresh();
   }
 
   ngOnDestroy() {
+    this.hostElement.nativeElement.removeEventListener('click', this.onCaptureClick, {
+      capture: true,
+    });
     if (this.todayTimer !== null) {
       clearTimeout(this.todayTimer);
       this.todayTimer = null;
@@ -381,10 +419,43 @@ export class DatePickerComponent implements OnChanges, OnDestroy, OnInit {
     });
   }
 
+  protected onPopoverStateChanged(state: 'open' | 'closed'): void {
+    this.popoverOpen.set(state === 'open');
+  }
+
+  /**
+   * Brain 1.x disables CDK overlay push, so on short viewports the panel
+   * confines itself over the trigger when neither the below- nor
+   * above-trigger position fits — and focusing into the panel on open can
+   * scroll the container further, tucking the trigger under the sticky
+   * header. Scrolling the trigger to the top of its scroll container
+   * (clear of the sticky header via scroll-margin-top) makes room below;
+   * brain's reposition scroll strategy then keeps the panel clear of the
+   * trigger and tap-to-toggle keeps working.
+   */
+  private scrollTriggerIntoViewIfNeeded(trigger: Element | null | undefined): void {
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    // Panel is ~355px tall at mobile widths (square day cells), plus sideOffset.
+    // On short viewports always pin the trigger to the top-margin position:
+    // merely having room below is not enough, because focusing into the
+    // panel on open can scroll the container and leave the trigger tucked
+    // under the sticky header with the panel confined over it.
+    const shortViewport = window.innerHeight <= 640;
+    if (!shortViewport && window.innerHeight - rect.bottom >= 380) return;
+    trigger.scrollIntoView({ block: 'start' });
+  }
+
   /** Opens the calendar popover for external Change buttons. */
   open(): void {
+    this.scrollTriggerIntoViewIfNeeded(this.triggerButton()?.nativeElement);
+    // Brain 1.x only registers the anchor element when opening via its
+    // trigger directive's open()/toggle(). Opening programmatically
+    // without setOrigin() leaves attachTo null and the popover falls
+    // back to centered global positioning over the trigger.
+    this.popover()?.setOrigin(this.triggerButton()?.nativeElement);
     this.popover()?.open();
-    queueMicrotask(() => this.previousMonthButton()?.nativeElement.focus());
+    queueMicrotask(() => this.previousMonthButton()?.nativeElement.focus({ preventScroll: true }));
   }
 
   protected displayValue() {

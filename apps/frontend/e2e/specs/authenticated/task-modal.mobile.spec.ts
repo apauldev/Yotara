@@ -32,10 +32,12 @@ async function measureTouchTargets(page: Page, selectors: string[]) {
     const target = page.locator(selector).first();
     await expect(target, `${selector} should render`).toBeVisible();
     const box = await target.boundingBox();
+    // Round fractional CSS pixels (device-scale-factor artefacts can
+    // report a nominal 44px control as 43.9999).
     targets.push({
       selector,
-      width: box?.width ?? 0,
-      height: box?.height ?? 0,
+      width: Math.round(box?.width ?? 0),
+      height: Math.round(box?.height ?? 0),
     });
   }
   return targets;
@@ -357,6 +359,8 @@ test.describe('Task modal on mobile', () => {
     }
 
     await page.locator('.date-picker-day:not([data-disabled])').first().click();
+    await expect(page.locator('.date-picker-panel')).toHaveCount(0);
+    await page.locator('.schedule-picker .date-picker-trigger').click();
     const clearTarget = await measureTouchTargets(page, ['.date-picker-clear']);
     expect(clearTarget[0].width).toBeGreaterThanOrEqual(44);
     expect(clearTarget[0].height).toBeGreaterThanOrEqual(44);
@@ -1005,9 +1009,38 @@ test.describe('Capture bar on mobile', () => {
     expect(dayBox?.width ?? 0).toBeGreaterThanOrEqual(32);
     expect(dayBox?.height ?? 0).toBeGreaterThanOrEqual(32);
 
-    // The trigger toggles the overlay closed again.
+    // The trigger toggles the overlay closed again. Force the click: the
+    // trigger is visible and uncovered (panel opens below it), but
+    // Playwright's actionability scroll centers the trigger in the
+    // viewport, which makes CDK reposition the panel over it at this
+    // height and the click lands on the panel instead. A real tap does
+    // not scroll ahead of the click. Guard the force by polling that the
+    // panel rect does not overlap the trigger rect, so a positioning
+    // regression that genuinely covers the trigger (where a real tap
+    // would land on the panel) still fails here. Poll because CDK
+    // repositions the panel on scroll via rAF and it may still be
+    // settling immediately after opening.
     await panel.locator('.date-picker-trigger, .date-picker-nav').first().waitFor();
-    await page.locator('.capture-date-picker .date-picker-trigger').click();
+    const trigger = page.locator('.capture-date-picker .date-picker-trigger');
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(() => {
+            const target = document.querySelector('.capture-date-picker .date-picker-trigger');
+            const panelEl = document.querySelector('.date-picker-panel');
+            if (!target || !panelEl) return 'missing';
+            const t = target.getBoundingClientRect();
+            const p = panelEl.getBoundingClientRect();
+            const overlaps =
+              p.top < t.bottom - 1 && p.bottom > t.top + 1 && p.left < t.right && p.right > t.left;
+            return overlaps
+              ? `overlap panel=${p.top}..${p.bottom} trigger=${t.top}..${t.bottom}`
+              : 'clear';
+          }),
+        { message: 'panel must not overlap the date-picker trigger', timeout: 10000 },
+      )
+      .toBe('clear');
+    await trigger.click({ force: true });
     await expect(page.locator('.date-picker-panel')).toHaveCount(0);
   });
 

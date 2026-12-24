@@ -7,6 +7,9 @@ export const pickerShellStyles = `
   .picker-trigger {
     width: 100%;
     min-height: 3.05rem;
+    /* Clears the sticky topbar when the date picker scrolls its trigger
+       into view on open (short viewports; see date-picker component). */
+    scroll-margin-top: 7rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -77,5 +80,21 @@ export const pickerShellStyles = `
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
+  }
+
+  /* Short viewports: keep the panel inside the viewport (brain's overlay
+     runs with push disabled) without shrinking day cells or the 44px
+     mobile nav/clear targets. */
+  @media (height <= 640px) {
+    .picker-panel {
+      max-height: calc(100dvh - 1.5rem);
+      overflow-y: auto;
+      padding: 0.7rem;
+      gap: 0.55rem;
+    }
+
+    .picker-panel > * {
+      flex-shrink: 0;
+    }
   }
 `;

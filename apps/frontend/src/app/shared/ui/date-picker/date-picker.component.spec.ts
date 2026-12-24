@@ -23,6 +23,19 @@ describe('DatePickerComponent trigger semantics', () => {
     expect(document.activeElement?.classList.contains('date-picker-nav')).toBeTrue();
   });
 
+  it('names the popover dialog and does not nest a second dialog role', () => {
+    fixture.componentInstance.open();
+    fixture.detectChanges();
+
+    const panel = document.querySelector('.date-picker-panel');
+    expect(panel?.getAttribute('role')).toBe('dialog');
+    expect(panel?.getAttribute('aria-label')).toBe('Choose due date');
+
+    const overlayPane = panel?.closest('.cdk-overlay-pane');
+    expect(overlayPane).toBeTruthy();
+    expect(overlayPane?.getAttribute('role')).toBeNull();
+  });
+
   it('emits one value change for a calendar day click', () => {
     const emitSpy = spyOn(fixture.componentInstance.valueChange, 'emit');
     fixture.componentInstance.open();
@@ -54,6 +67,76 @@ describe('DatePickerComponent trigger semantics', () => {
         .query(By.css('.date-picker-trigger'))
         .nativeElement.getAttribute('aria-expanded'),
     ).toBe('false');
+  });
+
+  it('scrolls the trigger into view when opening without enough space below', () => {
+    const trigger = fixture.debugElement.query(By.css('.date-picker-trigger'))
+      .nativeElement as HTMLElement;
+    const scrollSpy = spyOn(trigger, 'scrollIntoView');
+    const originalRect = trigger.getBoundingClientRect.bind(trigger);
+    trigger.getBoundingClientRect = () => {
+      const rect = originalRect();
+      return new DOMRect(rect.x, window.innerHeight - 10 - rect.height, rect.width, rect.height);
+    };
+
+    fixture.componentInstance.open();
+
+    expect(scrollSpy).toHaveBeenCalledOnceWith({ block: 'start' });
+  });
+
+  it('does not scroll the trigger when opening with enough space below', () => {
+    spyOnProperty(window, 'innerHeight', 'get').and.returnValue(900);
+    const trigger = fixture.debugElement.query(By.css('.date-picker-trigger'))
+      .nativeElement as HTMLElement;
+    const scrollSpy = spyOn(trigger, 'scrollIntoView');
+    const originalRect = trigger.getBoundingClientRect.bind(trigger);
+    trigger.getBoundingClientRect = () => {
+      const rect = originalRect();
+      // 400px of space below the trigger, regardless of the Karma viewport height.
+      return new DOMRect(rect.x, window.innerHeight - 400 - rect.height, rect.width, rect.height);
+    };
+
+    fixture.componentInstance.open();
+
+    expect(scrollSpy).not.toHaveBeenCalled();
+  });
+
+  it('scrolls the trigger into view when opening from the trigger itself', () => {
+    spyOnProperty(window, 'innerHeight', 'get').and.returnValue(568);
+    const trigger = fixture.debugElement.query(By.css('.date-picker-trigger'))
+      .nativeElement as HTMLElement;
+    const scrollSpy = spyOn(trigger, 'scrollIntoView');
+    const originalRect = trigger.getBoundingClientRect.bind(trigger);
+    trigger.getBoundingClientRect = () => {
+      const rect = originalRect();
+      return new DOMRect(rect.x, window.innerHeight - 10 - rect.height, rect.width, rect.height);
+    };
+
+    trigger.click();
+    fixture.detectChanges();
+
+    expect(scrollSpy).toHaveBeenCalledOnceWith({ block: 'start' });
+    expect(document.querySelector('.date-picker-panel')).toBeTruthy();
+  });
+
+  it('does not scroll the trigger when clicking it to close', async () => {
+    fixture.componentInstance.open();
+    fixture.detectChanges();
+    // Brain settles its open phase after render; a real user click to
+    // close always lands long after this point.
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
+    fixture.detectChanges();
+
+    const trigger = fixture.debugElement.query(By.css('.date-picker-trigger'))
+      .nativeElement as HTMLElement;
+    const scrollSpy = spyOn(trigger, 'scrollIntoView');
+
+    trigger.click();
+    fixture.detectChanges();
+
+    expect(scrollSpy).not.toHaveBeenCalled();
   });
 
   it('leaves the trigger unmarked by default', () => {

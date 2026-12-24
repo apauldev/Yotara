@@ -79,8 +79,7 @@ export interface TaskQuickActionsSaveEvent {
       #popover="brnPopover"
       [align]="align()"
       [sideOffset]="sideOffset()"
-      [aria-label]="'Quick actions for ' + task().title"
-      [aria-modal]="false"
+      [role]="null"
       (stateChanged)="onStateChanged($event)"
       class="task-quick-actions-popover"
     >
@@ -88,6 +87,9 @@ export interface TaskQuickActionsSaveEvent {
         <div
           class="quick-actions-panel"
           appPickerFocusTrap
+          role="dialog"
+          [attr.aria-label]="'Quick actions for ' + task().title"
+          aria-modal="false"
           (click)="$event.stopPropagation()"
           (keydown.escape)="onEscape($event)"
         >
