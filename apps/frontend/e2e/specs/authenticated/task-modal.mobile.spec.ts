@@ -1017,20 +1017,26 @@ test.describe('Capture bar on mobile', () => {
     // a real tap would land on the panel) still fails here.
     await panel.locator('.date-picker-trigger, .date-picker-nav').first().waitFor();
     const trigger = page.locator('.capture-date-picker .date-picker-trigger');
-    const triggerBox = await trigger.boundingBox();
-    expect(triggerBox).toBeTruthy();
-    const triggerHit = await page.evaluate(
-      (point) => {
-        const hit = document.elementFromPoint(point.x, point.y);
-        const target = document.querySelector('.capture-date-picker .date-picker-trigger');
-        return !!target && !!hit && target.contains(hit);
-      },
-      {
-        x: triggerBox!.x + triggerBox!.width / 2,
-        y: triggerBox!.y + triggerBox!.height / 2,
-      },
-    );
-    expect(triggerHit, 'panel must not cover the date-picker trigger').toBe(true);
+    // Poll: CDK repositions the panel on scroll via rAF, so it may still
+    // be settling over the trigger immediately after opening. A genuine
+    // positioning regression (panel permanently covering the trigger)
+    // times out here instead of being masked by the forced click below.
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(() => {
+            const target = document.querySelector('.capture-date-picker .date-picker-trigger');
+            if (!target) return false;
+            const rect = target.getBoundingClientRect();
+            const hit = document.elementFromPoint(
+              rect.left + rect.width / 2,
+              rect.top + rect.height / 2,
+            );
+            return !!hit && target.contains(hit);
+          }),
+        { message: 'panel must not cover the date-picker trigger', timeout: 5000 },
+      )
+      .toBe(true);
     await trigger.click({ force: true });
     await expect(page.locator('.date-picker-panel')).toHaveCount(0);
   });
