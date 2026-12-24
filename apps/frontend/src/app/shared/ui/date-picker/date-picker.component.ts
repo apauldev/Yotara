@@ -62,7 +62,6 @@ import { parseCalendarDate } from '../../utils/timestamps';
         [attr.aria-describedby]="describedBy || null"
         brnPopoverTrigger
         [brnPopoverTriggerFor]="popover"
-        (click)="onTriggerClick($event)"
       >
         <span class="date-picker-copy picker-copy">
           <span class="date-picker-label picker-label">{{ label }}</span>
@@ -78,6 +77,7 @@ import { parseCalendarDate } from '../../utils/timestamps';
         sideOffset="12"
         class="date-picker-popover"
         [role]="null"
+        (stateChanged)="onPopoverStateChanged($event)"
       >
         <ng-template brnPopoverContent>
           <div
@@ -319,7 +319,24 @@ export class DatePickerComponent implements OnChanges, OnDestroy, OnInit {
   protected readonly faChevronRight = faChevronRight;
   protected readonly faXmark = faXmark;
 
+  private readonly hostElement = inject(ElementRef<HTMLElement>);
   private readonly popover = viewChild(BrnPopover);
+  private readonly popoverOpen = signal(false);
+
+  /**
+   * Capture phase on the host runs before brain's trigger directive
+   * toggles the popover, and popoverOpen was settled by the previous
+   * gesture's stateChanged emission — so this still describes the
+   * popover before the click. Skip the scroll when the click will
+   * close it, avoiding a page jump on dismiss.
+   */
+  private readonly onCaptureClick = (event: Event): void => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const trigger = target.closest('.date-picker-trigger');
+    if (!trigger || this.popoverOpen()) return;
+    this.scrollTriggerIntoViewIfNeeded(trigger);
+  };
   private readonly triggerButton = viewChild<ElementRef<HTMLButtonElement>>('datePickerTrigger');
   private readonly previousMonthButton =
     viewChild<ElementRef<HTMLButtonElement>>('previousMonthButton');
@@ -354,10 +371,16 @@ export class DatePickerComponent implements OnChanges, OnDestroy, OnInit {
   );
 
   ngOnInit() {
+    this.hostElement.nativeElement.addEventListener('click', this.onCaptureClick, {
+      capture: true,
+    });
     this.scheduleTodayRefresh();
   }
 
   ngOnDestroy() {
+    this.hostElement.nativeElement.removeEventListener('click', this.onCaptureClick, {
+      capture: true,
+    });
     if (this.todayTimer !== null) {
       clearTimeout(this.todayTimer);
       this.todayTimer = null;
@@ -396,10 +419,8 @@ export class DatePickerComponent implements OnChanges, OnDestroy, OnInit {
     });
   }
 
-  protected onTriggerClick(event: Event): void {
-    this.scrollTriggerIntoViewIfNeeded(
-      event.currentTarget instanceof Element ? event.currentTarget : null,
-    );
+  protected onPopoverStateChanged(state: 'open' | 'closed'): void {
+    this.popoverOpen.set(state === 'open');
   }
 
   /**

@@ -119,6 +119,26 @@ describe('DatePickerComponent trigger semantics', () => {
     expect(document.querySelector('.date-picker-panel')).toBeTruthy();
   });
 
+  it('does not scroll the trigger when clicking it to close', async () => {
+    fixture.componentInstance.open();
+    fixture.detectChanges();
+    // Brain settles its open phase after render; a real user click to
+    // close always lands long after this point.
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
+    fixture.detectChanges();
+
+    const trigger = fixture.debugElement.query(By.css('.date-picker-trigger'))
+      .nativeElement as HTMLElement;
+    const scrollSpy = spyOn(trigger, 'scrollIntoView');
+
+    trigger.click();
+    fixture.detectChanges();
+
+    expect(scrollSpy).not.toHaveBeenCalled();
+  });
+
   it('leaves the trigger unmarked by default', () => {
     const trigger = fixture.debugElement.query(By.css('.date-picker-trigger'));
 
