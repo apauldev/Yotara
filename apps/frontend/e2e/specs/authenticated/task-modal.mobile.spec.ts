@@ -1012,9 +1012,26 @@ test.describe('Capture bar on mobile', () => {
     // Playwright's actionability scroll centers the trigger in the
     // viewport, which makes CDK reposition the panel over it at this
     // height and the click lands on the panel instead. A real tap does
-    // not scroll ahead of the click.
+    // not scroll ahead of the click. Guard the force with a hit test so
+    // a positioning regression that genuinely covers the trigger (where
+    // a real tap would land on the panel) still fails here.
     await panel.locator('.date-picker-trigger, .date-picker-nav').first().waitFor();
-    await page.locator('.capture-date-picker .date-picker-trigger').click({ force: true });
+    const trigger = page.locator('.capture-date-picker .date-picker-trigger');
+    const triggerBox = await trigger.boundingBox();
+    expect(triggerBox).toBeTruthy();
+    const triggerHit = await page.evaluate(
+      (point) => {
+        const hit = document.elementFromPoint(point.x, point.y);
+        const target = document.querySelector('.capture-date-picker .date-picker-trigger');
+        return !!target && !!hit && target.contains(hit);
+      },
+      {
+        x: triggerBox!.x + triggerBox!.width / 2,
+        y: triggerBox!.y + triggerBox!.height / 2,
+      },
+    );
+    expect(triggerHit, 'panel must not cover the date-picker trigger').toBe(true);
+    await trigger.click({ force: true });
     await expect(page.locator('.date-picker-panel')).toHaveCount(0);
   });
 
