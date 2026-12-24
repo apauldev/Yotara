@@ -1026,17 +1026,19 @@ test.describe('Capture bar on mobile', () => {
         async () =>
           page.evaluate(() => {
             const target = document.querySelector('.capture-date-picker .date-picker-trigger');
-            if (!target) return false;
+            if (!target) return 'no-trigger';
             const rect = target.getBoundingClientRect();
             const hit = document.elementFromPoint(
               rect.left + rect.width / 2,
               rect.top + rect.height / 2,
             );
-            return !!hit && target.contains(hit);
+            if (hit && target.contains(hit)) return 'trigger-hit';
+            const hitDesc = hit ? `${hit.tagName}.${hit.className}` : 'none';
+            return `hit=${hitDesc} rectTop=${rect.top} rectBottom=${rect.bottom}`;
           }),
         { message: 'panel must not cover the date-picker trigger', timeout: 5000 },
       )
-      .toBe(true);
+      .toBe('trigger-hit');
     await trigger.click({ force: true });
     await expect(page.locator('.date-picker-panel')).toHaveCount(0);
   });
