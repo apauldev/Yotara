@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.106.5](https://github.com/apauldev/Yotara/compare/v0.106.4...v0.106.5) (2026-12-25)
+
+
+### Bug Fixes
+
+* **frontend:** seed today's date when creating a task from Today ([d07989e](https://github.com/apauldev/Yotara/commit/d07989eda4f061d92de20431866852a6164599bd))
+
 ## [0.106.4](https://github.com/apauldev/Yotara/compare/v0.106.3...v0.106.4) (2026-12-24)
 
 
