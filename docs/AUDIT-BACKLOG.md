@@ -58,7 +58,6 @@ Consolidated open items from Yotara's security, launch-hardening, code-quality, 
 
 ### 4.1 Core Task Flow & Capture
 - [ ] **1-click completion by default:** Change `PreferencesStore.skipCompleteConfirm` default from `false` to `true` (retaining the Undo toast~~; clarifying the inverted Settings toggle label~~ — Settings toggle already reads `"Ask before completing tasks"`).
-- [ ] **Preserve view context on FAB create:** In `task-list-page.component.ts`, `openCreateTaskModal()` passes no arguments, causing tasks created via `+` FAB on **Today** to land in Inbox without today's date. Seed `today` (~~selected Calendar date on Calendar already wired via `calendar-header` "New task" button~~).
 - [ ] **Quick capture on Today & Upcoming:** Mount `<app-capture-bar>` on Today and Upcoming views (currently restricted to `@if (viewMode() === 'inbox')`).
 - [ ] **Subtasks & Markdown ergonomics:** ~~Allow continuous subtask entry without closing the inline input after one item~~ (done for draft subtasks in `personal-task-modal.component.ts`), add collapsible subtasks in list views, and add `Cmd/Ctrl+B`, `Cmd/Ctrl+I`, `Cmd/Ctrl+K` shortcuts in `markdown-editor.component.ts`.
 - [ ] **Calendar clarity:** Show a clear cursor/tooltip explaining why recurring tasks cannot be dragged, and consider showing completed tasks on past calendar days by default (Calendar Logbook; an opt-in `"Show done"` toggle via `showDoneCalendar` already exists, default `false`).

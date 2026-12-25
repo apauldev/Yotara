@@ -1159,6 +1159,63 @@ describe('TaskListPageComponent', () => {
       expect(fab).toBeTruthy();
       expect(fab.nativeElement.getAttribute('aria-label')).toBe('Quick add task');
     });
+
+    it('seeds today as a manual due date when clicked on Today', () => {
+      mockActivatedRoute.queryParamMap = of(new Map([['view', 'today']]));
+      const fixture = TestBed.createComponent(TaskListPageComponent);
+      fixture.detectChanges();
+
+      const workspace = fixture.componentInstance['workspace']();
+      if (!workspace) {
+        fail('Expected workspace');
+        return;
+      }
+      const openSpy = spyOn(workspace, 'openCreateTaskModal');
+      const expectedDate = startOfToday().toISODate();
+      if (!expectedDate) {
+        fail('Expected ISO date for today');
+        return;
+      }
+
+      fixture.debugElement.query(By.css('.fab')).nativeElement.click();
+
+      expect(openSpy).toHaveBeenCalledOnceWith(undefined, {
+        value: expectedDate,
+        dueTime: null,
+        source: 'manual',
+        matchedText: null,
+        matchStart: null,
+        matchEnd: null,
+      });
+    });
+
+    it('leaves creation arguments unset on Inbox, Upcoming, and filtered Today views', () => {
+      const views: [string, string][][] = [
+        [['view', 'inbox']],
+        [['view', 'upcoming']],
+        [
+          ['view', 'today'],
+          ['priority', 'high'],
+        ],
+      ];
+      for (const params of views) {
+        mockActivatedRoute.queryParamMap = of(new Map(params));
+        const fixture = TestBed.createComponent(TaskListPageComponent);
+        fixture.detectChanges();
+
+        const workspace = fixture.componentInstance['workspace']();
+        if (!workspace) {
+          fail('Expected workspace');
+          return;
+        }
+        const openSpy = spyOn(workspace, 'openCreateTaskModal');
+
+        fixture.debugElement.query(By.css('.fab')).nativeElement.click();
+
+        expect(openSpy).toHaveBeenCalledOnceWith();
+        fixture.destroy();
+      }
+    });
   });
 
   describe('Task limit notice', () => {
@@ -1240,8 +1297,20 @@ describe('TaskListPageComponent', () => {
         return;
       }
       const openSpy = spyOn(workspace, 'openCreateTaskModal');
+      const expectedDate = startOfToday().toISODate();
+      if (!expectedDate) {
+        fail('Expected ISO date for today');
+        return;
+      }
       coordinator.trigger(jasmine.createSpy('fallback'));
-      expect(openSpy).toHaveBeenCalledTimes(1);
+      expect(openSpy).toHaveBeenCalledOnceWith(undefined, {
+        value: expectedDate,
+        dueTime: null,
+        source: 'manual',
+        matchedText: null,
+        matchStart: null,
+        matchEnd: null,
+      });
     });
   });
 });
