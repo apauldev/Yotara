@@ -9,6 +9,17 @@ export interface DueDateDraft {
   matchEnd: number | null;
 }
 
+export function createManualDueDateDraft(value: string): DueDateDraft {
+  return {
+    value,
+    dueTime: null,
+    source: 'manual',
+    matchedText: null,
+    matchStart: null,
+    matchEnd: null,
+  };
+}
+
 export function createEmptyDueDateDraft(): DueDateDraft {
   return {
     value: '',

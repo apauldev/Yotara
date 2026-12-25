@@ -42,6 +42,7 @@ import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { faPlus, faSun, faCalendarDay, faInbox, faTag } from '@fortawesome/free-solid-svg-icons';
 import { parseTaskCommand } from '../../utils/task-command-parser';
 import { taskCreationNotification } from '../../utils/task-creation-notification';
+import { createManualDueDateDraft } from '../../utils/due-date-draft';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { sortAndPaginate, sortTasks, TaskSortOption } from '../../../../shared/utils/task-sort';
 import { TaskListViewMode, InsightType } from './types';
@@ -610,6 +611,13 @@ export class TaskListPageComponent implements OnInit {
 
   // --- Shared Actions ---
   protected openCreateTaskModal() {
+    if (this.viewMode() === 'today' && !this.hasTaskFilters()) {
+      const today = startOfToday().toISODate();
+      if (today) {
+        this.workspace()?.openCreateTaskModal(undefined, createManualDueDateDraft(today));
+        return;
+      }
+    }
     this.workspace()?.openCreateTaskModal();
   }
 

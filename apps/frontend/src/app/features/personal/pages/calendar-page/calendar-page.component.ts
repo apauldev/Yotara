@@ -51,7 +51,7 @@ import {
   weekStart,
   type CalendarRescheduleRequest,
 } from '../../utils/calendar-view';
-import type { DueDateDraft } from '../../utils/due-date-draft';
+import { createManualDueDateDraft } from '../../utils/due-date-draft';
 import { notifyTaskCompleted } from '../../utils/task-completion-notice';
 
 /** Drop optimistic ids once the refreshed data no longer contains them. */
@@ -571,17 +571,6 @@ export class CalendarPageComponent {
   }
 
   private openCreateFor(date: string): void {
-    this.workspace()?.openCreateTaskModal(undefined, this.dateDraftFor(date));
-  }
-
-  private dateDraftFor(date: string): DueDateDraft {
-    return {
-      value: date,
-      dueTime: null,
-      source: 'manual',
-      matchedText: null,
-      matchStart: null,
-      matchEnd: null,
-    };
+    this.workspace()?.openCreateTaskModal(undefined, createManualDueDateDraft(date));
   }
 }
