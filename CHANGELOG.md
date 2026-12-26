@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.106.7](https://github.com/apauldev/Yotara/compare/v0.106.6...v0.106.7) (2026-12-26)
+
+
+### Chores
+
+* **deps-dev:** bump @types/node from 22.19.13 to 26.6.12 ([#543](https://github.com/apauldev/Yotara/issues/543)) ([b00228b](https://github.com/apauldev/Yotara/commit/b00228ba34ee014ef465aa1b4a1fe0a9f6c3578f))
+* **deps:** bump actions/setup-node from 7.1.0 to 7.2.0 ([#508](https://github.com/apauldev/Yotara/issues/508)) ([241b5de](https://github.com/apauldev/Yotara/commit/241b5de8f38bd88c106b5fc20631aec95e31bdf0))
+* **deps:** bump tailwind-merge from 3.6.0 to 3.7.3 ([#512](https://github.com/apauldev/Yotara/issues/512)) ([cd1bea6](https://github.com/apauldev/Yotara/commit/cd1bea622c21689aa5cd275ccd2bf1b293d79b1f))
+
 ## [0.106.6](https://github.com/apauldev/Yotara/compare/v0.106.5...v0.106.6) (2026-12-26)
 
 
