@@ -341,6 +341,24 @@ The project still has a high single-maintainer concentration. This is less a
 code smell than a continuity risk. Documentation, small well-scoped Issues,
 and reviewable changes are the best current mitigation.
 
+### 5. `katex` and `marked-katex-extension` must remain installed for `ngx-markdown`
+
+Yotara does not enable KaTeX math rendering (`provideMarkdown()` is called with
+no options and no template sets `[katex]`), and both packages have zero source
+references. They are still required `devDependencies` in
+`apps/frontend/package.json` because `ngx-markdown` dynamically runs
+`import(/* @vite-ignore */ 'marked-katex-extension')`, which Angular's esbuild
+step downlevels to a multiline `yield import(\n  /* @vite-ignore */\n  "marked-katex-extension"\n)`
+that breaks `vite:import-analysis` under `ng serve` (crashing `/login` in local
+dev and E2E). `marked-katex-extension` in turn statically calls
+`require('katex')`, and the legacy Webpack Karma builder also tried to resolve
+both statically. Do not remove either package until `ngx-markdown` is replaced
+(e.g. with direct `marked` + `DOMPurify`) or the dev server stops failing on
+that import. Note also that `marked-katex-extension@5.1.10` declares
+`peerDependencies.katex: '>=0.16 <0.18'`, so avoid bumping `katex` past the
+range `marked-katex-extension` expects without testing `ng serve` (and note
+`katex@0.18.11` was deprecated as accidentally published with breaking changes).
+
 ## Architectural themes
 
 The architectural implications behind current work. Issue numbers deliberately
