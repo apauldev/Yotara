@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.106.6](https://github.com/apauldev/Yotara/compare/v0.106.5...v0.106.6) (2026-12-26)
+
+
+### Chores
+
+* **frontend:** remove unused @tailwindcss/upgrade, align Karma with application builder ([#561](https://github.com/apauldev/Yotara/issues/561)) ([4aacabf](https://github.com/apauldev/Yotara/commit/4aacabfb0d6d780003037e341ab5a438affee18d)), closes [#548](https://github.com/apauldev/Yotara/issues/548)
+
 ## [0.106.5](https://github.com/apauldev/Yotara/compare/v0.106.4...v0.106.5) (2026-12-25)
 
 
