@@ -38,6 +38,10 @@ not sure where something belongs, this table is the answer.
 
 Active implementation specs are created on demand when starting work; completed or retired specs are removed or consolidated into [AUDIT-BACKLOG.md](./AUDIT-BACKLOG.md) and [ROADMAP-TODO.md](./ROADMAP-TODO.md).
 
+| Document | Owns | Audience | Status |
+|:---|:---|:---|:---|
+| [mcp-integration-plan.md](./plans/mcp-integration-plan.md) | Phased plan for Personal Access Tokens, `user.timezone`, `user.mcpEnabled`, and stateless Streamable HTTP MCP server (`/mcp`) | Contributors, maintainers | Ready |
+
 ## At the repository root
 
 | Document | Owns | Audience |

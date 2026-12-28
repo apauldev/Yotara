@@ -33,7 +33,7 @@ Consolidated backlog of unbuilt features, performance work, and UI polish items 
 - [ ] **Phase 4 — Cross-user concurrency & export polish:** Validate SQLite write contention under small-team polling and include assignee/comments in exports where appropriate.
 - [ ] **Optional future team/power extensions (pick if wanted):**
   - [ ] Optional list/board toggle on projects (fixed status columns, no custom workflows).
-  - [ ] Personal API tokens & webhooks (`task.created`, `task.completed`, `task.assigned`).
+  - [ ] Personal API tokens & webhooks (`task.created`, `task.completed`, `task.assigned`) — PAT & MCP implementation plan in [docs/plans/mcp-integration-plan.md](./plans/mcp-integration-plan.md).
 
 ---
 
