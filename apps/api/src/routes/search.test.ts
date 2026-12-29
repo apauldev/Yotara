@@ -676,6 +676,73 @@ test('search isolates projects, labels, and completed tasks across users (IDOR)'
   assert.equal(attackerRes.json().labels.length, 0);
 });
 
+test('search enforces PAT scopes at SQL layer and rejects calendar-only tokens', async () => {
+  const app = await getApp();
+  const { createApiTokenForOwner } = await import('../services/api-token-service.js');
+  const { auth } = await import('../lib/auth.js');
+
+  const email = `search-scope-${randomUUID()}@example.com`;
+  const signUpRes = await auth.api.signUpEmail({
+    body: { email, password: 'Password123!', name: 'Scope User' },
+    asResponse: true,
+  });
+  assert.equal(signUpRes.status, 200);
+  const cookie = signUpRes.headers.get('set-cookie');
+  assert.ok(cookie);
+  const userId = ((await signUpRes.json()) as { user: { id: string } }).user.id;
+
+  const secretWord = `secretscope${randomUUID().slice(0, 8)}`;
+  const proj = await createProject(app, cookie, { name: `${secretWord}-project` });
+  const lbl = await createLabel(app, cookie, { name: `${secretWord}-label` });
+  const task = await createTask(app, cookie, {
+    title: `${secretWord} task`,
+    projectId: proj.id,
+  });
+  await attachLabel(app, cookie, task.id, lbl.id);
+
+  const tasksOnly = createApiTokenForOwner(userId, {
+    name: 'Tasks only',
+    scopes: ['tasks:read'],
+  });
+  const calendarOnly = createApiTokenForOwner(userId, {
+    name: 'Calendar only',
+    scopes: ['calendar:read'],
+  });
+
+  const denied = await app.inject({
+    method: 'GET',
+    url: `/tasks/search?q=${secretWord}`,
+    headers: { authorization: `Bearer ${calendarOnly.secret}` },
+  });
+  assert.equal(denied.statusCode, 403);
+
+  const tasksOnlyRes = await app.inject({
+    method: 'GET',
+    url: `/tasks/search?q=${secretWord}&completed=all`,
+    headers: { authorization: `Bearer ${tasksOnly.secret}` },
+  });
+  assert.equal(tasksOnlyRes.statusCode, 200);
+  const body = tasksOnlyRes.json();
+  assert.equal(body.projects.length, 0);
+  assert.equal(body.labels.length, 0);
+  assert.equal(body.tasks.length, 1);
+  assert.equal(body.tasks[0].project, null);
+  assert.deepEqual(body.tasks[0].matchReasons, ['title']);
+  assert.deepEqual(body.tasks[0].task.labels, []);
+
+  // Probing purely by project/label name yields zero task hits.
+  const projOnlyWord = `projprobe${randomUUID().slice(0, 8)}`;
+  const proj2 = await createProject(app, cookie, { name: projOnlyWord });
+  await createTask(app, cookie, { title: 'Unremarkable task', projectId: proj2.id });
+  const probeRes = await app.inject({
+    method: 'GET',
+    url: `/tasks/search?q=${projOnlyWord}&completed=all`,
+    headers: { authorization: `Bearer ${tasksOnly.secret}` },
+  });
+  assert.equal(probeRes.statusCode, 200);
+  assert.equal(probeRes.json().tasks.length, 0);
+});
+
 test('cleanup shared search test database', async () => {
   if (sharedDbFile) {
     rmSync(sharedDbFile, { force: true });

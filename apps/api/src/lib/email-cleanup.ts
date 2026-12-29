@@ -40,6 +40,7 @@ export function cleanupUnverifiedAccounts(): number {
     return 0;
   }
 
+  const deleteApiTokens = sqlite.prepare(`DELETE FROM api_tokens WHERE user_id = ?`);
   const deleteSessions = sqlite.prepare(`DELETE FROM session WHERE userId = ?`);
   const deleteAccounts = sqlite.prepare(`DELETE FROM account WHERE userId = ?`);
   const deleteProjects = sqlite.prepare(`DELETE FROM projects WHERE owner_id = ?`);
@@ -51,6 +52,7 @@ export function cleanupUnverifiedAccounts(): number {
   sqlite.exec('BEGIN IMMEDIATE');
   try {
     for (const user of staleUsers) {
+      deleteApiTokens.run(user.id);
       deleteSessions.run(user.id);
       deleteAccounts.run(user.id);
       deleteProjects.run(user.id);

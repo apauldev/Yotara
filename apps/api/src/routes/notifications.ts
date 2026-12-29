@@ -36,6 +36,7 @@ export default async function notificationRoutes(fastify: FastifyInstance) {
   }>(
     '/notifications',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['notifications'],
         summary: 'List notifications',
@@ -71,6 +72,7 @@ export default async function notificationRoutes(fastify: FastifyInstance) {
   fastify.get<{ Querystring: { tz?: string }; Reply: { count: number } | { message: string } }>(
     '/notifications/unread-count',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['notifications'],
         summary: 'Get unread notification count',
@@ -114,6 +116,7 @@ export default async function notificationRoutes(fastify: FastifyInstance) {
   }>(
     '/notifications/scan',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['notifications'],
         summary: 'Materialize due and overdue reminders',
@@ -154,6 +157,7 @@ export default async function notificationRoutes(fastify: FastifyInstance) {
   }>(
     '/notifications/next-due',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['notifications'],
         summary: 'Get the next scheduled due-time reminder',
@@ -192,6 +196,7 @@ export default async function notificationRoutes(fastify: FastifyInstance) {
   fastify.patch<{ Reply: { ok: true } | { message: string } }>(
     '/notifications/read-all',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['notifications'],
         summary: 'Mark all notifications as read',
@@ -222,6 +227,7 @@ export default async function notificationRoutes(fastify: FastifyInstance) {
   fastify.patch<{ Params: { id: string }; Reply: Notification | { message: string } }>(
     '/notifications/:id/read',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['notifications'],
         summary: 'Mark notification as read',
@@ -260,6 +266,7 @@ export default async function notificationRoutes(fastify: FastifyInstance) {
   fastify.delete<{ Reply: { ok: true } | { message: string } }>(
     '/notifications/read',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['notifications'],
         summary: 'Clear all read notifications',

@@ -9,7 +9,10 @@ import { normalizeAvatarImage } from '../lib/avatar.js';
 import { mcpServerEnabled } from '../lib/mcp-config.js';
 import { normalizeStarterContent, type NormalizedStarterContent } from '../lib/starter-content.js';
 import { resolveIanaTimezone } from '../lib/timezone.js';
-import requireAuthenticatedUser, { requireFreshSession } from '../plugins/auth-required.js';
+import requireAuthenticatedUser, {
+  requireFreshSession,
+  requireSessionOnly,
+} from '../plugins/auth-required.js';
 import { createUserRateLimit } from '../plugins/user-rate-limit.js';
 import { toPublicUser } from '../lib/public-user.js';
 import { seedDefaultLabelsForOwner } from '../services/label-service.js';
@@ -27,6 +30,7 @@ export default async function meRoutes(fastify: FastifyInstance) {
   fastify.get(
     '/me',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['auth'],
         summary: 'Get the current authenticated user',
@@ -58,6 +62,7 @@ export default async function meRoutes(fastify: FastifyInstance) {
   fastify.get(
     '/me/counts',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['auth'],
         summary: 'Get counts of data that will be deleted with the account',
@@ -122,6 +127,7 @@ export default async function meRoutes(fastify: FastifyInstance) {
   }>(
     '/me',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['auth'],
         summary: 'Update the current authenticated user',
@@ -241,6 +247,7 @@ export default async function meRoutes(fastify: FastifyInstance) {
   }>(
     '/me/password/set',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['auth'],
         summary: 'Set a new password after email verification (no current password required)',
@@ -308,10 +315,12 @@ export default async function meRoutes(fastify: FastifyInstance) {
   }>(
     '/me',
     {
+      config: { tokenAuth: 'session-only' },
       // Must not use config.rateLimit: that replaces the global IP limiter on
-      // this route. Fresh-session check runs before the per-user limiter so
-      // stale-session 403s do not burn deletion quota.
-      preHandler: [requireFreshSession, deleteAccountRateLimit],
+      // this route. requireSessionOnly runs before requireFreshSession so PATs
+      // receive 403 (not 401 from unset sessionCreatedAt), and fresh-session
+      // checks run before the per-user limiter so stale 403s do not burn quota.
+      preHandler: [requireSessionOnly, requireFreshSession, deleteAccountRateLimit],
       schema: withJsonResponse({
         tags: ['auth'],
         summary: 'Permanently delete the current user account and all data',

@@ -438,3 +438,77 @@ test('rejected cross-site requests do not consume rate-limit quota', async () =>
     await ctx.cleanup();
   }
 });
+
+test('Bearer CSRF exemption skips missing-origin and cross-site Fetch Metadata on API routes but never on /auth/*', async () => {
+  const ctx = await createTestApp({ requireOrigin: true });
+  try {
+    const email = `csrf-bearer-${randomUUID()}@example.com`;
+    await signUpAndGetCookie(email);
+
+    // Originless Bearer request with Sec-Fetch-Site: cross-site passes CSRF and reaches auth (401 on invalid token).
+    const bearerApi = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: {
+        authorization: 'Bearer yt_pat_not_a_real_token_value',
+        'sec-fetch-site': 'cross-site',
+      },
+      payload: { title: 'Should hit auth', simpleMode: true },
+    });
+    assert.equal(bearerApi.statusCode, 401);
+
+    // Bearer request carrying a disallowed Origin is still rejected with 403.
+    const bearerEvilOrigin = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: {
+        authorization: 'Bearer yt_pat_not_a_real_token_value',
+        origin: EVIL_ORIGIN,
+      },
+      payload: { title: 'Evil origin', simpleMode: true },
+    });
+    assert.equal(bearerEvilOrigin.statusCode, 403);
+
+    // /auth/* is NEVER exempted even with a Bearer header.
+    const authWithBearer = await ctx.app.inject({
+      method: 'POST',
+      url: '/auth/sign-in/email',
+      headers: {
+        authorization: 'Bearer yt_pat_not_a_real_token_value',
+        'sec-fetch-site': 'cross-site',
+      },
+      payload: { email, password: TEST_PASSWORD },
+    });
+    assert.equal(authWithBearer.statusCode, 403);
+
+    const authEncodedWithBearer = await ctx.app.inject({
+      method: 'POST',
+      url: '/%61uth/sign-in/email',
+      headers: {
+        authorization: 'Bearer yt_pat_not_a_real_token_value',
+      },
+      payload: { email, password: TEST_PASSWORD },
+    });
+    assert.equal(authEncodedWithBearer.statusCode, 403);
+
+    // Unauthenticated POST /mcp without Origin/Referer passes CSRF (404 until PR 4 mounts /mcp),
+    // while an evil Origin on POST /mcp is rejected with 403.
+    const mcpNoOrigin = await ctx.app.inject({
+      method: 'POST',
+      url: '/mcp',
+      headers: { 'sec-fetch-site': 'cross-site' },
+      payload: {},
+    });
+    assert.notEqual(mcpNoOrigin.statusCode, 403);
+
+    const mcpEvilOrigin = await ctx.app.inject({
+      method: 'POST',
+      url: '/mcp',
+      headers: { origin: EVIL_ORIGIN },
+      payload: {},
+    });
+    assert.equal(mcpEvilOrigin.statusCode, 403);
+  } finally {
+    await ctx.cleanup();
+  }
+});

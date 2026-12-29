@@ -266,6 +266,30 @@ const SQLITE_BOOTSTRAP_SQL = `
 
   CREATE UNIQUE INDEX IF NOT EXISTS idx_import_runs_user_key
     ON import_runs(user_id, idempotency_key);
+
+  CREATE TABLE IF NOT EXISTS api_tokens (
+    id TEXT PRIMARY KEY NOT NULL,
+    user_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    token_prefix TEXT NOT NULL,
+    token_hash TEXT NOT NULL,
+    scopes TEXT NOT NULL,
+    last_used_at TEXT,
+    expires_at TEXT,
+    revoked_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
+  );
+
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_api_tokens_token_hash
+    ON api_tokens(token_hash);
+
+  CREATE INDEX IF NOT EXISTS idx_api_tokens_user_id
+    ON api_tokens(user_id);
+
+  CREATE INDEX IF NOT EXISTS idx_api_tokens_expires_at
+    ON api_tokens(expires_at);
 `;
 
 function normalizeTextTimestamp(value: unknown, fallback: string): string {

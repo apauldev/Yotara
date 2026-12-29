@@ -13,5 +13,14 @@ export default async function corsPlugin(fastify: FastifyInstance) {
     origin: origins,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'Accept',
+      'MCP-Protocol-Version',
+      'Mcp-Method',
+      'Mcp-Name',
+    ],
+    exposedHeaders: ['WWW-Authenticate'],
   });
 }

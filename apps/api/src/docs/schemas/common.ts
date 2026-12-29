@@ -55,6 +55,7 @@ export const apiErrorSchema = {
 } as const;
 
 export const authCookieSecurity = [{ cookieAuth: [] }] as const;
+export const authSessionOrBearerSecurity = [{ cookieAuth: [] }, { bearerAuth: [] }] as const;
 
 export function errorResponseSchema(
   description: string,

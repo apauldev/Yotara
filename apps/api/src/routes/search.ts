@@ -1,6 +1,10 @@
 import type { FastifyInstance } from 'fastify';
 import type { SearchResponse } from '@yotara/shared';
-import { errorResponseSchema, withJsonResponse } from '../docs/openapi.js';
+import {
+  authSessionOrBearerSecurity,
+  errorResponseSchema,
+  withJsonResponse,
+} from '../docs/openapi.js';
 import { UnauthorizedError } from '../lib/app-error.js';
 import requireAuthenticatedUser from '../plugins/auth-required.js';
 import { ALL_SEARCH_SECTIONS, searchForOwner } from '../services/search-service.js';
@@ -19,13 +23,19 @@ export default async function searchRoutes(fastify: FastifyInstance) {
   }>(
     '/tasks/search',
     {
+      config: {
+        tokenAuth: {
+          scopes: ['tasks:read', 'projects:read', 'labels:read'],
+          mode: 'any',
+        },
+      },
       schema: withJsonResponse({
         tags: ['tasks'],
         summary: 'Search tasks, projects, and labels',
         description:
           'Full-text search across task titles, descriptions, project names, ' +
           'and label names. Results are sorted by relevance score.',
-        security: [{ cookieAuth: [] }],
+        security: authSessionOrBearerSecurity,
         querystring: {
           type: 'object',
           properties: {
@@ -92,7 +102,16 @@ export default async function searchRoutes(fastify: FastifyInstance) {
         throw new UnauthorizedError();
       }
 
-      return searchForOwner(request.userId, request.query, ALL_SEARCH_SECTIONS);
+      const allowed =
+        request.authMethod === 'token'
+          ? {
+              tasks: request.tokenScopes?.has('tasks:read') ?? false,
+              projects: request.tokenScopes?.has('projects:read') ?? false,
+              labels: request.tokenScopes?.has('labels:read') ?? false,
+            }
+          : ALL_SEARCH_SECTIONS;
+
+      return searchForOwner(request.userId, request.query, allowed);
     },
   );
 }

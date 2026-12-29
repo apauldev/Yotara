@@ -7,6 +7,7 @@ import type {
 } from '@yotara/shared';
 import {
   authCookieSecurity,
+  authSessionOrBearerSecurity,
   errorResponseSchema,
   idParamSchema,
   withJsonResponse,
@@ -27,10 +28,11 @@ export default async function sectionRoutes(fastify: FastifyInstance) {
   fastify.get<{ Params: { projectId: string }; Reply: ProjectSection[] | { message: string } }>(
     '/projects/:projectId/sections',
     {
+      config: { tokenAuth: { scopes: ['projects:read'] } },
       schema: withJsonResponse({
         tags: ['project-sections'],
         summary: 'List sections for a project',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         params: {
           type: 'object',
           required: ['projectId'],
@@ -68,10 +70,11 @@ export default async function sectionRoutes(fastify: FastifyInstance) {
   }>(
     '/projects/:projectId/sections',
     {
+      config: { tokenAuth: { scopes: ['projects:write'] } },
       schema: withJsonResponse({
         tags: ['project-sections'],
         summary: 'Create a project section',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         params: {
           type: 'object',
           required: ['projectId'],
@@ -113,10 +116,11 @@ export default async function sectionRoutes(fastify: FastifyInstance) {
   }>(
     '/sections/reorder',
     {
+      config: { tokenAuth: { scopes: ['projects:write'] } },
       schema: withJsonResponse({
         tags: ['project-sections'],
         summary: 'Reorder project sections',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         body: { $ref: 'ReorderProjectSectionsDto#' },
         response: {
           200: {
@@ -158,10 +162,11 @@ export default async function sectionRoutes(fastify: FastifyInstance) {
   }>(
     '/sections/:id',
     {
+      config: { tokenAuth: { scopes: ['projects:write'] } },
       schema: withJsonResponse({
         tags: ['project-sections'],
         summary: 'Rename or reorder a project section',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         params: idParamSchema('Section identifier'),
         body: { $ref: 'UpdateProjectSectionDto#' },
         response: {
@@ -197,6 +202,7 @@ export default async function sectionRoutes(fastify: FastifyInstance) {
   fastify.delete<{ Params: { id: string }; Reply: { success: boolean } | { message: string } }>(
     '/sections/:id',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['project-sections'],
         summary: 'Delete a project section and unsection its tasks',

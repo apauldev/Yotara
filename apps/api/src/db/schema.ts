@@ -1,4 +1,5 @@
 import {
+  index,
   integer,
   primaryKey,
   sqliteTable,
@@ -275,6 +276,30 @@ export const importRuns = sqliteTable(
   (table) => [uniqueIndex('idx_import_runs_user_key').on(table.userId, table.idempotencyKey)],
 );
 
+export const apiTokens = sqliteTable(
+  'api_tokens',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    tokenPrefix: text('token_prefix').notNull(),
+    tokenHash: text('token_hash').notNull(),
+    scopes: text('scopes').notNull(),
+    lastUsedAt: text('last_used_at'),
+    expiresAt: text('expires_at'),
+    revokedAt: text('revoked_at'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [
+    uniqueIndex('idx_api_tokens_token_hash').on(table.tokenHash),
+    index('idx_api_tokens_user_id').on(table.userId),
+    index('idx_api_tokens_expires_at').on(table.expiresAt),
+  ],
+);
+
 export type DbNotification = typeof notifications.$inferSelect;
 export type NewDbNotification = typeof notifications.$inferInsert;
 export type DbTask = typeof tasks.$inferSelect;
@@ -285,3 +310,5 @@ export type DbCalendarSource = typeof calendarSources.$inferSelect;
 export type NewDbCalendarSource = typeof calendarSources.$inferInsert;
 export type DbCalendarEvent = typeof calendarEvents.$inferSelect;
 export type NewDbCalendarEvent = typeof calendarEvents.$inferInsert;
+export type DbApiToken = typeof apiTokens.$inferSelect;
+export type NewDbApiToken = typeof apiTokens.$inferInsert;

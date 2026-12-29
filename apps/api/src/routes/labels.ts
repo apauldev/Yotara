@@ -6,7 +6,12 @@ import type {
   MergeLabelDto,
   UpdateLabelDto,
 } from '@yotara/shared';
-import { authCookieSecurity, errorResponseSchema, withJsonResponse } from '../docs/openapi.js';
+import {
+  authCookieSecurity,
+  authSessionOrBearerSecurity,
+  errorResponseSchema,
+  withJsonResponse,
+} from '../docs/openapi.js';
 import { UnauthorizedError } from '../lib/app-error.js';
 import { sendNotFound } from '../lib/api-errors.js';
 import requireAuthenticatedUser from '../plugins/auth-required.js';
@@ -24,10 +29,11 @@ export default async function labelRoutes(fastify: FastifyInstance) {
   fastify.get<{ Reply: Label[] | { message: string } }>(
     '/labels',
     {
+      config: { tokenAuth: { scopes: ['labels:read'] } },
       schema: withJsonResponse({
         tags: ['labels'],
         summary: 'List labels',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         response: {
           200: {
             description: 'Labels for the authenticated user',
@@ -53,10 +59,11 @@ export default async function labelRoutes(fastify: FastifyInstance) {
   fastify.post<{ Body: CreateLabelDto; Reply: Label | { message: string } }>(
     '/labels',
     {
+      config: { tokenAuth: { scopes: ['labels:write'] } },
       schema: withJsonResponse({
         tags: ['labels'],
         summary: 'Create label',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         body: {
           $ref: 'CreateLabelDto#',
         },
@@ -85,10 +92,11 @@ export default async function labelRoutes(fastify: FastifyInstance) {
   }>(
     '/labels/:id',
     {
+      config: { tokenAuth: { scopes: ['labels:write'] } },
       schema: withJsonResponse({
         tags: ['labels'],
         summary: 'Update label',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         params: { type: 'object', required: ['id'], properties: { id: { type: 'string' } } },
         body: { $ref: 'UpdateLabelDto#' },
         response: {
@@ -121,6 +129,7 @@ export default async function labelRoutes(fastify: FastifyInstance) {
   }>(
     '/labels/:id/merge',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['labels'],
         summary: 'Merge a label into another',
@@ -155,6 +164,7 @@ export default async function labelRoutes(fastify: FastifyInstance) {
   fastify.delete<{ Params: { id: string }; Reply: { ok: true } | { message: string } }>(
     '/labels/:id',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['labels'],
         summary: 'Delete label',
