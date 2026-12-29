@@ -107,4 +107,7 @@ grep -q '"Unauthorized"' <<<"$body" || {
   exit 1
 }
 
+check '/mcp' 405 'DELETE' >/dev/null
+check '/api/mcp' 404 'POST' '{}' >/dev/null
+
 printf 'Docker smoke checks passed against %s\n' "$base_url"

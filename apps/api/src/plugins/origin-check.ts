@@ -108,14 +108,15 @@ export function applyOriginCheck(app: FastifyInstance, options: OriginCheckOptio
     const referer = headerValues(request.headers.referer, { splitCommas: false });
     const pathname = normalizedPathname(request.url);
     const isAuthPath = isAuthBridgePath(pathname);
-    const isMcpPost = request.method === 'POST' && pathname === '/mcp';
+    const isMcpEndpoint =
+      pathname === '/mcp' && (request.method === 'POST' || request.method === 'DELETE');
     const hasBearer = hasBearerAuthorization(request.headers.authorization);
 
-    // Non-browser PAT requests and unauthenticated POST /mcp carry no Origin
-    // or Referer. Skip Sec-Fetch-Site and requireOrigin so they reach auth and
-    // receive 401/WWW-Authenticate instead of a misleading 403 CSRF error.
-    // `/auth/*` is never exempted regardless of headers.
-    if (referer === null && !isAuthPath && (hasBearer || isMcpPost)) {
+    // Non-browser PAT requests and unauthenticated POST/DELETE /mcp carry no
+    // Origin or Referer. Skip Sec-Fetch-Site and requireOrigin so they reach
+    // the route and receive 401/WWW-Authenticate or 405 instead of a
+    // misleading 403 CSRF error. `/auth/*` is never exempted.
+    if (referer === null && !isAuthPath && (hasBearer || isMcpEndpoint)) {
       return;
     }
 

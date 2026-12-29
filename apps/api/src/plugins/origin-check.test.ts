@@ -491,8 +491,9 @@ test('Bearer CSRF exemption skips missing-origin and cross-site Fetch Metadata o
     });
     assert.equal(authEncodedWithBearer.statusCode, 403);
 
-    // Unauthenticated POST /mcp without Origin/Referer passes CSRF and reaches
-    // MCP Bearer auth (401 + WWW-Authenticate), while an evil Origin returns 403.
+    // Unauthenticated POST/DELETE /mcp without Origin/Referer pass CSRF and
+    // reach the route (401 + WWW-Authenticate / 405 Allow: POST), while an
+    // evil Origin returns 403.
     const mcpNoOrigin = await ctx.app.inject({
       method: 'POST',
       url: '/mcp',
@@ -501,6 +502,21 @@ test('Bearer CSRF exemption skips missing-origin and cross-site Fetch Metadata o
     });
     assert.equal(mcpNoOrigin.statusCode, 401);
     assert.match(String(mcpNoOrigin.headers['www-authenticate']), /^Bearer /);
+
+    const mcpDeleteNoOrigin = await ctx.app.inject({
+      method: 'DELETE',
+      url: '/mcp',
+      headers: { 'sec-fetch-site': 'cross-site' },
+    });
+    assert.equal(mcpDeleteNoOrigin.statusCode, 405);
+    assert.equal(mcpDeleteNoOrigin.headers['allow'], 'POST');
+
+    const mcpDeleteEvilOrigin = await ctx.app.inject({
+      method: 'DELETE',
+      url: '/mcp',
+      headers: { origin: EVIL_ORIGIN },
+    });
+    assert.equal(mcpDeleteEvilOrigin.statusCode, 403);
 
     const mcpEvilOrigin = await ctx.app.inject({
       method: 'POST',
