@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { ApiTokenScope } from '@yotara/shared';
 import { fromNodeHeaders } from 'better-auth/node';
+import { extractBearerToken } from '../lib/api-token.js';
 import { auth } from '../lib/auth.js';
 import {
   SESSION_NOT_FRESH_MESSAGE,
@@ -33,25 +34,6 @@ declare module 'fastify' {
   interface FastifyContextConfig {
     tokenAuth?: TokenAuthPolicy;
   }
-}
-
-const BEARER_HEADER_PATTERN = /^Bearer(?:\s+(.*))?$/i;
-
-function extractBearerToken(authorization: string | string[] | undefined): {
-  present: boolean;
-  token: string;
-} {
-  if (authorization === undefined) {
-    return { present: false, token: '' };
-  }
-  if (typeof authorization !== 'string') {
-    return { present: true, token: '' };
-  }
-  const match = BEARER_HEADER_PATTERN.exec(authorization.trim());
-  if (!match) {
-    return { present: false, token: '' };
-  }
-  return { present: true, token: (match[1] ?? '').trim() };
 }
 
 function hasRequiredScopes(

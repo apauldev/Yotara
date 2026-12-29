@@ -491,15 +491,16 @@ test('Bearer CSRF exemption skips missing-origin and cross-site Fetch Metadata o
     });
     assert.equal(authEncodedWithBearer.statusCode, 403);
 
-    // Unauthenticated POST /mcp without Origin/Referer passes CSRF (404 until PR 4 mounts /mcp),
-    // while an evil Origin on POST /mcp is rejected with 403.
+    // Unauthenticated POST /mcp without Origin/Referer passes CSRF and reaches
+    // MCP Bearer auth (401 + WWW-Authenticate), while an evil Origin returns 403.
     const mcpNoOrigin = await ctx.app.inject({
       method: 'POST',
       url: '/mcp',
       headers: { 'sec-fetch-site': 'cross-site' },
       payload: {},
     });
-    assert.notEqual(mcpNoOrigin.statusCode, 403);
+    assert.equal(mcpNoOrigin.statusCode, 401);
+    assert.match(String(mcpNoOrigin.headers['www-authenticate']), /^Bearer /);
 
     const mcpEvilOrigin = await ctx.app.inject({
       method: 'POST',

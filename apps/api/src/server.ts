@@ -25,6 +25,7 @@ import rootRoutes from './routes/root.js';
 import searchRoutes from './routes/search.js';
 import taskRoutes from './routes/tasks.js';
 import calendarRoutes from './routes/calendar.js';
+import mcpRoutes from './routes/mcp.js';
 import devRoutes from './routes/dev.js';
 import { isLocalDevMode, bypassGlobalRateLimit } from './lib/dev-mode.js';
 
@@ -140,6 +141,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
   await app.register(searchRoutes);
   await app.register(taskRoutes);
   await app.register(calendarRoutes);
+  await app.register(mcpRoutes);
   await app.register(rootRoutes);
   if (isLocalDevMode()) {
     await app.register(devRoutes);

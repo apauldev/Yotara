@@ -23,6 +23,7 @@
     "@fastify/rate-limit": "^11.2.0",
     "@fastify/swagger": "^9.9.5",
     "@fastify/swagger-ui": "^6.1.2",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@types/luxon": "^3.7.5",
     "@yotara/shared": "workspace:*",
     "better-auth": "~1.7.28",
@@ -34,7 +35,8 @@
     "lru-cache": "^11.5.3",
     "luxon": "^3.7.2",
     "mailchecker": "^6.0.21",
-    "resend": "^6.34.1"
+    "resend": "^6.34.1",
+    "zod": ">=4.6.6"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",

@@ -14,11 +14,17 @@ sleep_seconds="$(awk "BEGIN { printf \"%.3f\", ${delay_ms} / 1000 }")"
 # after it. Retries while the stack is still starting (curl errors / 502).
 host_request() {
   local url="$1"
+  local method="${2:-GET}"
+  local data="${3:-}"
   local attempt status output_file
   output_file="$(mktemp)"
 
   for ((attempt = 1; attempt <= attempts; attempt++)); do
-    if status="$(curl -sS -o "$output_file" -w '%{http_code}' "$url" 2>/dev/null)"; then
+    local curl_args=(-sS -X "$method" -o "$output_file" -w '%{http_code}')
+    if [[ -n "$data" ]]; then
+      curl_args+=(-H 'Content-Type: application/json' -d "$data")
+    fi
+    if status="$(curl "${curl_args[@]}" "$url" 2>/dev/null)"; then
       if [[ "$status" == "502" && "$attempt" -lt "$attempts" ]]; then
         sleep "$sleep_seconds"
         continue
@@ -43,10 +49,12 @@ host_request() {
 check() {
   local path="$1"
   local expected_status="$2"
+  local method="${3:-GET}"
+  local data="${4:-}"
   local url="${base_url}${path}"
   local result status body
 
-  result="$(host_request "$url")"
+  result="$(host_request "$url" "$method" "$data")"
   status="$(head -n 1 <<<"$result")"
   body="$(tail -n +2 <<<"$result")"
 
@@ -89,6 +97,13 @@ grep -q '"/tasks"' <<<"$body" || {
 body="$(check '/api/tasks' 401)"
 grep -q '"Unauthorized"' <<<"$body" || {
   printf 'Unauthorized task response did not match expected shape\n' >&2
+  exit 1
+}
+
+# Verify canonical /mcp routes through nginx (not /api/mcp or SPA index.html).
+body="$(check '/mcp' 401 'POST' '{}')"
+grep -q '"Unauthorized"' <<<"$body" || {
+  printf 'Unauthorized POST /mcp response did not match expected shape\n' >&2
   exit 1
 }
 

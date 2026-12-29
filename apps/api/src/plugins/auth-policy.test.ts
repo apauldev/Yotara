@@ -21,6 +21,10 @@ const PUBLIC_ROUTES = new Set([
   'GET /docs/openapi.json',
 ]);
 
+// /mcp runs its own Bearer-only auth, Host validation, rate limiting, and
+// per-account mcpEnabled gate (cookies rejected with 401; GET/DELETE return 405).
+const MCP_ROUTES = new Set(['POST /mcp', 'GET /mcp', 'DELETE /mcp']);
+
 function serializePolicy(policy: TokenAuthPolicy | undefined): string {
   if (!policy) return 'MISSING';
   if (policy === 'session-only') return 'session-only';
@@ -105,6 +109,7 @@ test('every non-public app route explicitly declares the expected §3.7 tokenAut
         const key = `${method} ${route.url}`;
         if (
           PUBLIC_ROUTES.has(key) ||
+          MCP_ROUTES.has(key) ||
           route.url.startsWith('/auth') ||
           route.url.startsWith('/docs')
         ) {
