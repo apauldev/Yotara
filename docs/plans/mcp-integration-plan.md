@@ -89,7 +89,7 @@ Today, the `user` table in `apps/api/src/db/schema.ts` has no timezone column. B
   - Mirror `timezone TEXT` in **both** `SQLITE_BOOTSTRAP_SQL` (`CREATE TABLE IF NOT EXISTS user ...`) **and** the `ALTER TABLE user ADD COLUMN timezone TEXT` migration guard in `ensureSqliteSchema`. (Note: `schema-drift.test.ts` checks table names, FK `ON DELETE` actions, and column names on a fresh `:memory:` DB only; the dedicated upgrade test carries `ALTER` guards, defaults, and column types.)
 - **API contract:**
   - Expose `timezone: string | null` on `PublicUser` (`apps/api/src/lib/public-user.ts`) and update `AppUser` (`apps/api/src/docs/schemas/user.ts:9-42`) and `UpdateProfile` (`user.ts:132`, `additionalProperties: false`) in place. (Better Auth `user.additionalFields` in `apps/api/src/lib/auth.ts:63-77` and optional fields on `User` in `user.ts:44-67` are only needed if `/auth/get-session` itself must carry them; `GET /me` already feeds `AuthStateService`.)
-  - Accept optional `timezone: string` (not `null` — see clear-vs-reseed rule below) in `PATCH /me` (`apps/api/src/routes/me.ts`). Note that Luxon's `resolveTimezone()` (`apps/api/src/lib/timezone.ts:9`) accepts fixed offsets (`+05:30`) and `'local'`, so add a strict `isIanaTimezone()` helper (rejecting `'local'` and fixed offsets via `Intl.supportedValuesOf('timeZone')` or `Intl.DateTimeFormat`) and explicitly return `400` on invalid input:
+  - Accept optional `timezone: string` (not `null` — see clear-vs-reseed rule below) in `PATCH /me` (`apps/api/src/routes/me.ts`). Note that Luxon's `resolveTimezone()` (`apps/api/src/lib/timezone.ts:9`) accepts fixed offsets (`+05:30`) and `'local'`, and `Intl.DateTimeFormat` alone also accepts `+05:30`. Use `Intl.supportedValuesOf('timeZone')` in an `isIanaTimezone()` helper (verified on Node `26.12.1`: accepts aliases like `Asia/Calcutta` while rejecting `+05:30` and `'local'`) and explicitly return `400` on invalid input:
     ```ts
     if (body.timezone !== undefined) {
       const resolved = resolveIanaTimezone(body.timezone);
@@ -101,7 +101,7 @@ Today, the `user` table in `apps/api/src/db/schema.ts` has no timezone column. B
     ```
 - **Precedence vs. browser `?tz=`:**
   - Browser cookie requests continue sending the live browser `?tz=` (via `apps/frontend/src/app/shared/utils/timezone.ts`) so travellers see tasks relative to where they physically are right now. `auth-bridge.ts:423-426` login `scanDueNotifications(userId)` intentionally stays date-only without a zone.
-  - `user.timezone` is the server-side fallback for **MCP and Bearer-token REST calls that omit `tz`** (update `routes/tasks.ts` and `routes/calendar.ts:299-302` to read `user.timezone` when `authMethod === 'token'` and `?tz=` is absent — instead of falling through to `?? 'UTC'` or UTC helpers in `lib/timezone.ts:18,46,59`; `routes/notifications.ts` stays session-only).
+  - `user.timezone` is the server-side default for **MCP and Bearer-token REST calls that omit `tz`** (update `routes/tasks.ts` and `routes/calendar.ts:299-302` to read `user.timezone` when `authMethod === 'token'` and `?tz=` is absent; `routes/notifications.ts` stays session-only). **Fail closed consistently:** if both `?tz=` and `user.timezone` are absent on a date-sensitive token-REST call (`GET /tasks` with `view`/`overdue`/`completedSince`, or `GET /calendar/events`), return `400` asking the caller to pass `tz` or set their timezone in Settings — never fall through to UTC.
 - **Seeding existing and CLI-created (`LOCAL_ACCOUNTS`) users (no clear-vs-reseed bug):**
   - `null` unambiguously means *"never set yet"* — Settings does **not** offer clearing back to `null` (it shows the current IANA zone selector plus a **"Use browser timezone"** button).
   - Seed during onboarding completion **and** opportunistically once on authenticated app boot when `user.timezone === null` and `tryGetUserTimezone()` passes `isIanaTimezone()` (never overwrites a user-chosen value).
@@ -119,7 +119,7 @@ MCP is **default off** for every account and enabled through the in-app **Connec
   - Mirror `mcpEnabled INTEGER NOT NULL DEFAULT 0` in **both** `SQLITE_BOOTSTRAP_SQL` **and** the `ALTER TABLE user ADD COLUMN mcpEnabled INTEGER NOT NULL DEFAULT 0` guard in `ensureSqliteSchema`.
 - **API contract:**
   - Expose `mcpEnabled: boolean` on `PublicUser` (`apps/api/src/lib/public-user.ts`) and update `AppUser` / `UpdateProfile` in place (`apps/api/src/docs/schemas/user.ts`).
-  - Expose instance-level availability on `GET /config` under the **distinct name `mcpAvailable: boolean`** (derived from `MCP_ENABLED !== 'false'`), and add `mcpAvailable: { type: 'boolean' }` to `routes/config.ts`'s closed `properties` map (`routes/config.ts:14-26`) so Fastify doesn't silently strip it.
+  - Expose instance-level availability on `GET /config` under the **distinct name `mcpAvailable: boolean`** (parsed strictly from `MCP_ENABLED` — see §4.3), and add `mcpAvailable: { type: 'boolean' }` to `routes/config.ts`'s closed `properties` map (`routes/config.ts:14-26`) so Fastify doesn't silently strip it.
   - Accept optional `mcpEnabled: boolean` in `PATCH /me` (session-only). Turning `mcpEnabled` to `true` is rejected with `403` if the instance-level kill switch `MCP_ENABLED=false` is set by an operator.
 - **Enforcement:**
   - Every `POST /mcp` request checks `user.mcpEnabled === true` after verifying the Bearer PAT; if `false`, reject with `403` (`"MCP access is disabled for this account. Enable it in Settings → Integrations."`).
@@ -201,7 +201,7 @@ Never assignable to any PAT: account/profile/email endpoints, password flows, to
 ### 3.5 `api-token-service.ts`
 
 Create `apps/api/src/services/api-token-service.ts`:
-- `createApiTokenForOwner(ownerId, { name, scopes, expiresInDays })` — validates name (non-empty, bounded length), scopes (non-empty subset of allowlist), expiry (`30 | 90 | 365 | null`; default `90` in API schema and UI if omitted or explicit null for never), enforces active cap in an immediate transaction, returns `{ token: ApiTokenSummary, secret: string }` once.
+- `createApiTokenForOwner(ownerId, { name, scopes, expiresInDays })` — validates name (non-empty, bounded length), scopes (non-empty subset of allowlist), expiry (`30 | 90 | 365 | null`: **`undefined` defaults to `90` days; explicit `null` means never expires**), enforces active cap in an immediate transaction, returns `{ token: ApiTokenSummary, secret: string }` once.
 - `listApiTokensForOwner(ownerId)` — metadata only, never `tokenHash`.
 - `revokeApiTokenForOwner(ownerId, tokenId)` — soft-revokes via `revokedAt`; returns `false` (`404`) when missing or owned by another user.
 - `revokeAllApiTokensForUser(userId)` — stamps `revokedAt` on all active tokens (used on password change/reset).
@@ -354,14 +354,17 @@ Every registered route in `apps/api/src/routes/` (plus new `/me/tokens` and `/mc
 - **Unauthenticated / Bearer `POST /mcp` with no `Origin` and no `Referer`:** Path-scoped pass-through (also skipping the `Sec-Fetch-Site: cross-site` branch at lines `84-87` when `Origin` is absent) so MCP clients receive `401` + `WWW-Authenticate: Bearer` instead of a misleading `403` CSRF error.
 - **Non-`/auth/*` API routes carrying `Authorization: Bearer ...` with no `Origin` and no `Referer`:** Skip the `Sec-Fetch-Site: cross-site` branch (`84-87`) and missing-origin rejection (`95-97`), passing through to `requireAuthenticatedUser` (which rejects invalid tokens with `401` and never falls back to cookies; browsers never auto-attach `Authorization`).
 - **Any request carrying an `Origin` header (including `/mcp` and Bearer requests):** Still validate `Origin` against `getAllowedRequestOrigins()` (DNS-rebinding defense).
-- **`Host` header validation on `/mcp`:** In addition to `Origin`, validate `Host` against allowed hostnames using `validateHostHeader` imported directly from `@modelcontextprotocol/server` (see §4.2) because `createMcpHandler` validates neither `Host` nor `Origin` by itself.
+- **`Host` header validation on `/mcp`:** In addition to `Origin`, validate `Host` with `validateHostHeader(request.headers.host, allowedHosts)` imported directly from `@modelcontextprotocol/server` (see §4.2) because `createMcpHandler` validates neither `Host` nor `Origin` by itself. Derive `allowedHosts` from:
+  1. Hostnames extracted from `getAllowedRequestOrigins()` (`TRUSTED_ORIGINS`, `CORS_ORIGIN`, `FRONTEND_BASE_URL`, `APP_BASE_URL`),
+  2. Loopback names (`localhost`, `127.0.0.1`, `[::1]`), and
+  3. Any extra comma-separated hostnames in optional `MCP_ALLOWED_HOSTS` (for LAN IPs or alternate reverse-proxy hostnames — safer than allowlisting all private IP ranges by default).
 - **Cookie-authenticated requests:** Behavior remains **completely unchanged**.
 
 ### 3.9 CORS & Rate Limiting
 
 - **CORS (`apps/api/src/plugins/cors.ts`):**
   - Keep explicit origin allowlist (never `*` with credentials).
-  - Add `allowedHeaders: ['Content-Type', 'Authorization', 'MCP-Protocol-Version', 'Mcp-Method', 'Mcp-Name']` (the `2026-07-28` wire format requires `Mcp-Method` and `Mcp-Name` matching the JSON-RPC body; confirmed in PR 0) and `exposedHeaders: ['WWW-Authenticate']`. (No `Mcp-Session-Id` — vestigial in stateless mode.)
+  - Add `allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'MCP-Protocol-Version', 'Mcp-Method', 'Mcp-Name']` (including `'Accept'` defensively in case a browser preflight triggered by `Authorization` lists it in `Access-Control-Request-Headers`; `2026-07-28` requires `Mcp-Method` and `Mcp-Name` matching the JSON-RPC body, confirmed in PR 0) and `exposedHeaders: ['WWW-Authenticate']`. (No `Mcp-Session-Id` or `Last-Event-ID` — vestigial in stateless mode.)
 - **Rate limiting (`apps/api/src/plugins/user-rate-limit.ts`):**
   - Keep the global IP limiter in `server.ts` (note: bypassed in dev mode via `server.ts:88` / `lib/dev-mode.ts:160-162`, which `/mcp` inherits).
   - Add a **`createTokenRateLimit`** helper keyed on `request.tokenId` (falling back to `request.userId`) for `/mcp` (e.g., `MCP_RATE_LIMIT_MAX=120` per minute, configurable). Do **not** assume `createUserRateLimit` is per-token — it keys solely on `request.userId` (`user-rate-limit.ts:13-40`).
@@ -430,7 +433,12 @@ OpenAPI updates:
    - Runs in an immediate transaction (`BEGIN IMMEDIATE`).
    - Returns `null` (`404`) if missing, unowned, or already trashed (`deletedAt IS NOT NULL`).
    - **Shared collision-free deletion stamp (`nextUniqueDeletionStamp(tx, ownerId)`):** Inside the immediate transaction, start at `nowIsoTimestamp()` and advance by `+1 ms` while any row in `tasks` (`userId = ownerId`) has that `deleted_at` or any row in `projects` (`ownerId = ownerId`) has that `retired_at`. Also move `nowIsoTimestamp()` **inside** `deleteProjectForOwner`'s immediate transaction (`apps/api/src/services/project-service.ts:438-441`) and use the same helper there so sequential same-ms or multi-process retirements never collide with `restoreTaskForOwner`'s same-timestamp grouping (`task-retention-service.ts:229-245`).
-   - **Subtask & recurrence-instance cascade:** Stamp that same `deletedAt` on the target task, its non-deleted direct subtasks (`parentId = taskId AND deletedAt IS NULL`), **and** any non-deleted, incomplete materialized recurrence instances (`baseTaskId = taskId AND completed = false AND deletedAt IS NULL`) — matching `deleteTaskForOwner`'s intent while preserving already-completed historical instances in Archive. (Trashing a subtask or single instance individually leaves its parent/template untouched.)
+   - **Subtask & recurrence-instance cascade:** Stamp that same `deletedAt` on:
+     1. the target task,
+     2. its non-deleted direct subtasks (`parentId = taskId AND deletedAt IS NULL`),
+     3. any non-deleted, incomplete materialized recurrence instances (`baseTaskId = taskId AND completed = false AND deletedAt IS NULL`) — matching `deleteTaskForOwner`'s intent while preserving already-completed historical instances in Archive, and
+     4. any non-deleted subtasks belonging to those matched recurrence instances (`parentId IN (instanceIds) AND deletedAt IS NULL`), so no active orphan subtasks remain under a trashed instance (Yotara enforces one level of subtasks).
+     *(Trashing a subtask or single instance individually leaves its parent/template untouched.)*
    - **Notification cleanup:** Call `clearDueNotificationsForTask(client, ownerId, [taskId, ...childIds])` so trashed tasks stop firing due/overdue reminders.
    - **Archive distinction:** Yotara's `/archive` page (`archive-page.component.ts`) is the **Completed** view — `archivedAt` is derived solely from `completed: true` (`task-write-service.ts`). Do **not** add a fake `archive_task` tool setting `status: 'archived'` with `archivedAt = null`. Use `complete_task` / `reopen_task` (and optional `permanentArchive` on `update_task`).
    - **REST exposure:** Also wire `POST /tasks/:id/trash` in `apps/api/src/routes/tasks.ts` (allowed for sessions and `tasks:write` tokens) so REST automations match MCP soft-delete semantics and the UI can adopt single-task Trash cleanly later.
@@ -453,17 +461,18 @@ OpenAPI updates:
 - **Wire & response-format quirks confirmed in PR 0:**
   - **`2025-*` legacy stateless leg still returns `Content-Type: text/event-stream`** (`event: message\ndata: {...}\n\n`), so `proxy_buffering off;` in `docker/nginx.conf` is **genuinely required** and `mcp.test.ts` must parse both SSE (`data: ` line) and JSON.
   - **`2026-07-28` returns `application/json`** in `responseMode: 'auto'` (when no mid-call notifications are emitted) and strictly requires **`Mcp-Method`** and **`Mcp-Name`** headers matching the JSON-RPC body (missing either returns `-32020` HTTP `400`).
-- **`serverInfo`:** `{ name: 'yotara', version: APP_VERSION }` sourced from the repo's version manifest (`version:gen` / root `package.json`).
+- **`serverInfo`:** `{ name: 'yotara', version }` read from **root `package.json`** (copied into `/app/package.json` in all stages of `apps/api/Dockerfile`). Do **not** import `APP_VERSION` (`apps/frontend/src/app/core/constants/version.ts` is frontend-only and absent from the API Docker image) and do **not** read `apps/api/package.json` (stale at `0.1.0`).
 - **TypeScript 6 result:** Both `pnpm --filter @yotara/api typecheck` (`tsc --noEmit`) and `pnpm --filter @yotara/api build` (`tsc -p tsconfig.build.json`) passed **with zero changes to `apps/api/tsconfig.json`** (no `"types": ["node"]` required).
 - **pnpm / lockfile gotchas confirmed in PR 0:**
   1. `@modelcontextprotocol/server@2.6.0` brings `@opentelemetry/api@1.9.1`, which changes `better-auth@1.7.28`'s peer hash in `node_modules/.pnpm`. Running `pnpm --filter @yotara/api add` alone leaves `packages/shared/node_modules/better-auth` as a **dangling symlink** (`TS2307` in `packages/shared/src/auth.ts`). Always run a full workspace **`pnpm install`** in PR 4.
   2. Root `package.json` sets `"pnpm": { "overrides": { "zod@^4.0.0": ">=4.6.6" } }`. Adding `zod` via `pnpm add` wrote `^4.6.7` in `apps/api/package.json` while the override coerced the lockfile specifier to `>=4.6.6`, failing `--frozen-lockfile`. In PR 4, match the specifier to the override (or update the override) and verify `pnpm install --frozen-lockfile` passes.
-- **Not verified in PR 0 (must verify in PR 4):** Docker daemon was stopped and `nginx` / interactive CLI clients were not available locally, so live `docker compose` / `nginx` proxy routing and an interactive Claude Code / Cursor session must be exercised before merging PR 4.
+- **Not verified in PR 0 (must verify in PR 4):** The throwaway branch was deleted after recording these findings, so §4.2 serves as a provisional findings record until PR 4 lands `mcp.test.ts`. Docker daemon was stopped and `nginx` / interactive CLI clients were not available locally, so live `docker compose` / `nginx` proxy routing (especially confirming `proxy_buffering off;` on the `2025-*` SSE leg) and an interactive Claude Code / Cursor session must be verified before merging PR 4.
 
 ### 4.3 Configuration & Feature Flag
 
 Add to `apps/api/.env.example` and `docs/CONFIGURATION.md` (verify with `pnpm docs:check:env`):
-- `MCP_ENABLED` — instance-level kill switch boolean (`true` / `false`), default `true` so users can opt in via the in-app Settings wizard without editing `.env` or restarting containers. Per-user **`user.mcpEnabled` defaults to `false`**, so MCP is **off by default for every account** until explicitly turned on in the wizard. Operators who want to forbid MCP server-wide can set `MCP_ENABLED=false`.
+- `MCP_ENABLED` — instance-level kill switch boolean (`true` / `false`). **Strict parsing at module load:** `undefined` or `''` defaults to `true`, `'true'` enables, `'false'` disables, and any other value (e.g., typo `'fasle'`) **fails fast at boot** — matching Yotara's fail-fast config style (`BETTER_AUTH_SECRET`, `LOCAL_ACCOUNT_DOMAIN`). Per-user **`user.mcpEnabled` defaults to `false`**, so MCP is **off by default for every account** until explicitly turned on in the wizard.
+- `MCP_ALLOWED_HOSTS` — optional comma-separated extra hostnames (no ports; brackets for IPv6) added to `validateHostHeader`'s allowlist alongside `getAllowedRequestOrigins()` hostnames and loopback (for LAN IPs or alternate proxy hostnames).
 - `MCP_RATE_LIMIT_MAX` — requests per window per token (default `120`).
 - `MCP_RATE_LIMIT_WINDOW_MINUTES` — limiter window in minutes (default `1`).
 
@@ -607,11 +616,11 @@ Out of scope unless users explicitly ask for in-app assistance:
   - Bearer mutation with disallowed `Origin` is rejected (`403`).
   - Cookie mutation with no `Origin`/`Referer` stays rejected (`403`) — **explicitly pass `{ requireOrigin: true }`** since `NODE_ENV=test` defaults it `false`.
   - Unauthenticated `POST /mcp` without `Origin` returns `401` + `WWW-Authenticate: Bearer` (not `403`).
-  - Disallowed `Host` header on `/mcp` is rejected (DNS-rebinding defense).
+  - Disallowed `Host` header on `/mcp` is rejected (DNS-rebinding defense); custom-domain `Host` from `TRUSTED_ORIGINS`/`APP_BASE_URL` and LAN/proxy `Host` listed in `MCP_ALLOWED_HOSTS` are accepted.
 - **Search extraction & scope-leak tests (`search-service.test.ts`, `search.test.ts`):**
   - `tasks:read`-only token searching a project or label name returns **zero** matches/scores/matchReasons from that project/label and `project: null` / `labels: []` on task hits.
 - **`trashTaskForOwner` & `deleteProjectForOwner` tests (`task-retention-service.test.ts`, `project-service.test.ts`):**
-  - Soft-deletes task + non-deleted direct subtasks + non-deleted incomplete materialized recurrence instances (`baseTaskId`) with shared `deletedAt`; leaves completed historical instances untouched; clears due/overdue notifications.
+  - Soft-deletes task + non-deleted direct subtasks + non-deleted incomplete materialized recurrence instances (`baseTaskId`) + non-deleted subtasks of those instances with shared `deletedAt`; leaves completed historical instances untouched; clears due/overdue notifications.
   - Trashing a subtask or single recurrence instance individually leaves its parent/template active.
   - `restoreTaskForOwner` restores parent + cascaded children together.
   - Two unfiled single-task trashes (and a concurrent/sequential `deleteProjectForOwner`) in the same millisecond receive distinct `deletedAt`/`retiredAt` stamps and restore independently.
@@ -619,14 +628,14 @@ Out of scope unless users explicitly ask for in-app assistance:
   - Missing/already-trashed/unowned returns `null` (`404`).
 - **Timezone tests:**
   - `PATCH /me` returns `400` on invalid timezone, `'local'`, and fixed offsets (`+05:30`).
-  - Token-auth REST `GET /tasks` and `GET /calendar/events` fall back to `user.timezone` when `?tz=` is omitted.
+  - Token-auth REST `GET /tasks` (with `view`/`overdue`/`completedSince`) and `GET /calendar/events` fall back to `user.timezone` when `?tz=` is omitted, and return **`400`** when both `?tz=` and `user.timezone` are absent (no UTC fallback).
   - MCP `resolveMcpTimezone`: explicit `tz` overrides `user.timezone`; both absent fails cleanly with actionable error (never UTC fallback).
   - `complete_task` / `reopen_task` / `batch_update_tasks` pass resolved `tz`.
 - **MCP integration tests (`apps/api/src/routes/mcp.test.ts`):**
   - `initialize` handshake tests for **`2025-06-18`**, **`2025-11-25`** (parsing SSE `event: message` / `data: ` frames), and a **`2026-07-28`** envelope call (with `Mcp-Method` and `Mcp-Name` headers, asserting `application/json`).
   - Confirm Fastify `onSend` security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `CSP`) are preserved on `/mcp` responses.
-  - Auth failure (`401`), account `user.mcpEnabled === false` (`403`), disallowed `Origin` (`403`), instance `MCP_ENABLED=false` (`404`), `GET`/`DELETE /mcp` (`405`), rate limit (`429`).
-  - Tool annotations verified; `serverInfo` matches `APP_VERSION`.
+  - Auth failure (`401`), account `user.mcpEnabled === false` (`403`), disallowed `Origin` (`403`), instance `MCP_ENABLED=false` (`404`), invalid `MCP_ENABLED` typo fails fast at boot, `GET`/`DELETE /mcp` (`405`), rate limit (`429`).
+  - Tool annotations verified; `serverInfo.version` matches root `package.json`.
   - `POST /tasks/:id/trash` tested on REST (session + `tasks:write` allowed; read-only token `403`).
   - Scope denial on MCP tools returns `isError: true` naming the missing scope (Option B).
   - `create_task` accepts strict `projectId`/`labels` IDs only; `simpleMode` invariant respected; unowned `labels` rejected loudly.
@@ -657,20 +666,21 @@ pnpm docs:check:index
 
 1. **PR 0 — SDK v2 + Fastify spike *(done 2026-12-29; scratch branch deleted — see §4.2)***
    - Verified `@modelcontextprotocol/server@2.6.0` + `zod` alone via direct `mcpHandler.fetch()` (dropped `@modelcontextprotocol/fastify` and `@modelcontextprotocol/node`), TS 6 clean with no `tsconfig.json` edits, `2025-06-18`/`2025-11-25` (SSE) + `2026-07-28` (`Mcp-Method`/`Mcp-Name`, JSON) passing, `Option B` `isError: true` working, and `onSend` security headers preserved. Caught `better-auth` peer-hash relink + `zod` override `--frozen-lockfile` quirk. Live Docker/nginx + interactive client test deferred to PR 4.
-2. **PR 1 — Foundation refactors (`user.timezone` + `user.mcpEnabled` + scope-aware `search-service.ts` + `trashTaskForOwner` + `POST /tasks/:id/trash`)**
-   - `user.timezone` and `user.mcpEnabled` (default `false`) in `schema.ts`, `SQLITE_BOOTSTRAP_SQL`, `ALTER` guards, `PublicUser`, `PATCH /me` (strict `isIanaTimezone()` check, no clear-to-null; `403` when turning `mcpEnabled` on while instance `MCP_ENABLED=false`), OpenAPI `AppUser`/`UpdateProfile`, `ProfileResponse.user` / `AuthService` / `AuthStateService` plumbing, Angular opportunistic timezone seed + Settings picker.
-   - Extract `searchForOwner` (keeping deferred read-only transaction) with SQL-level `allowedSections`.
-   - Shared `nextUniqueDeletionStamp` helper inside both `trashTaskForOwner` and `deleteProjectForOwner`; `baseTaskId` incomplete-instance cascade + notification cleanup + `POST /tasks/:id/trash` + unit/route tests.
-3. **PR 2 — Personal Access Tokens & default-deny route×scope enforcement**
+2. **PR 1a — Extract scope-aware `search-service.ts` *(small standalone refactor)***
+   - Extract `searchForOwner` from `routes/search.ts` (keeping the deferred read-only transaction) with SQL-level `allowedSections` + `search-service.test.ts`.
+3. **PR 1b — `user.timezone`, `user.mcpEnabled`, `trashTaskForOwner`, & `POST /tasks/:id/trash`**
+   - `user.timezone` and `user.mcpEnabled` (default `false`) in `schema.ts`, `SQLITE_BOOTSTRAP_SQL`, `ALTER` guards, `PublicUser`, `PATCH /me` (strict `isIanaTimezone()` via `Intl.supportedValuesOf('timeZone')`, no clear-to-null; `403` when turning `mcpEnabled` on while instance `MCP_ENABLED=false`), OpenAPI `AppUser`/`UpdateProfile`, `ProfileResponse.user` / `AuthService` / `AuthStateService` plumbing, Angular opportunistic timezone seed + Settings picker.
+   - Shared `nextUniqueDeletionStamp` helper inside both `trashTaskForOwner` and `deleteProjectForOwner`; `baseTaskId` incomplete-instance + child-subtask cascade + notification cleanup + `POST /tasks/:id/trash` + unit/route tests.
+4. **PR 2 — Personal Access Tokens & default-deny route×scope enforcement**
    - `api_tokens` table & migration, `lib/api-token.ts`, `services/api-token-service.ts`, `user-service.ts` / `email-cleanup.ts` cleanup, password change/reset revocation (incl. `auth-bridge.ts` `/auth/change-password` for `LOCAL_ACCOUNTS=true`).
-   - Default-deny dual-auth seam (`requireAuthenticatedUser`, `requireSessionOnly` before `requireFreshSession`, scope helper), `onRoute` policy-matrix test, token-auth `user.timezone` fallback on `GET /tasks` and `GET /calendar/events`.
-   - New `origin-check.ts` Bearer exemption (excluding `/auth/*`, handling `Sec-Fetch-Site` when `Origin` is absent), CORS headers, logger `redact` (`authorization` + `cookie`).
+   - Default-deny dual-auth seam (`requireAuthenticatedUser`, `requireSessionOnly` before `requireFreshSession`, scope helper), `onRoute` policy-matrix test, token-auth `user.timezone` fallback (failing closed with `400` if both `?tz=` and `user.timezone` are absent) on `GET /tasks` and `GET /calendar/events`.
+   - New `origin-check.ts` Bearer exemption (excluding `/auth/*`, handling `Sec-Fetch-Site` when `Origin` is absent), CORS headers (`Accept`, `Mcp-Method`, `Mcp-Name`), logger `redact` (`authorization` + `cookie`).
    - `/me/tokens` routes + OpenAPI `bearerAuth` + updated `openapi.test.ts:97` + label-ownership strict check helper.
-4. **PR 3 — Settings UI: MCP Setup Wizard & API Tokens**
+5. **PR 3 — Settings UI: MCP Setup Wizard & API Tokens**
    - Shared DTOs in `@yotara/shared` (`domain.ts` + `auth.ts` `ClientConfig.mcpAvailable` / `ProfileResponse.user`), `ApiTokenService`, `SettingsIntegrationsSectionComponent` (timezone, 3-step enable-MCP wizard, `X-Skip-Error: true` fresh-session `403` UX, PAT lifecycle, one-time secret reveal, `environment.apiBaseUrl`-derived `/mcp` snippet, disable flow).
-5. **PR 4 — Stateless Streamable HTTP MCP Server (`/mcp`)**
-   - `@modelcontextprotocol/server` + `zod` (run full workspace `pnpm install`, reconcile `zod` override, verify `pnpm install --frozen-lockfile`), `MCP_ENABLED` & rate-limit env vars (+ `GET /config` `mcpAvailable` schema entry), `createTokenRateLimit`, `validateHostHeader`, `routes/mcp.ts` using direct `mcpHandler.fetch()` + `parsedBody`, 18 annotated tools + 3 scope-gated prompts, nginx `location = /mcp` (plus note to update host-mounted `/opt/yotara/nginx-ssl.conf.template` for `docker-compose.hub.yml`), `mcp.test.ts`, `docker-smoke.sh` `POST` check, and live Docker/nginx + interactive client test.
-6. **PR 5 — Documentation & Release Polish**
+6. **PR 4 — Stateless Streamable HTTP MCP Server (`/mcp`)**
+   - `@modelcontextprotocol/server` + `zod` (run full workspace `pnpm install`, reconcile `zod` override, verify `pnpm install --frozen-lockfile`), strict `MCP_ENABLED` + `MCP_ALLOWED_HOSTS` + rate-limit env vars (+ `GET /config` `mcpAvailable` schema entry), `createTokenRateLimit`, `validateHostHeader` with derived `allowedHosts`, root `package.json` version for `serverInfo`, `routes/mcp.ts` using direct `mcpHandler.fetch()` + `parsedBody`, 18 annotated tools + 3 scope-gated prompts, nginx `location = /mcp` (plus note to update host-mounted `/opt/yotara/nginx-ssl.conf.template` for `docker-compose.hub.yml`), `mcp.test.ts`, `docker-smoke.sh` `POST` check, and live Docker/nginx SSE + interactive client test.
+7. **PR 5 — Documentation & Release Polish**
    - Update `docs/CONFIGURATION.md`, `apps/api/.env.example`, `docs/ARCHITECTURE.md`, user help article under `apps/frontend/public/help-content/` (plus `manifest.json` entry, run `pnpm website:content` + `pnpm website:content:check`), and retire/consolidate this plan per `docs/README.md`.
 
 ---
