@@ -118,6 +118,7 @@ export interface ClientConfig {
   localAccountDomain?: string | null;
   signupsDisabled?: boolean;
   passwordResetAvailable?: boolean;
+  mcpAvailable?: boolean;
 }
 
 export const AuthService = {

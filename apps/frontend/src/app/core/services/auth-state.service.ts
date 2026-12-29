@@ -25,8 +25,10 @@ export class AuthStateService {
   private localAccountDomainState = signal<string | null>(null);
   private signupsDisabledState = signal(false);
   private passwordResetAvailableState = signal(true);
+  private mcpAvailableState = signal(false);
   private configLoadedState = signal(false);
-  private configLoadFailed = false;
+  private configLoadFailedState = signal(false);
+  private configLoadFailedInternal = false;
   private logService = inject(LogService);
   private initPromise: Promise<SessionResponse | null> | null = null;
   private seededTimezoneUserIds = new Set<string>();
@@ -41,9 +43,11 @@ export class AuthStateService {
   readonly localAccountDomain = this.localAccountDomainState.asReadonly();
   readonly signupsDisabled = this.signupsDisabledState.asReadonly();
   readonly passwordResetAvailable = this.passwordResetAvailableState.asReadonly();
+  readonly mcpAvailable = this.mcpAvailableState.asReadonly();
   readonly isLocalAccountsMode = computed(() => this.accountModeState() === 'local');
   /** Whether the runtime config has been successfully loaded from the server. */
   readonly configLoaded = this.configLoadedState.asReadonly();
+  readonly configLoadFailed = this.configLoadFailedState.asReadonly();
   readonly isAuthenticated = computed(() => !!this.sessionState());
   readonly currentUserId = computed(
     () => this.userState()?.id ?? this.sessionState()?.userId ?? null,
@@ -67,7 +71,7 @@ export class AuthStateService {
       return this.initPromise;
     }
 
-    const skipConfig = !options.retryConfig && this.configLoadFailed;
+    const skipConfig = !options.retryConfig && this.configLoadFailedInternal;
 
     this.initPromise = (async () => {
       // Config and session are independent — run them concurrently so one
@@ -121,7 +125,9 @@ export class AuthStateService {
       this.passwordResetAvailableState.set(
         config.passwordResetAvailable ?? accountMode !== 'local',
       );
-      this.configLoadFailed = false;
+      this.mcpAvailableState.set(config.mcpAvailable ?? true);
+      this.configLoadFailedInternal = false;
+      this.configLoadFailedState.set(false);
       this.configLoadedState.set(true);
     } catch (error) {
       this.logService.error('Failed to load client config', error, 'AuthStateService');
@@ -130,7 +136,9 @@ export class AuthStateService {
       this.localAccountDomainState.set(null);
       this.signupsDisabledState.set(false);
       this.passwordResetAvailableState.set(true);
-      this.configLoadFailed = true;
+      this.mcpAvailableState.set(false);
+      this.configLoadFailedInternal = true;
+      this.configLoadFailedState.set(true);
     }
   }
 

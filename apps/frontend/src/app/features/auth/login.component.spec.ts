@@ -4,7 +4,7 @@ import { provideMarkdown } from 'ngx-markdown';
 import { LoginComponent } from './login.component';
 import { isLocalhostHostname } from '../../shared/utils/hostname';
 import { AuthStateService } from '../../core/services/auth-state.service';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { LegalContentService, type LegalDocument } from '../../core/services/legal-content.service';
 
 const legalDocument: LegalDocument = {
@@ -812,5 +812,68 @@ describe('LoginComponent', () => {
     expect(component.getFieldError('email')).toBe('Enter a valid email address');
     component.email.set('alice@example.com');
     expect(component.getFieldError('email')).toBeNull();
+  });
+
+  it('honors a sanitized internal returnUrl after sign-in and rejects unsafe targets', async () => {
+    const queryParamMap = convertToParamMap({ returnUrl: '/settings#integrations' });
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [LoginComponent],
+      providers: [
+        provideMarkdown(),
+        { provide: Router, useValue: router },
+        { provide: AuthStateService, useValue: authState },
+        { provide: LegalContentService, useValue: legalContent },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap } } },
+      ],
+    }).compileComponents();
+
+    const localFixture = TestBed.createComponent(LoginComponent);
+    const localComp = localFixture.componentInstance;
+    localFixture.detectChanges();
+    localComp.email.set('alice@example.com');
+    localComp.password.set('Secret123!');
+    await localComp.onSubmit();
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/settings#integrations');
+
+    // Onboarding always takes precedence over returnUrl.
+    router.navigateByUrl.calls.reset();
+    authState.getPostAuthRedirectUrl.and.returnValue('/onboarding');
+    await localComp.onSubmit();
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/onboarding');
+
+    // External, protocol-relative, backslash, and auth-loop targets fall back to default.
+    authState.getPostAuthRedirectUrl.and.returnValue('/inbox');
+    for (const unsafe of [
+      'https://evil.example/settings',
+      '//evil.example/settings',
+      '/\\evil.example/settings',
+      '/login',
+      '/reset-password?token=1',
+    ]) {
+      router.navigateByUrl.calls.reset();
+      TestBed.resetTestingModule();
+      await TestBed.configureTestingModule({
+        imports: [LoginComponent],
+        providers: [
+          provideMarkdown(),
+          { provide: Router, useValue: router },
+          { provide: AuthStateService, useValue: authState },
+          { provide: LegalContentService, useValue: legalContent },
+          {
+            provide: ActivatedRoute,
+            useValue: { snapshot: { queryParamMap: convertToParamMap({ returnUrl: unsafe }) } },
+          },
+        ],
+      }).compileComponents();
+
+      const unsafeFixture = TestBed.createComponent(LoginComponent);
+      const unsafeComp = unsafeFixture.componentInstance;
+      unsafeFixture.detectChanges();
+      unsafeComp.email.set('alice@example.com');
+      unsafeComp.password.set('Secret123!');
+      await unsafeComp.onSubmit();
+      expect(router.navigateByUrl).toHaveBeenCalledWith('/inbox');
+    }
   });
 });

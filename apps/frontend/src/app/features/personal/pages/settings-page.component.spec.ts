@@ -14,6 +14,7 @@ import { PreferencesStore } from '../../../core/services/preferences-store.servi
 import { NotificationService } from '../../../core/services/notification.service';
 import { APP_VERSION } from '../../../core/constants/version';
 import { CalendarService } from '../../../core/services/calendar.service';
+import { ApiTokenService } from '../../../core/services/api-token.service';
 
 const mockProjects: Project[] = [
   {
@@ -120,6 +121,9 @@ describe('SettingsPageComponent', () => {
       signOut: jasmine.createSpy('signOut').and.resolveTo(),
       getCounts: jasmine.createSpy('getCounts').and.resolveTo({ tasks: 5, projects: 3, labels: 2 }),
       isLocalAccountsMode: signal(false),
+      configLoaded: signal(true),
+      configLoadFailed: signal(false),
+      mcpAvailable: signal(true),
       formatAccountIdentifier: (email: string | null | undefined) => email ?? '',
     };
 
@@ -150,6 +154,16 @@ describe('SettingsPageComponent', () => {
             events: signal([]),
             loadSources: jasmine.createSpy().and.resolveTo([]),
             loadEvents: jasmine.createSpy().and.resolveTo([]),
+          },
+        },
+        {
+          provide: ApiTokenService,
+          useValue: {
+            tokens: signal([]),
+            loading: signal(false),
+            loadTokens: jasmine.createSpy('loadTokens').and.resolveTo([]),
+            createToken: jasmine.createSpy('createToken'),
+            revokeToken: jasmine.createSpy('revokeToken'),
           },
         },
         { provide: AuthStateService, useValue: mockAuthState },
@@ -187,6 +201,12 @@ describe('SettingsPageComponent', () => {
       .find((section) => section.nativeElement.textContent.includes('Version'));
 
     expect(aboutSection?.nativeElement.textContent).toContain(APP_VERSION.full);
+  });
+
+  it('provides an Integrations section for MCP and API tokens', () => {
+    const section = fixture.nativeElement.querySelector('#integrations') as HTMLElement;
+    expect(section).toBeTruthy();
+    expect(section.textContent).toContain('Integrations & AI (MCP)');
   });
 
   it('provides a Calendars section that explains read-only events', () => {

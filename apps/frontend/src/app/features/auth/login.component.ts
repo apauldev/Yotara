@@ -7,7 +7,7 @@ import {
   signal,
   ChangeDetectionStrategy,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { isValidEmail } from '@yotara/shared';
 
@@ -18,6 +18,30 @@ import { passwordPolicyMessage } from './password-policy';
 import { AuthStateService } from '../../core/services/auth-state.service';
 import { LegalContentService } from '../../core/services/legal-content.service';
 import { BetaTermsNoticeComponent } from './beta-terms-notice.component';
+
+const DISALLOWED_RETURN_PREFIXES = ['/login', '/signup', '/forgot-password', '/reset-password'];
+
+function sanitizeReturnUrl(raw: string | null | undefined): string | null {
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) {
+    return null;
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(raw, 'https://yotara.local');
+  } catch {
+    return null;
+  }
+  if (parsed.origin !== 'https://yotara.local') {
+    return null;
+  }
+  const path = parsed.pathname;
+  if (
+    DISALLOWED_RETURN_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
+  ) {
+    return null;
+  }
+  return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+}
 
 @Component({
   selector: 'app-login',
@@ -59,6 +83,16 @@ export class LoginComponent implements OnInit, OnDestroy {
   protected readonly legalContent = inject(LegalContentService);
   private authState = inject(AuthStateService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute, { optional: true });
+
+  private getPostAuthRedirect(): string {
+    const defaultUrl = this.authState.getPostAuthRedirectUrl();
+    if (defaultUrl === '/onboarding') {
+      return defaultUrl;
+    }
+    const rawReturnUrl = this.route?.snapshot.queryParamMap?.get('returnUrl');
+    return sanitizeReturnUrl(rawReturnUrl) ?? defaultUrl;
+  }
 
   ngOnInit() {
     void this.legalContent.load();
@@ -70,7 +104,7 @@ export class LoginComponent implements OnInit, OnDestroy {
 
       this.alreadySignedIn.set(true);
       this.redirectTimeout = setTimeout(() => {
-        void this.router.navigateByUrl(this.authState.getPostAuthRedirectUrl());
+        void this.router.navigateByUrl(this.getPostAuthRedirect());
       }, 3000);
     };
 
@@ -376,7 +410,7 @@ export class LoginComponent implements OnInit, OnDestroy {
         }
       } else {
         this.resetTrialState();
-        const redirectUrl = this.authState.getPostAuthRedirectUrl();
+        const redirectUrl = this.getPostAuthRedirect();
 
         if (!this.loginActive() && redirectUrl === '/onboarding') {
           this.router.navigate(['/onboarding'], { queryParams: { created: '1' } });

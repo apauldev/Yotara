@@ -30,6 +30,7 @@ import type { CalendarSource, DataCounts } from '@yotara/shared';
 import { CalendarService } from '../../../core/services/calendar.service';
 import { CalendarSourceFormComponent } from '../components/calendar-source-form/calendar-source-form.component';
 import { SettingsDataSectionComponent } from '../components/settings-data-section/settings-data-section.component';
+import { SettingsIntegrationsSectionComponent } from '../components/settings-integrations-section/settings-integrations-section.component';
 import { tryGetUserTimezone } from '../../../shared/utils/timezone';
 
 function listTimezoneOptions(): string[] {
@@ -60,6 +61,7 @@ function listTimezoneOptions(): string[] {
     AvatarEditorComponent,
     CalendarSourceFormComponent,
     SettingsDataSectionComponent,
+    SettingsIntegrationsSectionComponent,
   ],
   template: `
     <section class="page">
@@ -419,6 +421,8 @@ function listTimezoneOptions(): string[] {
         </div>
 
         <app-settings-data-section id="data" />
+
+        <app-settings-integrations-section id="integrations" />
 
         <div class="settings-section" id="calendars">
           <h2 class="section-title">Calendars</h2>
