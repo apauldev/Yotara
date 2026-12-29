@@ -33,7 +33,13 @@ Consolidated backlog of unbuilt features, performance work, and UI polish items 
 - [ ] **Phase 4 — Cross-user concurrency & export polish:** Validate SQLite write contention under small-team polling and include assignee/comments in exports where appropriate.
 - [ ] **Optional future team/power extensions (pick if wanted):**
   - [ ] Optional list/board toggle on projects (fixed status columns, no custom workflows).
-  - [ ] Personal API tokens & webhooks (`task.created`, `task.completed`, `task.assigned`) — PAT & MCP implementation plan in [docs/plans/mcp-integration-plan.md](./plans/mcp-integration-plan.md).
+  - [x] Personal access tokens (`api_tokens`) & in-process stateless Streamable HTTP MCP server (`/mcp`) shipped (Phase 1 & Phase 2).
+  - [ ] Outbound webhooks (`task.created`, `task.completed`, `task.assigned`).
+  - [ ] MCP follow-ups (deferred post-MVP):
+    - [ ] **Phase 3 — OAuth 2.1 for cloud/mobile connectors:** Better Auth OAuth 2.1 + PKCE (`S256`), RFC 9728 Protected Resource Metadata, RFC 8414, RFC 8707, CIMD/DCR, Angular consent UI, and `/.well-known/*` nginx routes (keeping PATs alongside OAuth).
+    - [ ] **Phase 4 — Optional BYOK in-app AI:** Off-by-default OpenAI-compatible endpoint setting with encrypted key storage and preview-before-write UX.
+    - [ ] Optional `structuredContent` / `outputSchema` support on MCP tool results, optional thin `stdio` bridge package, and live interactive CLI client verification (Claude Code / Cursor) through nginx.
+    - [ ] Decide whether `inbox_triage` should query `status: 'inbox', completed: false` (current behavior) or unfiled/undated `view: 'inbox'`.
 
 ---
 

@@ -176,3 +176,12 @@ for the full deployment guide, including volumes, ports, and TLS termination.
 | `MCP_ALLOWED_HOSTS` | unset | Comma-separated extra hostnames (no ports; bracket IPv6) accepted by `/mcp`'s `Host` header validation alongside `getAllowedRequestOrigins()` hostnames and loopback (`localhost`, `127.0.0.1`, `[::1]`). Use for LAN IPs or alternate reverse-proxy hostnames. |
 | `MCP_RATE_LIMIT_MAX` | `120` | Maximum `/mcp` requests per personal access token per window. |
 | `MCP_RATE_LIMIT_WINDOW_MINUTES` | `1` | Window length (minutes) for the per-token `/mcp` rate limiter. |
+
+For Hub deployments (`docker-compose.hub.yml`), the host-mounted
+`/opt/yotara/nginx-ssl.conf.template` overrides the bundled `docker/nginx.conf`.
+Mirror both `location = /mcp` (with `proxy_buffering off;` and
+`proxy_hide_header` for the four security headers) and
+`location = /api/mcp { return 404; }` in that template when deploying. To avoid
+duplicate security headers on other proxied routes, also add the same four
+`proxy_hide_header` lines to `/api/` and `/api/tasks/import` (and `/docs` if
+proxied there).

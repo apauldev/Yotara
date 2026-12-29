@@ -40,7 +40,7 @@ Active implementation specs are created on demand when starting work; completed 
 
 | Document | Owns | Audience | Status |
 |:---|:---|:---|:---|
-| [mcp-integration-plan.md](./plans/mcp-integration-plan.md) | Phased plan for Personal Access Tokens, `user.timezone`, `user.mcpEnabled`, and stateless Streamable HTTP MCP server (`/mcp`) | Contributors, maintainers | Ready |
+| — | *(No active plans — the PAT & MCP plan shipped and was retired into [ARCHITECTURE.md](./ARCHITECTURE.md), [CONFIGURATION.md](./CONFIGURATION.md), and [ROADMAP-TODO.md](./ROADMAP-TODO.md); full history remains in git.)* | — | — |
 
 ## At the repository root
 
