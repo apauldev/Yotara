@@ -12,6 +12,8 @@ export type PublicUser = {
   onboardingCompleted: boolean;
   archiveAutoDelete: boolean;
   captureBehavior: 'quick' | 'capture';
+  timezone: string | null;
+  mcpEnabled: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -28,6 +30,8 @@ export function toPublicUser(user: typeof users.$inferSelect): PublicUser {
     onboardingCompleted: user.onboardingCompleted,
     archiveAutoDelete: user.archiveAutoDelete,
     captureBehavior: user.captureBehavior,
+    timezone: user.timezone ?? null,
+    mcpEnabled: user.mcpEnabled,
     createdAt: toIsoTimestamp(user.createdAt),
     updatedAt: toIsoTimestamp(user.updatedAt),
   };

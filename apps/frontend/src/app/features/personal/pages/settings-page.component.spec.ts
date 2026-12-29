@@ -653,6 +653,25 @@ describe('SettingsPageComponent', () => {
 
       expect(prefs.keyboardShortcutsEnabled()).toBeFalse();
     });
+
+    it('updates user timezone from the Workflow selector', async () => {
+      const authState = TestBed.inject(AuthStateService) as unknown as {
+        updateProfile: jasmine.Spy;
+      };
+      const select = fixture.debugElement.query(
+        By.css('select[aria-label="Select time zone"]'),
+      ).nativeElement;
+
+      expect(select instanceof HTMLSelectElement).toBeTrue();
+      if (!(select instanceof HTMLSelectElement)) return;
+
+      select.value = 'UTC';
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(authState.updateProfile).toHaveBeenCalledWith({ timezone: 'UTC' });
+    });
   });
 
   describe('support section', () => {

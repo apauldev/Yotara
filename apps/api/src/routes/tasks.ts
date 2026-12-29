@@ -35,6 +35,7 @@ import {
   listTasksForOwner,
   restoreTaskForOwner,
   toTask,
+  trashTaskForOwner,
   updateTaskForOwner,
   updateTasksForOwner,
 } from '../services/task-service.js';
@@ -445,6 +446,48 @@ export default async function taskRoutes(fastify: FastifyInstance) {
       }
 
       return importYotaraDataForOwner(userId, request.body, request.query.tz);
+    },
+  );
+
+  fastify.post<{
+    Params: { id: string };
+    Reply: { ok: true; trashed: number } | { message: string };
+  }>(
+    '/tasks/:id/trash',
+    {
+      schema: withJsonResponse({
+        tags: ['tasks'],
+        summary: 'Move a task to Trash',
+        description:
+          'Soft-deletes a task along with its non-deleted direct subtasks, incomplete materialized recurrence instances, and their subtasks into the 30-day Trash recovery window.',
+        security: authCookieSecurity,
+        params: idParamSchema(),
+        response: {
+          200: {
+            description: 'Task moved to Trash',
+            type: 'object',
+            required: ['ok', 'trashed'],
+            properties: {
+              ok: { type: 'boolean' },
+              trashed: { type: 'integer', minimum: 1 },
+            },
+          },
+          401: errorResponseSchema('Authentication required', 'Unauthorized'),
+          404: errorResponseSchema('Task was not found', 'Task not found'),
+        },
+      }),
+    },
+    async (request, reply) => {
+      if (!request.userId) {
+        return sendNotFound(reply, 'Task not found');
+      }
+
+      const result = trashTaskForOwner(request.userId, request.params.id);
+      if (!result) {
+        return sendNotFound(reply, 'Task not found');
+      }
+
+      return { ok: true as const, trashed: result.trashed };
     },
   );
 

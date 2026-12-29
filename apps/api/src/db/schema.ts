@@ -28,6 +28,8 @@ export const users = sqliteTable('user', {
   onboardingCompleted: integer('onboardingCompleted', { mode: 'boolean' }).notNull().default(false),
   archiveAutoDelete: integer('archiveAutoDelete', { mode: 'boolean' }).notNull().default(true),
   captureBehavior: text('captureBehavior', { enum: CAPTURE_BEHAVIORS }).notNull().default('quick'),
+  timezone: text('timezone'),
+  mcpEnabled: integer('mcpEnabled', { mode: 'boolean' }).notNull().default(false),
   createdAt: integer('createdAt', { mode: 'timestamp' }).notNull(),
   updatedAt: integer('updatedAt', { mode: 'timestamp' }).notNull(),
 });

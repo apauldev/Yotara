@@ -7,6 +7,7 @@ import {
   type StarterContent,
 } from '@yotara/shared';
 import { LogService } from './log.service';
+import { tryGetUserTimezone } from '../../shared/utils/timezone';
 
 type SessionResponse = Awaited<ReturnType<typeof AuthService.getSession>>;
 type SessionData = NonNullable<SessionResponse['data']>;
@@ -28,6 +29,7 @@ export class AuthStateService {
   private configLoadFailed = false;
   private logService = inject(LogService);
   private initPromise: Promise<SessionResponse | null> | null = null;
+  private seededTimezoneUserIds = new Set<string>();
 
   readonly session = this.sessionState.asReadonly();
   readonly user = this.userState.asReadonly();
@@ -312,6 +314,8 @@ export class AuthStateService {
     onboardingCompleted?: boolean;
     archiveAutoDelete?: boolean;
     captureBehavior?: 'quick' | 'capture';
+    timezone?: string;
+    mcpEnabled?: boolean;
     starterContent?: StarterContent;
     image?: string | null;
   }) {
@@ -360,5 +364,25 @@ export class AuthStateService {
     const profile = await AuthService.getProfile();
     this.sessionState.set(session);
     this.userState.set(profile.user);
+
+    // Opportunistically seed `user.timezone` once for accounts where it has
+    // never been set (including existing and CLI-created LOCAL_ACCOUNTS users).
+    // `null` unambiguously means unset; Settings offers no clear-to-null action.
+    const userId = profile.user.id;
+    if (profile.user.timezone === null && !this.seededTimezoneUserIds.has(userId)) {
+      const detectedTimezone = tryGetUserTimezone();
+      if (detectedTimezone) {
+        this.seededTimezoneUserIds.add(userId);
+        void AuthService.updateProfile({ timezone: detectedTimezone })
+          .then((updated) => {
+            if (this.userState()?.id === userId) {
+              this.userState.set(updated.user);
+            }
+          })
+          .catch((error) => {
+            this.logService.error('Failed to seed user timezone', error, 'Auth');
+          });
+      }
+    }
   }
 }

@@ -98,6 +98,8 @@ export interface ProfileResponse {
     onboardingCompleted?: boolean;
     archiveAutoDelete?: boolean;
     captureBehavior?: CaptureBehavior | null;
+    timezone?: string | null;
+    mcpEnabled?: boolean;
   };
 }
 
@@ -191,6 +193,8 @@ export const AuthService = {
     onboardingCompleted?: boolean;
     archiveAutoDelete?: boolean;
     captureBehavior?: CaptureBehavior;
+    timezone?: string;
+    mcpEnabled?: boolean;
     starterContent?: StarterContent;
     image?: string | null;
   }) => {

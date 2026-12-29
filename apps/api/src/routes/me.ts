@@ -4,9 +4,11 @@ import type { CaptureBehavior, StarterContent, WorkspaceMode } from '@yotara/sha
 import { db } from '../db/client.js';
 import { labels, projects, tasks, users } from '../db/schema.js';
 import { authCookieSecurity, errorResponseSchema, withJsonResponse } from '../docs/openapi.js';
-import { sendUnauthorized } from '../lib/api-errors.js';
+import { sendBadRequest, sendUnauthorized } from '../lib/api-errors.js';
 import { normalizeAvatarImage } from '../lib/avatar.js';
+import { mcpServerEnabled } from '../lib/mcp-config.js';
 import { normalizeStarterContent, type NormalizedStarterContent } from '../lib/starter-content.js';
+import { resolveIanaTimezone } from '../lib/timezone.js';
 import requireAuthenticatedUser, { requireFreshSession } from '../plugins/auth-required.js';
 import { createUserRateLimit } from '../plugins/user-rate-limit.js';
 import { toPublicUser } from '../lib/public-user.js';
@@ -111,6 +113,8 @@ export default async function meRoutes(fastify: FastifyInstance) {
       onboardingCompleted?: boolean;
       archiveAutoDelete?: boolean;
       captureBehavior?: CaptureBehavior;
+      timezone?: string;
+      mcpEnabled?: boolean;
       starterContent?: StarterContent;
       image?: string | null;
     };
@@ -130,7 +134,15 @@ export default async function meRoutes(fastify: FastifyInstance) {
             description: 'Updated user profile',
             $ref: 'MeResponse#',
           },
+          400: errorResponseSchema(
+            'Invalid profile field (for example, unknown timezone)',
+            'timezone must be a valid IANA timezone identifier',
+          ),
           401: errorResponseSchema('Authentication required', 'Unauthorized'),
+          403: errorResponseSchema(
+            'MCP is disabled by the instance administrator',
+            'MCP access is disabled by the instance administrator.',
+          ),
         },
       }),
     },
@@ -138,6 +150,20 @@ export default async function meRoutes(fastify: FastifyInstance) {
       const userId = request.userId;
       if (!userId) {
         return sendUnauthorized(reply);
+      }
+
+      if (request.body.timezone !== undefined) {
+        const resolved = resolveIanaTimezone(request.body.timezone);
+        if (resolved === null) {
+          return sendBadRequest(reply, 'timezone must be a valid IANA timezone identifier');
+        }
+        request.body.timezone = resolved;
+      }
+
+      if (request.body.mcpEnabled === true && !mcpServerEnabled()) {
+        return reply
+          .code(403)
+          .send({ message: 'MCP access is disabled by the instance administrator.' });
       }
 
       const [currentUser] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
@@ -158,6 +184,8 @@ export default async function meRoutes(fastify: FastifyInstance) {
         ...(request.body.captureBehavior !== undefined
           ? { captureBehavior: request.body.captureBehavior }
           : {}),
+        ...(request.body.timezone !== undefined ? { timezone: request.body.timezone } : {}),
+        ...(request.body.mcpEnabled !== undefined ? { mcpEnabled: request.body.mcpEnabled } : {}),
         ...(request.body.image !== undefined
           ? { image: normalizeAvatarImage(request.body.image) }
           : {}),

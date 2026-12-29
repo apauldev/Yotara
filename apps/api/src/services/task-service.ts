@@ -23,5 +23,7 @@ export {
   cleanupExpiredArchivedTasks,
   clearCompletedTasksForOwner,
   deleteTaskForOwner,
+  nextUniqueDeletionStamp,
   restoreTaskForOwner,
+  trashTaskForOwner,
 } from './task-retention-service.js';

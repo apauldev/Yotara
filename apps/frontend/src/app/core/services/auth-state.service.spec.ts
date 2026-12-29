@@ -722,4 +722,59 @@ describe('AuthStateService', () => {
     expect(fallbackService.formatAccountIdentifier('alice@example.com')).toBe('alice@example.com');
     expect(getConfigSpy).toHaveBeenCalledTimes(2);
   });
+
+  it('opportunistically seeds user.timezone once when profile returns null', async () => {
+    const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    spyOn(AuthService, 'getSession').and.resolveTo({
+      data: {
+        session: {
+          id: 'session-tz',
+          userId: 'user-tz',
+          expiresAt: new Date(),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          token: 'token',
+        },
+        user: {
+          id: 'user-tz',
+          email: 'tz@example.com',
+          name: 'TZ',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          emailVerified: true,
+        },
+      },
+    } as Awaited<ReturnType<typeof AuthService.getSession>>);
+    spyOn(AuthService, 'getProfile').and.resolveTo({
+      user: {
+        id: 'user-tz',
+        email: 'tz@example.com',
+        name: 'TZ',
+        timezone: null,
+        mcpEnabled: false,
+        onboardingCompleted: true,
+        workspaceMode: 'personal',
+        createdAt: '2026-03-19T00:00:00.000Z',
+      },
+    });
+    const updateSpy = spyOn(AuthService, 'updateProfile').and.resolveTo({
+      user: {
+        id: 'user-tz',
+        email: 'tz@example.com',
+        name: 'TZ',
+        timezone: detected,
+        mcpEnabled: false,
+        onboardingCompleted: true,
+        workspaceMode: 'personal',
+        createdAt: '2026-03-19T00:00:00.000Z',
+      },
+    });
+
+    const service = TestBed.inject(AuthStateService);
+    await service.initialize();
+    await Promise.resolve();
+
+    expect(updateSpy).toHaveBeenCalledOnceWith({ timezone: detected });
+    expect(service.user()?.timezone).toBe(detected);
+  });
 });

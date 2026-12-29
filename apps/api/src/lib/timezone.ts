@@ -1,5 +1,57 @@
 import { DateTime } from 'luxon';
 
+const SUPPORTED_IANA_ZONES: ReadonlySet<string> = new Set([
+  'UTC',
+  'Etc/UTC',
+  'GMT',
+  ...Intl.supportedValuesOf('timeZone'),
+]);
+
+const OFFSET_ZONE_PATTERN = /^[+-]\d/;
+
+/**
+ * Return true when `tz` is a recognized IANA timezone identifier.
+ *
+ * Neither `Intl.supportedValuesOf('timeZone')` nor `Intl.DateTimeFormat` is
+ * sufficient alone on Node 26 / ICU:
+ * - `supportedValuesOf` omits modern canonical names such as `Asia/Kolkata`,
+ *   `Europe/Kyiv`, `UTC`, and `Etc/UTC` while keeping legacy aliases
+ *   (`Asia/Calcutta`, `Europe/Kiev`).
+ * - `DateTimeFormat` accepts fixed offsets like `+05:30`.
+ *
+ * Rejecting offsets and `'local'`, accepting known `supportedValuesOf` names,
+ * and verifying `tz === 'UTC' || tz.includes('/')` via `Intl.DateTimeFormat`
+ * accepts all canonical IANA names and ICU aliases while rejecting offsets,
+ * `'local'`, and invalid strings.
+ */
+export function isIanaTimezone(tz?: string): boolean {
+  if (!tz) return false;
+  if (tz.toLowerCase() === 'local' || OFFSET_ZONE_PATTERN.test(tz)) {
+    return false;
+  }
+  if (SUPPORTED_IANA_ZONES.has(tz)) {
+    return true;
+  }
+  if (!tz.includes('/')) {
+    return false;
+  }
+  try {
+    Intl.DateTimeFormat('en-US', { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Resolve a caller-supplied IANA timezone, or `null` when absent or not a
+ * recognized IANA name. Callers persisting `user.timezone` or evaluating MCP
+ * dates must use this instead of the more permissive `resolveTimezone`.
+ */
+export function resolveIanaTimezone(tz?: string): string | null {
+  return isIanaTimezone(tz) && tz ? tz : null;
+}
+
 /**
  * Resolve a caller-supplied IANA timezone, or `null` when none was supplied
  * or the value is not a real zone. Callers that need a day boundary should

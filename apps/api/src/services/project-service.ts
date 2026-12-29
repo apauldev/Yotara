@@ -6,6 +6,7 @@ import { db, type Database } from '../db/client.js';
 import { projects, tasks } from '../db/schema.js';
 import { nowIsoTimestamp } from '../lib/timestamps.js';
 import { getLabelsForTasks } from './label-service.js';
+import { nextUniqueDeletionStamp } from './task-retention-service.js';
 import {
   normalizeProjectCreatePayload,
   normalizeProjectUpdatePayload,
@@ -435,7 +436,6 @@ export async function deleteProjectForOwner(
   ownerId: string,
   options: DeleteProjectOptions = { keepTasks: true },
 ): Promise<boolean> {
-  const now = nowIsoTimestamp();
   const keepTasks = options.keepTasks !== false;
 
   return db.transaction(
@@ -445,6 +445,7 @@ export async function deleteProjectForOwner(
         return false;
       }
 
+      const now = keepTasks ? nowIsoTimestamp() : nextUniqueDeletionStamp(tx, ownerId);
       let hasRemainingTasks = false;
       if (keepTasks) {
         tx.update(tasks)
