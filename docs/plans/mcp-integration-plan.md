@@ -63,9 +63,8 @@ Fastify API (apps/api/src/server.ts)
   │    └─ Bearer yt_pat_... (SHA-256)  ──► authMethod: 'token'   (denied unless route opts in
   │                                        with explicit required scope(s))
   ├─ REST routes (complete matrix in §3.7)
-  └─ /mcp (SDK v2: @modelcontextprotocol/server + @modelcontextprotocol/fastify
-           + @modelcontextprotocol/node; default legacy: 'stateless';
-           reply.hijack() + request.body; 18 annotated tools + 3 prompts)
+  └─ /mcp (SDK v2: @modelcontextprotocol/server only; default legacy: 'stateless';
+           direct handler.fetch() + parsedBody, no reply.hijack(); 18 annotated tools + 3 prompts)
           │
           ▼
 Shared Domain Services (apps/api/src/services/)
@@ -355,14 +354,14 @@ Every registered route in `apps/api/src/routes/` (plus new `/me/tokens` and `/mc
 - **Unauthenticated / Bearer `POST /mcp` with no `Origin` and no `Referer`:** Path-scoped pass-through (also skipping the `Sec-Fetch-Site: cross-site` branch at lines `84-87` when `Origin` is absent) so MCP clients receive `401` + `WWW-Authenticate: Bearer` instead of a misleading `403` CSRF error.
 - **Non-`/auth/*` API routes carrying `Authorization: Bearer ...` with no `Origin` and no `Referer`:** Skip the `Sec-Fetch-Site: cross-site` branch (`84-87`) and missing-origin rejection (`95-97`), passing through to `requireAuthenticatedUser` (which rejects invalid tokens with `401` and never falls back to cookies; browsers never auto-attach `Authorization`).
 - **Any request carrying an `Origin` header (including `/mcp` and Bearer requests):** Still validate `Origin` against `getAllowedRequestOrigins()` (DNS-rebinding defense).
-- **`Host` header validation on `/mcp`:** In addition to `Origin`, validate `Host` against allowed hostnames (via `@modelcontextprotocol/fastify`'s `hostHeaderValidation` or a small Fastify hook — see §4.2) because `createMcpHandler` validates neither `Host` nor `Origin` by itself.
+- **`Host` header validation on `/mcp`:** In addition to `Origin`, validate `Host` against allowed hostnames using `validateHostHeader` imported directly from `@modelcontextprotocol/server` (see §4.2) because `createMcpHandler` validates neither `Host` nor `Origin` by itself.
 - **Cookie-authenticated requests:** Behavior remains **completely unchanged**.
 
 ### 3.9 CORS & Rate Limiting
 
 - **CORS (`apps/api/src/plugins/cors.ts`):**
   - Keep explicit origin allowlist (never `*` with credentials).
-  - Add `allowedHeaders: ['Content-Type', 'Authorization', 'MCP-Protocol-Version']` and `exposedHeaders: ['WWW-Authenticate']`. (No `Mcp-Session-Id` — vestigial in stateless mode.)
+  - Add `allowedHeaders: ['Content-Type', 'Authorization', 'MCP-Protocol-Version', 'Mcp-Method', 'Mcp-Name']` (the `2026-07-28` wire format requires `Mcp-Method` and `Mcp-Name` matching the JSON-RPC body; confirmed in PR 0) and `exposedHeaders: ['WWW-Authenticate']`. (No `Mcp-Session-Id` — vestigial in stateless mode.)
 - **Rate limiting (`apps/api/src/plugins/user-rate-limit.ts`):**
   - Keep the global IP limiter in `server.ts` (note: bypassed in dev mode via `server.ts:88` / `lib/dev-mode.ts:160-162`, which `/mcp` inherits).
   - Add a **`createTokenRateLimit`** helper keyed on `request.tokenId` (falling back to `request.userId`) for `/mcp` (e.g., `MCP_RATE_LIMIT_MAX=120` per minute, configurable). Do **not** assume `createUserRateLimit` is per-token — it keys solely on `request.userId` (`user-rate-limit.ts:13-40`).
@@ -439,23 +438,27 @@ OpenAPI updates:
 3. **Explicit label ownership validation helper for token/MCP writes:**
    `syncTaskLabels` (`apps/api/src/services/label-service.ts:349`) silently drops unowned or nonexistent label IDs. Add a strict pre-check helper (`assertOwnedLabelIds` or returning `droppedLabelIds`) used by `create_task` / `update_task` (and PAT callers of `POST /tasks` / `PATCH /tasks/:id`) so bad IDs fail loudly instead of silently vanishing.
 
-### 4.2 SDK Choice, Protocol Era, & Mandatory Spike (PR 0 / Gate Before PR 4)
+### 4.2 SDK Choice, Protocol Era, & PR 0 Spike Findings (Completed 2026-12-29)
 
-- **Decision:** Target **MCP TypeScript SDK v2** in `apps/api/package.json`:
-  - `@modelcontextprotocol/server`
-  - `@modelcontextprotocol/node`
-  - `@modelcontextprotocol/fastify` — **only** for its `hostHeaderValidation` DNS-rebinding middleware (drop it if a tiny Fastify `Host` check hook is cleaner).
-- **Protocol era & RFC 9728 boundary:** Keep v2's **default `legacy: 'stateless'` posture** (do **not** set `legacy: 'reject'`) so both `2026-07-28` and `2025-06-18` / `2025-11-25` clients negotiate cleanly (`GET /mcp` and `DELETE /mcp` return `405`). **Explicit boundary:** Phase 2 uses **static Bearer PAT headers** (`Authorization: Bearer yt_pat_...`) — it does **not** serve RFC 9728 Protected Resource Metadata (`resource_metadata` in `WWW-Authenticate`) or OAuth discovery; clients must be configured with the static header. Full RFC 9728 OAuth 2.1 discovery ships in Phase 3.
-- **Fastify mounting inside `buildApp()`:**
-  - Do **not** use `createMcpFastifyApp()` (it creates a separate Fastify instance, bypassing Yotara's origin, CORS, rate-limit, header, and error hooks).
-  - Validate `Host` headers against configured allowed hostnames (required for localhost DNS-rebinding defense because `createMcpHandler` validates neither `Host` nor `Origin`).
-  - Use `createMcpHandler(...)` + `toNodeHandler(...)` (from `@modelcontextprotocol/node`), call **`reply.hijack()`**, pass the already-parsed `request.body`, and thread the verified auth context (`userId`, `tokenId`, `tokenScopes`) via `request.raw.auth` (exact property contract verified in spike).
+- **Why we ran PR 0:** We ran a throwaway spike (`spike/mcp-sdk-v2`, deleted after recording findings) before building PR 1–4 to de-risk mounting MCP TypeScript SDK v2 inside Yotara's Fastify 5 + TypeScript 6 + `zod` + `pnpm` workspace stack — specifically checking whether `toNodeHandler` + `reply.hijack()`, the 3-package SDK layout, `tsconfig.json`, and `2025-*` / `2026-07-28` negotiation actually worked together without surprises.
+- **Decision (verified in PR 0 spike):** Install **only `@modelcontextprotocol/server`** (tested at `2.6.0`) and `zod` (matching the root `pnpm.overrides` constraint for `zod@^4.0.0`, latest tested `4.6.7`) in `apps/api/package.json`.
+  - **Why we dropped `@modelcontextprotocol/fastify` (`2.0.1`):** It is a thin wrapper over `validateHostHeader`, `validateOriginHeader`, and `localhostAllowedHostnames`, all of which `@modelcontextprotocol/server` already exports directly — keeping it added a dependency for no capability gain.
+  - **Why we dropped `@modelcontextprotocol/node` (`2.1.3`) and `reply.hijack()`:** It pulls in `hono` and `@hono/node-server` transitively (inflating Yotara's lean Docker image for no reason), and its `toNodeHandler` + `reply.hijack()` pattern **skips Fastify's `onSend` hook**, silently stripping `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, and `Content-Security-Policy` headers (confirmed by spike test).
+- **Protocol era & RFC 9728 boundary:** Keep v2's **default `legacy: 'stateless'` posture** (do **not** set `legacy: 'reject'`) and **default `responseMode: 'auto'`** (setting `responseMode: 'json'` logs a boot warning and is ignored on the `2025` legacy leg anyway). Both `2026-07-28` and `2025-06-18` / `2025-11-25` passed in PR 0 (`GET`/`DELETE` → `405`). **Explicit boundary:** Phase 2 uses **static Bearer PAT headers** (`Authorization: Bearer yt_pat_...`) — it does **not** serve RFC 9728 Protected Resource Metadata (`resource_metadata` in `WWW-Authenticate`) or OAuth discovery; clients must be configured with the static header. Full RFC 9728 OAuth 2.1 discovery ships in Phase 3.
+- **Fastify mounting inside `buildApp()` (verified pattern):**
+  - Do **not** use `createMcpFastifyApp()` and do **not** use `reply.hijack()`.
+  - Validate `Host` with `validateHostHeader(request.headers.host, allowedHosts)` imported directly from `@modelcontextprotocol/server`.
+  - Call **`mcpHandler.fetch(webRequest, { authInfo, parsedBody: request.body })`** where `webRequest` is a **bodyless** `new Request(url, { method, headers })`, then copy status/headers/body onto Fastify `reply` and return `reply.send(...)`. This keeps every Fastify `onSend` security header and CORS header intact automatically.
+  - Pass verified auth via `authInfo: { token, clientId: userId, scopes: [...tokenScopes] }`.
+- **Wire & response-format quirks confirmed in PR 0:**
+  - **`2025-*` legacy stateless leg still returns `Content-Type: text/event-stream`** (`event: message\ndata: {...}\n\n`), so `proxy_buffering off;` in `docker/nginx.conf` is **genuinely required** and `mcp.test.ts` must parse both SSE (`data: ` line) and JSON.
+  - **`2026-07-28` returns `application/json`** in `responseMode: 'auto'` (when no mid-call notifications are emitted) and strictly requires **`Mcp-Method`** and **`Mcp-Name`** headers matching the JSON-RPC body (missing either returns `-32020` HTTP `400`).
 - **`serverInfo`:** `{ name: 'yotara', version: APP_VERSION }` sourced from the repo's version manifest (`version:gen` / root `package.json`).
-- **TypeScript 6 caveat:** `apps/api/tsconfig.json` inherits `tsconfig.base.json` without explicit `"types": ["node"]`. Verify compatibility during the spike.
-- **Mandatory half-day spike before locking PR 4 estimates:**
-  1. Stand up a minimal v2 `createMcpHandler` + `toNodeHandler` + `reply.hijack()` + `request.body` + `Host` validation route inside `buildApp()` with `apps/api/tsconfig.json` (confirm `types: ["node"]` and `zod@^4.0.0` compatibility).
-  2. Test `initialize` handshake from a real `2025`-era client (e.g., Claude Code or Cursor) AND a `2026-07-28` request through Docker `nginx.conf` (`/mcp`).
-  3. Smoke-check how real PAT clients display locked **Option B** tool errors (`isError: true` naming the missing scope) — no open design fork, just verify client UX.
+- **TypeScript 6 result:** Both `pnpm --filter @yotara/api typecheck` (`tsc --noEmit`) and `pnpm --filter @yotara/api build` (`tsc -p tsconfig.build.json`) passed **with zero changes to `apps/api/tsconfig.json`** (no `"types": ["node"]` required).
+- **pnpm / lockfile gotchas confirmed in PR 0:**
+  1. `@modelcontextprotocol/server@2.6.0` brings `@opentelemetry/api@1.9.1`, which changes `better-auth@1.7.28`'s peer hash in `node_modules/.pnpm`. Running `pnpm --filter @yotara/api add` alone leaves `packages/shared/node_modules/better-auth` as a **dangling symlink** (`TS2307` in `packages/shared/src/auth.ts`). Always run a full workspace **`pnpm install`** in PR 4.
+  2. Root `package.json` sets `"pnpm": { "overrides": { "zod@^4.0.0": ">=4.6.6" } }`. Adding `zod` via `pnpm add` wrote `^4.6.7` in `apps/api/package.json` while the override coerced the lockfile specifier to `>=4.6.6`, failing `--frozen-lockfile`. In PR 4, match the specifier to the override (or update the override) and verify `pnpm install --frozen-lockfile` passes.
+- **Not verified in PR 0 (must verify in PR 4):** Docker daemon was stopped and `nginx` / interactive CLI clients were not available locally, so live `docker compose` / `nginx` proxy routing and an interactive Claude Code / Cursor session must be exercised before merging PR 4.
 
 ### 4.3 Configuration & Feature Flag
 
@@ -620,7 +623,8 @@ Out of scope unless users explicitly ask for in-app assistance:
   - MCP `resolveMcpTimezone`: explicit `tz` overrides `user.timezone`; both absent fails cleanly with actionable error (never UTC fallback).
   - `complete_task` / `reopen_task` / `batch_update_tasks` pass resolved `tz`.
 - **MCP integration tests (`apps/api/src/routes/mcp.test.ts`):**
-  - `initialize` handshake tests for **`2025-06-18`**, **`2025-11-25`**, and **`2026-07-28`**.
+  - `initialize` handshake tests for **`2025-06-18`**, **`2025-11-25`** (parsing SSE `event: message` / `data: ` frames), and a **`2026-07-28`** envelope call (with `Mcp-Method` and `Mcp-Name` headers, asserting `application/json`).
+  - Confirm Fastify `onSend` security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `CSP`) are preserved on `/mcp` responses.
   - Auth failure (`401`), account `user.mcpEnabled === false` (`403`), disallowed `Origin` (`403`), instance `MCP_ENABLED=false` (`404`), `GET`/`DELETE /mcp` (`405`), rate limit (`429`).
   - Tool annotations verified; `serverInfo` matches `APP_VERSION`.
   - `POST /tasks/:id/trash` tested on REST (session + `tasks:write` allowed; read-only token `403`).
@@ -651,8 +655,8 @@ pnpm docs:check:index
 
 ## 8. Suggested PR Breakdown
 
-1. **PR 0 — SDK v2 + Fastify + nginx half-day spike (throwaway branch)**
-   - Validate `@modelcontextprotocol/server` + `@modelcontextprotocol/node` (+ `@modelcontextprotocol/fastify` for `hostHeaderValidation` if used) inside `buildApp()` (`reply.hijack()`, `request.body`, `request.raw.auth`, TS 6 `"types": ["node"]`, `zod@^4.0.0`), `2025`-era client handshake through nginx, and clean rendering of Option B (`isError: true`) scope errors in a real PAT client.
+1. **PR 0 — SDK v2 + Fastify spike *(done 2026-12-29; scratch branch deleted — see §4.2)***
+   - Verified `@modelcontextprotocol/server@2.6.0` + `zod` alone via direct `mcpHandler.fetch()` (dropped `@modelcontextprotocol/fastify` and `@modelcontextprotocol/node`), TS 6 clean with no `tsconfig.json` edits, `2025-06-18`/`2025-11-25` (SSE) + `2026-07-28` (`Mcp-Method`/`Mcp-Name`, JSON) passing, `Option B` `isError: true` working, and `onSend` security headers preserved. Caught `better-auth` peer-hash relink + `zod` override `--frozen-lockfile` quirk. Live Docker/nginx + interactive client test deferred to PR 4.
 2. **PR 1 — Foundation refactors (`user.timezone` + `user.mcpEnabled` + scope-aware `search-service.ts` + `trashTaskForOwner` + `POST /tasks/:id/trash`)**
    - `user.timezone` and `user.mcpEnabled` (default `false`) in `schema.ts`, `SQLITE_BOOTSTRAP_SQL`, `ALTER` guards, `PublicUser`, `PATCH /me` (strict `isIanaTimezone()` check, no clear-to-null; `403` when turning `mcpEnabled` on while instance `MCP_ENABLED=false`), OpenAPI `AppUser`/`UpdateProfile`, `ProfileResponse.user` / `AuthService` / `AuthStateService` plumbing, Angular opportunistic timezone seed + Settings picker.
    - Extract `searchForOwner` (keeping deferred read-only transaction) with SQL-level `allowedSections`.
@@ -665,7 +669,7 @@ pnpm docs:check:index
 4. **PR 3 — Settings UI: MCP Setup Wizard & API Tokens**
    - Shared DTOs in `@yotara/shared` (`domain.ts` + `auth.ts` `ClientConfig.mcpAvailable` / `ProfileResponse.user`), `ApiTokenService`, `SettingsIntegrationsSectionComponent` (timezone, 3-step enable-MCP wizard, `X-Skip-Error: true` fresh-session `403` UX, PAT lifecycle, one-time secret reveal, `environment.apiBaseUrl`-derived `/mcp` snippet, disable flow).
 5. **PR 4 — Stateless Streamable HTTP MCP Server (`/mcp`)**
-   - SDK v2 packages, `MCP_ENABLED` & rate-limit env vars (+ `GET /config` `mcpAvailable` schema entry), `createTokenRateLimit`, `Host` validation, `routes/mcp.ts`, 18 annotated tools + 3 scope-gated prompts, nginx `location = /mcp` (plus note to update host-mounted `/opt/yotara/nginx-ssl.conf.template` for `docker-compose.hub.yml`), `mcp.test.ts`, `docker-smoke.sh` `POST` check.
+   - `@modelcontextprotocol/server` + `zod` (run full workspace `pnpm install`, reconcile `zod` override, verify `pnpm install --frozen-lockfile`), `MCP_ENABLED` & rate-limit env vars (+ `GET /config` `mcpAvailable` schema entry), `createTokenRateLimit`, `validateHostHeader`, `routes/mcp.ts` using direct `mcpHandler.fetch()` + `parsedBody`, 18 annotated tools + 3 scope-gated prompts, nginx `location = /mcp` (plus note to update host-mounted `/opt/yotara/nginx-ssl.conf.template` for `docker-compose.hub.yml`), `mcp.test.ts`, `docker-smoke.sh` `POST` check, and live Docker/nginx + interactive client test.
 6. **PR 5 — Documentation & Release Polish**
    - Update `docs/CONFIGURATION.md`, `apps/api/.env.example`, `docs/ARCHITECTURE.md`, user help article under `apps/frontend/public/help-content/` (plus `manifest.json` entry, run `pnpm website:content` + `pnpm website:content:check`), and retire/consolidate this plan per `docs/README.md`.
 
@@ -680,7 +684,7 @@ All pre-implementation decisions are locked:
 - **No `idempotencyKey` table in v1:** Omit `mcp_idempotency`; accurately set `idempotentHint: false` on `create_*` tools.
 - **REST parity for soft-delete:** Expose `POST /tasks/:id/trash` on REST (sessions + `tasks:write` tokens) backed by `trashTaskForOwner`.
 - **MCP scope-denial UX (Option B, revisitable):** Return MCP tool error (`isError: true`) naming the missing scope so PAT clients surface clear guidance to the model; revisit SDK v2 `scopeChallenge` (`403 insufficient_scope`) if client UX warrants or during Phase 3 OAuth 2.1.
-- **SDK & protocol era:** MCP TypeScript SDK v2 (`@modelcontextprotocol/server`, `@modelcontextprotocol/node`, plus `@modelcontextprotocol/fastify` if used for `hostHeaderValidation`) with default `legacy: 'stateless'` (supporting `2025-06-18`, `2025-11-25`, and `2026-07-28`; `GET`/`DELETE` → `405`). Static Bearer PAT auth only in Phase 2 — no RFC 9728 OAuth discovery until Phase 3.
+- **SDK & protocol era:** MCP TypeScript SDK v2 using **only `@modelcontextprotocol/server`** + `zod` via direct `mcpHandler.fetch()` (no `reply.hijack()`, no `@modelcontextprotocol/node`/`hono`, no `@modelcontextprotocol/fastify`; `validateHostHeader` imported from `@modelcontextprotocol/server`) with default `legacy: 'stateless'` and `responseMode: 'auto'` (supporting `2025-06-18`, `2025-11-25`, and `2026-07-28`; `GET`/`DELETE` → `405`). Static Bearer PAT auth only in Phase 2 — no RFC 9728 OAuth discovery until Phase 3.
 - **Default token expiry:** `90 days` default in UI (`30`, `90`, `365`, and `Never` opt-in); all active PATs revoked on password change/reset (both email mode and `LOCAL_ACCOUNTS=true` `/auth/change-password`).
 - **Canonical MCP URL:** `/mcp` via explicit `location = /mcp` in `docker/nginx.conf` (not `/api/mcp`; `/mcp/` not aliased).
 - **Archive & Trash:** Drop `archive_task` (matches Yotara's Completed-only Archive); implement `trashTaskForOwner` with shared `nextUniqueDeletionStamp` (also in `deleteProjectForOwner`), direct-subtask + incomplete recurrence-instance cascade, and notification cleanup.
