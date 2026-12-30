@@ -405,4 +405,49 @@ describe('SettingsIntegrationsSectionComponent', () => {
     expect(loadTokensSpy).toHaveBeenCalledTimes(2);
     expect(fixture.nativeElement.textContent).not.toContain('Could not load API tokens');
   });
+
+  it('offers Revoke & close on an uncopied secret and revokes the new token before closing', async () => {
+    userSignal.set({ id: 'user-1', timezone: 'UTC', mcpEnabled: true });
+    await render();
+
+    const addBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (b: unknown) => b instanceof HTMLButtonElement && b.textContent?.trim() === 'Add token',
+    );
+    if (addBtn instanceof HTMLButtonElement) {
+      addBtn.click();
+    }
+    fixture.detectChanges();
+
+    const nameInput = fixture.nativeElement.querySelector('input[aria-label="Token name"]');
+    if (nameInput instanceof HTMLInputElement) {
+      nameInput.value = 'Mistake';
+      nameInput.dispatchEvent(new Event('input'));
+    }
+    const form = fixture.nativeElement.querySelector('form');
+    if (form instanceof HTMLFormElement) {
+      form.dispatchEvent(new Event('submit'));
+    }
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const doneBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (b: unknown) => b instanceof HTMLButtonElement && b.textContent?.trim() === 'Done',
+    );
+    if (doneBtn instanceof HTMLButtonElement) {
+      doneBtn.click();
+    }
+    fixture.detectChanges();
+
+    const revokeCloseBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (b: unknown) => b instanceof HTMLButtonElement && b.textContent?.includes('Revoke & close'),
+    );
+    if (revokeCloseBtn instanceof HTMLButtonElement) {
+      revokeCloseBtn.click();
+    }
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(revokeTokenSpy).toHaveBeenCalledOnceWith('tok-new');
+    expect(fixture.nativeElement.textContent).not.toContain('yt_pat_once_only_secret');
+  });
 });

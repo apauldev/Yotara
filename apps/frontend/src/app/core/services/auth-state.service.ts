@@ -32,6 +32,7 @@ export class AuthStateService {
   private logService = inject(LogService);
   private initPromise: Promise<SessionResponse | null> | null = null;
   private seededTimezoneUserIds = new Set<string>();
+  private inFlightTimezoneSeedUserIds = new Set<string>();
 
   readonly session = this.sessionState.asReadonly();
   readonly user = this.userState.asReadonly();
@@ -365,8 +366,6 @@ export class AuthStateService {
     if (switchedAccount) {
       this.sessionState.set(null);
       this.userState.set(null);
-    } else {
-      this.sessionState.set(session);
     }
 
     const profile = await AuthService.getProfile();
@@ -377,9 +376,14 @@ export class AuthStateService {
     // never been set (including existing and CLI-created LOCAL_ACCOUNTS users).
     // `null` unambiguously means unset; Settings offers no clear-to-null action.
     const userId = profile.user.id;
-    if (profile.user.timezone === null && !this.seededTimezoneUserIds.has(userId)) {
+    if (
+      profile.user.timezone === null &&
+      !this.seededTimezoneUserIds.has(userId) &&
+      !this.inFlightTimezoneSeedUserIds.has(userId)
+    ) {
       const detectedTimezone = tryGetUserTimezone();
       if (detectedTimezone) {
+        this.inFlightTimezoneSeedUserIds.add(userId);
         void AuthService.updateProfile({ timezone: detectedTimezone })
           .then((updated) => {
             this.seededTimezoneUserIds.add(userId);
@@ -392,6 +396,9 @@ export class AuthStateService {
           })
           .catch((error) => {
             this.logService.error('Failed to seed user timezone', error, 'Auth');
+          })
+          .finally(() => {
+            this.inFlightTimezoneSeedUserIds.delete(userId);
           });
       }
     }

@@ -269,9 +269,8 @@ compatibility may evolve):
   password change revoke all active PATs in both email mode (`onPasswordReset`,
   `setPasswordForUser`) and local accounts mode (`auth-bridge.ts`
   `/auth/change-password`). `last_used_at` is updated atomically with a
-  five-minute debounce after policy and scope authorization succeed on REST, and
-  after route-level checks (`Host`, auth, rate limit, `user.mcpEnabled`) on
-  `/mcp` (before per-tool scope checks inside JSON-RPC handlers).
+  five-minute debounce only after policy and scope authorization succeed on both
+  REST routes and `/mcp` tool/prompt handlers.
 - **Default-deny dual-auth seam:** `requireAuthenticatedUser`
   (`apps/api/src/plugins/auth-required.ts`) rejects invalid `Bearer` headers
   with `401` and never falls back to session cookies. Valid PATs are denied
@@ -313,12 +312,16 @@ compatibility may evolve):
   security headers (`/mcp`, `/api/`, `/api/tasks/import`, `/docs`, `/docs/`) so
   nginx emits each header once. Phase 2 uses static Bearer PAT headers (no
   RFC 9728 OAuth discovery yet); tools stay visible in `tools/list` and return
-  `isError: true` naming missing scopes when denied. Note that `search` omits
-  project/label details without `projects:read`/`labels:read`, whereas
-  `list_tasks`, `get_task`, and `get_overview` may return `projectId`/`labelIds`
-  (IDs only, no names). Task, project, label, and calendar text returned by
-  `get_overview`, `list_tasks`, `get_task`, `search`, and `list_calendar_events`
-  include an `untrustedTextNote` marker labeling the content untrusted data.
+  `isError: true` naming missing scopes when denied. MCP task reads and write
+  responses (`get_overview`, `list_tasks`, `get_task`, `search`,
+  `get_project_with_sections`, `create_task`, `update_task`, `complete_task`,
+  `reopen_task`, and prompts) redact `projectId`/`sectionId` without
+  `projects:read` and `labels` (`[]`) without `labels:read` (REST `GET /tasks`
+  and `GET /tasks/:id` still return IDs). Task, project, label, and calendar
+  read tools (`get_overview`, `list_tasks`, `get_task`, `search`,
+  `list_projects`, `get_project_with_sections`, `list_labels`, and
+  `list_calendar_events`) include an `untrustedTextNote` marker labeling the
+  content untrusted data.
 
 ### Inbound calendar integration
 

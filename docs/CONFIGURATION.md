@@ -175,7 +175,7 @@ Individual accounts default to `mcpEnabled = false` and opt in from Settings.
 
 | Variable | Default | Purpose |
 |:---|:---|:---|
-| `MCP_ENABLED` | `true` | Instance-level kill switch (`true` or `false`, strict boot validation). Individual accounts still default to `mcpEnabled = false` and opt in via **Settings → Integrations**. Exposed on `GET /config` as `mcpAvailable`. |
+| `MCP_ENABLED` | `true` | Instance-level kill switch (`true` or `false`, strict boot validation). Individual accounts still default to `mcpEnabled = false` and opt in via **Settings → Integrations & AI (MCP)**. Exposed on `GET /config` as `mcpAvailable`. |
 | `MCP_ALLOWED_HOSTS` | unset | Comma-separated extra hostnames (no ports; bracket IPv6) accepted by `/mcp`'s `Host` header validation alongside `getAllowedRequestOrigins()` hostnames and loopback (`localhost`, `127.0.0.1`, `[::1]`). Use for LAN IPs or alternate reverse-proxy hostnames. |
 | `MCP_RATE_LIMIT_MAX` | `120` | Maximum `/mcp` requests per personal access token per window. |
 | `MCP_RATE_LIMIT_WINDOW_MINUTES` | `1` | Window length (minutes) for the per-token `/mcp` rate limiter. |

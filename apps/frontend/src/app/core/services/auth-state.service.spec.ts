@@ -867,4 +867,22 @@ describe('AuthStateService', () => {
     expect(updateSpy).toHaveBeenCalledTimes(2);
     expect(service.user()?.timezone).toBe(detected);
   });
+
+  it('does not leave sessionState authenticated on cold load when getProfile fails', async () => {
+    spyOn(AuthService, 'getConfig').and.resolveTo({
+      requireEmailVerification: true,
+      devMode: false,
+      mcpAvailable: true,
+    });
+    spyOn(AuthService, 'getSession').and.resolveTo({
+      data: { session: { id: 'session-cold', userId: 'user-cold' }, user: { id: 'user-cold' } },
+    } as any);
+    spyOn(AuthService, 'getProfile').and.rejectWith(new Error('profile failed'));
+
+    const service = TestBed.inject(AuthStateService);
+    await service.initialize();
+
+    expect(service.isAuthenticated()).toBeFalse();
+    expect(service.currentUserId()).toBeNull();
+  });
 });

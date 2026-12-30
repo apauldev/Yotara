@@ -75,7 +75,6 @@ export class LoginComponent implements OnInit, OnDestroy {
   website = signal('');
   /** The placeholder password used for the unverified signup, kept so the user
    *  can set a real password after verification (changePassword needs it). */
-  placeholderPassword = signal('');
   protected locked = computed(() => (this.retryAfterSeconds() ?? 0) > 0);
   private countdownInterval: ReturnType<typeof setInterval> | null = null;
   private redirectTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -370,7 +369,6 @@ export class LoginComponent implements OnInit, OnDestroy {
         res = await this.authState.signIn(identifier, this.password());
       } else if (this.emailFirstSignup) {
         const placeholder = this.generatePlaceholderPassword();
-        this.placeholderPassword.set(placeholder);
         res = await this.authState.signUp(
           this.email().trim(),
           placeholder,

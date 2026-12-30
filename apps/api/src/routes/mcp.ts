@@ -55,12 +55,15 @@ export default async function mcpRoutes(fastify: FastifyInstance) {
       throw new Error('Missing verified MCP authentication context.');
     }
     const scopes = new Set(authInfo.scopes as ApiTokenScope[]);
+    const tokenId =
+      typeof authInfo.extra?.['tokenId'] === 'string' ? authInfo.extra['tokenId'] : null;
     return createYotaraMcpServer(
       {
         userId: authInfo.clientId,
         scopes,
       },
       fastify.log,
+      tokenId ? () => touchApiTokenLastUsed(tokenId) : undefined,
     );
   });
 
@@ -114,8 +117,6 @@ export default async function mcpRoutes(fastify: FastifyInstance) {
         return reply.code(403).send({ message: MCP_DISABLED_MESSAGE });
       }
 
-      touchApiTokenLastUsed(verified.tokenId);
-
       const url = `http://${request.headers.host ?? 'localhost'}${request.url}`;
       const webRequest = new Request(url, {
         method: 'POST',
@@ -127,6 +128,7 @@ export default async function mcpRoutes(fastify: FastifyInstance) {
           token: bearer.token,
           clientId: verified.userId,
           scopes: [...verified.scopes],
+          extra: { tokenId: verified.tokenId },
         },
         parsedBody: request.body,
       });

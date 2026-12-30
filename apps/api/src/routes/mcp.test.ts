@@ -8,7 +8,7 @@ import { eq } from 'drizzle-orm';
 import { API_TOKEN_SCOPES } from '@yotara/shared';
 import { buildApp } from '../server.js';
 import { db } from '../db/client.js';
-import { calendarEvents, calendarSources, tasks, users } from '../db/schema.js';
+import { apiTokens, calendarEvents, calendarSources, tasks, users } from '../db/schema.js';
 import { getMcpAllowedHosts, getAppPackageVersion } from '../lib/mcp-config.js';
 import { BEARER_UNAUTHORIZED_HEADER } from '../plugins/auth-required.js';
 import { createApiTokenForOwner } from '../services/api-token-service.js';
@@ -437,12 +437,57 @@ test('/mcp enforces Option B scopes, strict create_task IDs, search redaction, p
           };
         };
 
-        // Option B: missing scope returns isError: true naming the missing scope.
+        // Option B: missing scope returns isError: true naming the missing scope,
+        // and does NOT bump lastUsedAt on the denied token.
         const deniedWrite = await callTool(tasksReadOnly.secret, 'create_task', {
           title: 'Blocked',
         });
         assert.equal(deniedWrite.isError, true);
         assert.match(deniedWrite.content?.[0]?.text ?? '', /tasks:write/);
+        const [deniedRow] = db
+          .select()
+          .from(apiTokens)
+          .where(eq(apiTokens.id, tasksReadOnly.token.id))
+          .all();
+        assert.equal(deniedRow?.lastUsedAt, null);
+
+        // Authorized task read redacts projectId/sectionId/labels without projects:read/labels:read
+        // and records lastUsedAt once scope authorization succeeds.
+        const listTasksOnly = await callTool(tasksReadOnly.secret, 'list_tasks', {});
+        assert.equal(listTasksOnly.isError, undefined);
+        const listData = JSON.parse(listTasksOnly.content?.[0]?.text ?? '{}').data;
+        const listedTask = listData.data.find((t: { id: string }) => t.id === taskRow.id);
+        assert.ok(listedTask);
+        assert.equal(listedTask.projectId, undefined);
+        assert.deepEqual(listedTask.labels, []);
+        const [usedRow] = db
+          .select()
+          .from(apiTokens)
+          .where(eq(apiTokens.id, tasksReadOnly.token.id))
+          .all();
+        assert.ok(usedRow?.lastUsedAt);
+
+        const getTaskOnly = await callTool(tasksReadOnly.secret, 'get_task', { id: taskRow.id });
+        assert.equal(getTaskOnly.isError, undefined);
+        const getTaskData = JSON.parse(getTaskOnly.content?.[0]?.text ?? '{}').data.task;
+        assert.equal(getTaskData.projectId, undefined);
+        assert.deepEqual(getTaskData.labels, []);
+
+        // Write tool responses also redact projectId/sectionId/labels without read scopes.
+        const tasksWriteOnly = createApiTokenForOwner(userId, {
+          name: 'tasks-write-only',
+          scopes: ['tasks:write'],
+        });
+        const createdWriteOnly = await callTool(tasksWriteOnly.secret, 'create_task', {
+          title: 'Write-only task',
+          projectId: project.id,
+          labels: [label.id],
+          simpleMode: true,
+        });
+        assert.equal(createdWriteOnly.isError, undefined);
+        const createdData = JSON.parse(createdWriteOnly.content?.[0]?.text ?? '{}').data;
+        assert.equal(createdData.projectId, undefined);
+        assert.deepEqual(createdData.labels, []);
 
         // create_task rejects foreign label IDs and baseTaskId.
         const badLabel = await callTool(fullToken.secret, 'create_task', {

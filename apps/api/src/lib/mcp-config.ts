@@ -13,7 +13,7 @@ let cachedRootVersion: string | null = null;
  * Instance-level MCP kill-switch configuration (`MCP_ENABLED`).
  *
  * Per-user `user.mcpEnabled` defaults to `false` and is turned on in the
- * Settings → Integrations wizard. `MCP_ENABLED` stays `true` by default so
+ * Settings → Integrations & AI (MCP) wizard. `MCP_ENABLED` stays `true` by default so
  * the wizard works out of the box without editing `.env` or restarting the
  * container; operators who want to forbid MCP server-wide can set
  * `MCP_ENABLED=false`.
