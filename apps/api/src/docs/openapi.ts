@@ -56,7 +56,8 @@ export async function registerOpenApi(app: FastifyInstance) {
             type: 'http',
             scheme: 'bearer',
             bearerFormat: 'yt_pat_...',
-            description: 'Scoped personal access token (created in Settings → Integrations)',
+            description:
+              'Scoped personal access token (created in Settings → Integrations & AI (MCP))',
           },
         },
       },

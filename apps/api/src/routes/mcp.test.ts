@@ -245,7 +245,7 @@ test('/mcp enforces Bearer-only auth, security headers, Host/Origin, kill switch
         });
         assert.equal(rateLimited.res.statusCode, 429);
 
-        // Instance kill switch hides endpoint completely (404).
+        // Instance kill switch hides endpoint completely (404) for POST, GET, and DELETE.
         process.env['MCP_ENABLED'] = 'false';
         const killSwitch = await callMcp(app, enabledToken.secret, {
           jsonrpc: '2.0',
@@ -254,6 +254,8 @@ test('/mcp enforces Bearer-only auth, security headers, Host/Origin, kill switch
           params: {},
         });
         assert.equal(killSwitch.res.statusCode, 404);
+        assert.equal((await app.inject({ method: 'GET', url: '/mcp' })).statusCode, 404);
+        assert.equal((await app.inject({ method: 'DELETE', url: '/mcp' })).statusCode, 404);
       } finally {
         await app.close();
       }
@@ -338,6 +340,7 @@ test('/mcp negotiates 2025-06-18, 2025-11-25 (SSE) and 2026-07-28 (JSON), exposi
         assert.equal(byName.get('create_task')?.annotations?.['idempotentHint'], false);
         assert.equal(byName.get('complete_task')?.annotations?.['idempotentHint'], true);
         assert.equal(byName.get('trash_task')?.annotations?.['destructiveHint'], true);
+        assert.equal(byName.get('restore_task')?.annotations?.['destructiveHint'], false);
         assert.equal(byName.get('restore_task')?.annotations?.['idempotentHint'], true);
       } finally {
         await app.close();

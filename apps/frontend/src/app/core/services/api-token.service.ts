@@ -50,7 +50,10 @@ export class ApiTokenService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = environment.apiBaseUrl;
   private readonly authState = inject(AuthStateService);
-  private ownerId: string | null = null;
+  private ownerId: string | null = this.authState.currentUserId();
+  private ownerGeneration = 0;
+  private mutationGeneration = 0;
+  private activeLoadId = 0;
 
   readonly tokens = signal<ApiTokenSummary[]>([]);
   readonly loading = signal(false);
@@ -60,6 +63,8 @@ export class ApiTokenService {
       const userId = this.authState.currentUserId();
       if (userId !== this.ownerId) {
         this.ownerId = userId;
+        this.ownerGeneration += 1;
+        this.mutationGeneration += 1;
         this.tokens.set([]);
         this.loading.set(false);
       }
@@ -67,6 +72,9 @@ export class ApiTokenService {
   }
 
   async loadTokens(): Promise<ApiTokenSummary[]> {
+    const requestOwnerGen = this.ownerGeneration;
+    const requestMutationGen = this.mutationGeneration;
+    const loadId = ++this.activeLoadId;
     this.loading.set(true);
     try {
       const tokens = await firstValueFrom(
@@ -75,39 +83,55 @@ export class ApiTokenService {
           headers: SKIP_GLOBAL_ERROR_HEADERS,
         }),
       );
-      this.tokens.set(tokens);
-      return tokens;
+      if (this.ownerGeneration !== requestOwnerGen) {
+        return [];
+      }
+      // Do not let a slow GET started before a mutation overwrite newer state.
+      if (this.mutationGeneration === requestMutationGen) {
+        this.tokens.set(tokens);
+      }
+      return this.tokens();
     } finally {
-      this.loading.set(false);
+      if (this.ownerGeneration === requestOwnerGen && this.activeLoadId === loadId) {
+        this.loading.set(false);
+      }
     }
   }
 
   async createToken(body: CreateApiTokenDto): Promise<CreateApiTokenResponse> {
+    const requestOwnerGen = this.ownerGeneration;
     const created = await firstValueFrom(
       this.http.post<CreateApiTokenResponse>(`${this.baseUrl}/me/tokens`, body, {
         withCredentials: true,
         headers: SKIP_GLOBAL_ERROR_HEADERS,
       }),
     );
-    this.tokens.update((current) => [created.token, ...current]);
+    if (this.ownerGeneration === requestOwnerGen) {
+      this.mutationGeneration += 1;
+      this.tokens.update((current) => [created.token, ...current]);
+    }
     return created;
   }
 
   async revokeToken(id: string): Promise<{ ok: true }> {
+    const requestOwnerGen = this.ownerGeneration;
     const result = await firstValueFrom(
       this.http.delete<{ ok: true }>(`${this.baseUrl}/me/tokens/${encodeURIComponent(id)}`, {
         withCredentials: true,
         headers: SKIP_GLOBAL_ERROR_HEADERS,
       }),
     );
-    const nowIso = new Date().toISOString();
-    this.tokens.update((current) =>
-      current.map((entry) =>
-        entry.id === id && entry.revokedAt === null
-          ? { ...entry, revokedAt: nowIso, updatedAt: nowIso }
-          : entry,
-      ),
-    );
+    if (this.ownerGeneration === requestOwnerGen) {
+      this.mutationGeneration += 1;
+      const nowIso = new Date().toISOString();
+      this.tokens.update((current) =>
+        current.map((entry) =>
+          entry.id === id && entry.revokedAt === null
+            ? { ...entry, revokedAt: nowIso, updatedAt: nowIso }
+            : entry,
+        ),
+      );
+    }
     return result;
   }
 }

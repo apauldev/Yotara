@@ -22,6 +22,10 @@ services:
       # Optional dedicated key for encrypting stored ICS calendar URLs.
       # When unset, derives from BETTER_AUTH_SECRET.
       CALENDAR_ENCRYPTION_KEY: ${CALENDAR_ENCRYPTION_KEY:-}
+      MCP_ENABLED: ${MCP_ENABLED:-}
+      MCP_ALLOWED_HOSTS: ${MCP_ALLOWED_HOSTS:-}
+      MCP_RATE_LIMIT_MAX: ${MCP_RATE_LIMIT_MAX:-}
+      MCP_RATE_LIMIT_WINDOW_MINUTES: ${MCP_RATE_LIMIT_WINDOW_MINUTES:-}
       HOST: 0.0.0.0
       PORT: ${PORT:-3000}
       NODE_ENV: ${NODE_ENV:-production}

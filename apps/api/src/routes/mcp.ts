@@ -17,7 +17,7 @@ import { createTokenRateLimit } from '../plugins/user-rate-limit.js';
 import { touchApiTokenLastUsed, verifyApiToken } from '../services/api-token-service.js';
 
 const MCP_DISABLED_MESSAGE =
-  'MCP access is disabled for this account. Enable it in Settings → Integrations.';
+  'MCP access is disabled for this account. Enable it in Settings → Integrations & AI (MCP).';
 
 function buildWebHeaders(rawHeaders: Record<string, string | string[] | undefined>): Headers {
   const headers = new Headers();
@@ -149,10 +149,16 @@ export default async function mcpRoutes(fastify: FastifyInstance) {
   );
 
   fastify.get('/mcp', { schema: { hide: true } }, async (_request, reply) => {
+    if (!mcpServerEnabled()) {
+      return reply.code(404).send({ message: 'Not Found' });
+    }
     return reply.code(405).header('Allow', 'POST').send({ message: 'Method Not Allowed' });
   });
 
   fastify.delete('/mcp', { schema: { hide: true } }, async (_request, reply) => {
+    if (!mcpServerEnabled()) {
+      return reply.code(404).send({ message: 'Not Found' });
+    }
     return reply.code(405).header('Allow', 'POST').send({ message: 'Method Not Allowed' });
   });
 }

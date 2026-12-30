@@ -100,14 +100,27 @@ grep -q '"Unauthorized"' <<<"$body" || {
   exit 1
 }
 
-# Verify canonical /mcp routes through nginx (not /api/mcp or SPA index.html).
-body="$(check '/mcp' 401 'POST' '{}')"
-grep -q '"Unauthorized"' <<<"$body" || {
-  printf 'Unauthorized POST /mcp response did not match expected shape\n' >&2
+# Verify canonical /mcp routes through nginx (not /mcp/, /api/mcp, or SPA index.html).
+# Expect 401 when MCP_ENABLED is true (default), or 404 when disabled by admin.
+mcp_result="$(host_request "${base_url}/mcp" 'POST' '{}')"
+mcp_status="$(head -n 1 <<<"$mcp_result")"
+body="$(tail -n +2 <<<"$mcp_result")"
+if [[ "$mcp_status" != "401" && "$mcp_status" != "404" ]]; then
+  printf 'POST /mcp returned %s, expected 401 or 404\n%s\n' "$mcp_status" "$body" >&2
   exit 1
-}
+fi
+if [[ "$mcp_status" == "401" ]]; then
+  grep -q '"Unauthorized"' <<<"$body" || {
+    printf 'Unauthorized POST /mcp response did not match expected shape\n' >&2
+    exit 1
+  }
+  check '/mcp' 405 'DELETE' >/dev/null
+else
+  check '/mcp' 404 'DELETE' >/dev/null
+fi
 
-check '/mcp' 405 'DELETE' >/dev/null
+check '/mcp/' 404 'POST' '{}' >/dev/null
 check '/api/mcp' 404 'POST' '{}' >/dev/null
+check '/api/mcp/' 404 'POST' '{}' >/dev/null
 
 printf 'Docker smoke checks passed against %s\n' "$base_url"

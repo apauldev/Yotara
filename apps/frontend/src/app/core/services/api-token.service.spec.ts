@@ -121,4 +121,33 @@ describe('ApiTokenService', () => {
     TestBed.flushEffects();
     expect(service.tokens().length).toBe(0);
   });
+
+  it('ignores stale loadTokens responses after an account switch or mutation', async () => {
+    const staleLoad = service.loadTokens();
+    const staleReq = httpMock.expectOne(`${environment.apiBaseUrl}/me/tokens`);
+
+    const createdResponse: CreateApiTokenResponse = {
+      token: { ...sampleToken, id: 'tok-fresh', name: 'Fresh' },
+      secret: 'yt_pat_fresh',
+    };
+    const createPromise = service.createToken({
+      name: 'Fresh',
+      scopes: ['tasks:read'],
+      expiresInDays: 90,
+    });
+    httpMock.expectOne(`${environment.apiBaseUrl}/me/tokens`).flush(createdResponse);
+    await createPromise;
+
+    staleReq.flush([sampleToken]);
+    await staleLoad;
+    expect(service.tokens().map((t) => t.id)).toEqual(['tok-fresh']);
+
+    const switchLoad = service.loadTokens();
+    const switchReq = httpMock.expectOne(`${environment.apiBaseUrl}/me/tokens`);
+    userIdSignal.set('user-2');
+    TestBed.flushEffects();
+    switchReq.flush([sampleToken]);
+    expect(await switchLoad).toEqual([]);
+    expect(service.tokens()).toEqual([]);
+  });
 });

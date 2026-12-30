@@ -21,13 +21,13 @@ MCP access is **off by default** for every account and requires an explicit opt-
    - **Custom**: choose any combination of the seven available scopes.
    - **Expiration**: defaults to **90 days** (`30 days`, `90 days`, `1 year`, or **Never expires**).
 4. Select **Create token**. Because creating and revoking tokens are sensitive actions, Yotara asks you to sign in again if your current session is older than 24 hours.
-5. Copy the generated `yt_pat_...` secret right away — it is stored only as a SHA-256 hash and will **never be shown again**.
+5. Copy the generated `yt_pat_...` secret right away — only a SHA-256 hash and a short display prefix are stored, and the full secret will **never be shown again**.
 
 ## Connect your MCP client
 
 After creating a token, Settings displays your canonical MCP endpoint URL and a ready-to-copy JSON snippet:
 
-- Behind the bundled Docker setup (or your reverse proxy), the endpoint is `https://your-host/mcp` (always `/mcp`, never `/api/mcp`).
+- Behind the bundled Docker Compose setup (plain HTTP on port `8080` by default), the endpoint is `http://localhost:8080/mcp` (or `https://your-host/mcp` behind your TLS reverse proxy — always `/mcp`, never `/api/mcp`).
 - In local development, the endpoint points directly to the API origin (`http://localhost:3000/mcp`).
 
 Paste the snippet into your MCP client configuration (not into a chat prompt!). Yotara uses static Bearer authentication headers in this release:
@@ -51,7 +51,7 @@ If your MCP URL uses plain `http://` on a non-localhost address, put Yotara behi
 
 Tokens are scoped to least privilege and never have full account access:
 
-- **Allowed (when granted by scope):** listing, searching, creating, updating, completing, reopening, batch-updating, trashing (30-day recovery window), and restoring tasks; managing projects, sections, and labels; and reading calendar events inside bounded date ranges.
+- **Allowed (when granted by scope):** listing, searching, creating, updating, completing, reopening, batch-updating, trashing (30-day recovery window), and restoring tasks; managing projects, sections, and labels; and reading calendar events inside bounded date ranges. Note that task reads (`list_tasks`, `get_task`, `get_overview`) may still include `projectId` and `labelIds` (IDs only, no names), while `search` redacts project and label details when the token lacks `projects:read` or `labels:read`.
 - **Never allowed for tokens:** permanent deletes, bulk CSV export or import, Trash cleanup/purges, notifications, calendar feed URLs or hosts, account/profile changes, password changes, or managing other API tokens.
 
 Calendar event titles, descriptions, and task descriptions returned to AI assistants are marked as untrusted external data so assistants do not treat embedded text as instructions.
@@ -68,13 +68,13 @@ Date-sensitive requests (`today`, `overdue`, `upcoming`, completing or reopening
 
 ## Self-hosting note
 
-Instance administrators can disable MCP server-wide by setting `MCP_ENABLED=false`, or allow extra LAN/proxy hostnames with `MCP_ALLOWED_HOSTS`. See `docs/CONFIGURATION.md` for all options. If you use a custom nginx template, ensure it routes exact `location = /mcp` with `proxy_buffering off;` and blocks `location = /api/mcp`.
+Instance administrators can disable MCP server-wide by setting `MCP_ENABLED=false`, or allow extra LAN/proxy hostnames with `MCP_ALLOWED_HOSTS`. See `docs/CONFIGURATION.md` for all options. If you use a custom nginx template, ensure it routes exact `location = /mcp` with `proxy_buffering off;` and `proxy_hide_header` for the four security headers (and on `/api/`, `/api/tasks/import`, `/docs`, and `/docs/` to avoid duplicates), and returns `404` for `/mcp/`, `/api/mcp`, and `/api/mcp/`.
 
 ## Troubleshooting
 
 - **401 Unauthorized on `/mcp`:** Check that the `Authorization: Bearer yt_pat_...` header is present and the token has not expired or been revoked. Browser session cookies are not accepted on `/mcp`.
 - **403 Forbidden on `/mcp`:** MCP is turned off for your account (**Settings → Integrations & AI (MCP)**), the `Host` header is not allowed (`MCP_ALLOWED_HOSTS`), or the `Origin` header is not in your trusted origins (`APP_BASE_URL`, `FRONTEND_BASE_URL`, `TRUSTED_ORIGINS`, `CORS_ORIGIN`). On REST endpoints, `403` also indicates a missing token scope.
-- **404 Not Found on `/mcp`:** Your instance administrator set `MCP_ENABLED=false`.
+- **404 Not Found on `/mcp`:** Your instance administrator set `MCP_ENABLED=false` (applies to `POST`, `GET`, and `DELETE /mcp`).
 - **405 Method Not Allowed on `GET`/`DELETE /mcp`:** Expected — Yotara runs MCP in stateless HTTP mode using `POST /mcp`.
 - **429 Too Many Requests on `/mcp`:** You exceeded the per-token request limit (`MCP_RATE_LIMIT_MAX` per `MCP_RATE_LIMIT_WINDOW_MINUTES`). Wait for the window to reset or retry with backoff.
 - **Tool error naming a missing scope:** Create a new token with the named scope in **Settings → Integrations & AI (MCP)**.

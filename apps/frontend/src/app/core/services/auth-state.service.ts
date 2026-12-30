@@ -125,7 +125,7 @@ export class AuthStateService {
       this.passwordResetAvailableState.set(
         config.passwordResetAvailable ?? accountMode !== 'local',
       );
-      this.mcpAvailableState.set(config.mcpAvailable ?? true);
+      this.mcpAvailableState.set(config.mcpAvailable ?? false);
       this.configLoadFailedInternal = false;
       this.configLoadFailedState.set(false);
       this.configLoadedState.set(true);
@@ -380,12 +380,15 @@ export class AuthStateService {
     if (profile.user.timezone === null && !this.seededTimezoneUserIds.has(userId)) {
       const detectedTimezone = tryGetUserTimezone();
       if (detectedTimezone) {
-        this.seededTimezoneUserIds.add(userId);
         void AuthService.updateProfile({ timezone: detectedTimezone })
           .then((updated) => {
-            if (this.userState()?.id === userId) {
-              this.userState.set(updated.user);
-            }
+            this.seededTimezoneUserIds.add(userId);
+            this.userState.update((current) => {
+              if (!current || current.id !== userId || current.timezone !== null) {
+                return current;
+              }
+              return { ...current, timezone: updated.user.timezone };
+            });
           })
           .catch((error) => {
             this.logService.error('Failed to seed user timezone', error, 'Auth');

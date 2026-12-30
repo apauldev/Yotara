@@ -182,9 +182,9 @@ Individual accounts default to `mcpEnabled = false` and opt in from Settings.
 
 For Hub deployments (`docker-compose.hub.yml`), the host-mounted
 `/opt/yotara/nginx-ssl.conf.template` overrides the bundled `docker/nginx.conf`.
-Mirror both `location = /mcp` (with `proxy_buffering off;` and
-`proxy_hide_header` for the four security headers) and
-`location = /api/mcp { return 404; }` in that template when deploying. To avoid
-duplicate security headers on other proxied routes, also add the same four
-`proxy_hide_header` lines to `/api/` and `/api/tasks/import` (and `/docs` if
-proxied there).
+Mirror `location = /mcp` (with `proxy_buffering off;` and `proxy_hide_header`
+for the four security headers) plus `location = /mcp/`, `location = /api/mcp`,
+and `location = /api/mcp/` returning `404` in that template when deploying. To
+avoid duplicate security headers on other proxied routes, also add the same
+four `proxy_hide_header` lines to `/api/`, `/api/tasks/import`, `/docs`, and
+`/docs/`.

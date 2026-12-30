@@ -177,6 +177,13 @@ describe('SettingsIntegrationsSectionComponent', () => {
     doneBtn.click();
     fixture.detectChanges();
 
+    expect(fixture.nativeElement.textContent).toContain('have not copied this token yet');
+    const discardBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (b: unknown) => (b as HTMLButtonElement).textContent?.includes('Discard & close'),
+    ) as HTMLButtonElement;
+    discardBtn.click();
+    fixture.detectChanges();
+
     expect(fixture.nativeElement.textContent).not.toContain('yt_pat_once_only_secret');
     expect(fixture.nativeElement.textContent).toContain('<YOUR_TOKEN>');
   });
@@ -334,5 +341,68 @@ describe('SettingsIntegrationsSectionComponent', () => {
     expect(fixture.nativeElement.textContent).toContain(
       'MCP was disabled and 1 of 2 tokens were revoked',
     );
+  });
+
+  it('routes 401 session expiry to Sign in again and stays on page when signOut fails', async () => {
+    userSignal.set({ id: 'user-1', timezone: 'UTC', mcpEnabled: true });
+    createTokenSpy.and.rejectWith(new HttpErrorResponse({ status: 401 }));
+    signOutSpy.and.rejectWith(new Error('network'));
+    await render();
+
+    const addBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (b: unknown) => b instanceof HTMLButtonElement && b.textContent?.trim() === 'Add token',
+    );
+    if (addBtn instanceof HTMLButtonElement) {
+      addBtn.click();
+    }
+    fixture.detectChanges();
+
+    const nameInput = fixture.nativeElement.querySelector('input[aria-label="Token name"]');
+    if (nameInput instanceof HTMLInputElement) {
+      nameInput.value = 'Expired Session';
+      nameInput.dispatchEvent(new Event('input'));
+    }
+    const form = fixture.nativeElement.querySelector('form');
+    if (form instanceof HTMLFormElement) {
+      form.dispatchEvent(new Event('submit'));
+    }
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('please sign in again');
+    const signInBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (b: unknown) => b instanceof HTMLButtonElement && b.textContent?.trim() === 'Sign in again',
+    );
+    if (signInBtn instanceof HTMLButtonElement) {
+      signInBtn.click();
+    }
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(signOutSpy).toHaveBeenCalled();
+    expect(navigateSpy).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('Could not sign out cleanly');
+  });
+
+  it('keeps tokens visible and supports Retry when initial load fails', async () => {
+    loadTokensSpy.and.rejectWith(new Error('boom'));
+    tokensSignal.set([makeToken({ id: 't-new', name: 'Newly created' })]);
+    await render();
+
+    expect(fixture.nativeElement.textContent).toContain('Could not load API tokens');
+    expect(fixture.nativeElement.textContent).toContain('Newly created');
+
+    loadTokensSpy.and.resolveTo([makeToken({ id: 't-new', name: 'Newly created' })]);
+    const retryBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (b: unknown) => b instanceof HTMLButtonElement && b.textContent?.trim() === 'Retry',
+    );
+    if (retryBtn instanceof HTMLButtonElement) {
+      retryBtn.click();
+    }
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(loadTokensSpy).toHaveBeenCalledTimes(2);
+    expect(fixture.nativeElement.textContent).not.toContain('Could not load API tokens');
   });
 });

@@ -4,6 +4,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  NgZone,
   computed,
   inject,
   signal,
@@ -86,8 +88,8 @@ function formatScopeBadge(scopes: readonly ApiTokenScope[]): string {
   return scopes.length === 1 ? '1 scope' : `${scopes.length} scopes`;
 }
 
-function isTokenExpired(token: ApiTokenSummary): boolean {
-  return token.expiresAt !== null && Date.parse(token.expiresAt) <= Date.now();
+function isTokenExpired(token: ApiTokenSummary, nowMs: number): boolean {
+  return token.expiresAt !== null && Date.parse(token.expiresAt) <= nowMs;
 }
 
 @Component({
@@ -159,7 +161,7 @@ function isTokenExpired(token: ApiTokenSummary): boolean {
               <button
                 type="button"
                 class="secondary-button secondary-danger"
-                (click)="disableConfirmOpen.set(!disableConfirmOpen())"
+                (click)="toggleDisableConfirm()"
               >
                 Disable MCP
               </button>
@@ -182,7 +184,7 @@ function isTokenExpired(token: ApiTokenSummary): boolean {
 
       @if (disableConfirmOpen() && mcpEnabled()) {
         <div class="wizard-card" role="region" aria-label="Disable MCP confirmation">
-          <p class="wizard-copy">
+          <p class="wizard-copy" tabindex="-1" data-focus-target="disable-confirm">
             Disabling MCP immediately blocks <code>/mcp</code> access for your account. Your REST
             API tokens stay active unless you revoke them too.
           </p>
@@ -223,37 +225,67 @@ function isTokenExpired(token: ApiTokenSummary): boolean {
           <div class="wizard-header">
             <div class="wizard-steps" aria-label="Setup steps">
               @if (wizardIncludesEnableStep()) {
-                <span class="step-chip" [class.step-chip-active]="wizardStep() === 1"
+                <span
+                  class="step-chip"
+                  [class.step-chip-active]="wizardStep() === 1"
+                  [attr.aria-current]="wizardStep() === 1 ? 'step' : null"
                   >1. Enable</span
                 >
-                <span class="step-chip" [class.step-chip-active]="wizardStep() === 2"
+                <span
+                  class="step-chip"
+                  [class.step-chip-active]="wizardStep() === 2"
+                  [attr.aria-current]="wizardStep() === 2 ? 'step' : null"
                   >2. Create token</span
                 >
-                <span class="step-chip" [class.step-chip-active]="wizardStep() === 3"
+                <span
+                  class="step-chip"
+                  [class.step-chip-active]="wizardStep() === 3"
+                  [attr.aria-current]="wizardStep() === 3 ? 'step' : null"
                   >3. Connect</span
                 >
               } @else if (wizardForMcp()) {
-                <span class="step-chip" [class.step-chip-active]="wizardStep() === 2"
+                <span
+                  class="step-chip"
+                  [class.step-chip-active]="wizardStep() === 2"
+                  [attr.aria-current]="wizardStep() === 2 ? 'step' : null"
                   >1. Create token</span
                 >
-                <span class="step-chip" [class.step-chip-active]="wizardStep() === 3"
+                <span
+                  class="step-chip"
+                  [class.step-chip-active]="wizardStep() === 3"
+                  [attr.aria-current]="wizardStep() === 3 ? 'step' : null"
                   >2. Connect</span
                 >
               } @else {
-                <span class="step-chip" [class.step-chip-active]="wizardStep() === 2"
+                <span
+                  class="step-chip"
+                  [class.step-chip-active]="wizardStep() === 2"
+                  [attr.aria-current]="wizardStep() === 2 ? 'step' : null"
                   >1. Create token</span
                 >
-                <span class="step-chip" [class.step-chip-active]="wizardStep() === 3"
+                <span
+                  class="step-chip"
+                  [class.step-chip-active]="wizardStep() === 3"
+                  [attr.aria-current]="wizardStep() === 3 ? 'step' : null"
                   >2. Copy token</span
                 >
               }
             </div>
-            <button type="button" class="text-button" (click)="closeWizard()">Close</button>
+            <button
+              type="button"
+              class="text-button"
+              [disabled]="isSavingMcp() || isCreatingToken()"
+              (click)="requestCloseWizard()"
+            >
+              Close
+            </button>
           </div>
 
           @if (wizardStep() === 1) {
             <div class="wizard-body">
-              <h3 class="wizard-title">Enable MCP access for your account</h3>
+              <h3 class="wizard-title" tabindex="-1" data-focus-target="wizard-step-1">
+                Enable MCP access for your account
+              </h3>
               <p class="wizard-copy">Connected AI clients using your personal access token can:</p>
               <ul class="capability-list">
                 <li>
@@ -275,14 +307,23 @@ function isTokenExpired(token: ApiTokenSummary): boolean {
                 >
                   {{ isSavingMcp() ? 'Enabling…' : 'Enable MCP & continue' }}
                 </button>
-                <button type="button" class="text-button" (click)="closeWizard()">Cancel</button>
+                <button
+                  type="button"
+                  class="text-button"
+                  [disabled]="isSavingMcp()"
+                  (click)="requestCloseWizard()"
+                >
+                  Cancel
+                </button>
               </div>
             </div>
           }
 
           @if (wizardStep() === 2) {
             <form class="wizard-body" (submit)="submitCreateToken($event)">
-              <h3 class="wizard-title">Create a personal access token</h3>
+              <h3 class="wizard-title" tabindex="-1" data-focus-target="wizard-step-2">
+                Create a personal access token
+              </h3>
 
               <label class="field-group">
                 <span class="field-label">Token name</span>
@@ -370,8 +411,10 @@ function isTokenExpired(token: ApiTokenSummary): boolean {
               @if (freshSessionRequired()) {
                 <div class="reauth-banner" role="alert">
                   <p>
-                    For your security, please sign in again to create or revoke API tokens. Your
-                    session must be less than 24 hours old.
+                    {{
+                      wizardError() ||
+                        'For your security, please sign in again to create or revoke API tokens. Your session must be less than 24 hours old.'
+                    }}
                   </p>
                   <button type="button" class="primary-button" (click)="signInAgain()">
                     Sign in again
@@ -385,19 +428,26 @@ function isTokenExpired(token: ApiTokenSummary): boolean {
                 <button type="submit" class="primary-button" [disabled]="isCreatingToken()">
                   {{ isCreatingToken() ? 'Creating…' : 'Create token' }}
                 </button>
-                <button type="button" class="text-button" (click)="closeWizard()">Cancel</button>
+                <button
+                  type="button"
+                  class="text-button"
+                  [disabled]="isCreatingToken()"
+                  (click)="requestCloseWizard()"
+                >
+                  Cancel
+                </button>
               </div>
             </form>
           }
 
           @if (wizardStep() === 3) {
             <div class="wizard-body">
-              <h3 class="wizard-title">
+              <h3 class="wizard-title" tabindex="-1" data-focus-target="wizard-step-3">
                 {{ wizardForMcp() ? 'Connect your AI client' : 'Save your new token' }}
               </h3>
 
               @if (revealedSecret()) {
-                <div class="secret-card" role="status">
+                <div class="secret-card" role="group" aria-label="New API token secret">
                   <p class="secret-warning">
                     Copy this token now — it will not be shown again. Never paste it into a chat
                     prompt.
@@ -436,7 +486,7 @@ function isTokenExpired(token: ApiTokenSummary): boolean {
                       {{ copiedKind() === 'config' ? 'Copied' : 'Copy config' }}
                     </button>
                   </div>
-                  <pre class="snippet-pre"><code>{{ mcpConfigSnippet() }}</code></pre>
+                  <pre class="snippet-pre" tabindex="0"><code>{{ mcpConfigSnippet() }}</code></pre>
                 </div>
               }
 
@@ -448,15 +498,49 @@ function isTokenExpired(token: ApiTokenSummary): boolean {
                 <p class="inline-error" role="alert">{{ wizardError() }}</p>
               }
 
-              <div class="inline-actions">
-                <button type="button" class="primary-button" (click)="closeWizard()">Done</button>
-              </div>
+              @if (confirmDiscardSecret()) {
+                <div
+                  class="warning-banner"
+                  role="alert"
+                  tabindex="-1"
+                  data-focus-target="discard-secret"
+                >
+                  <p class="discard-warning-copy">
+                    You have not copied this token yet. Once closed, it cannot be shown again.
+                  </p>
+                  <div class="inline-actions">
+                    <button
+                      type="button"
+                      class="secondary-button"
+                      (click)="confirmDiscardSecret.set(false)"
+                    >
+                      Keep open
+                    </button>
+                    <button type="button" class="danger-button" (click)="closeWizard()">
+                      Discard &amp; close
+                    </button>
+                  </div>
+                </div>
+              } @else {
+                <div class="inline-actions">
+                  <button type="button" class="primary-button" (click)="requestCloseWizard()">
+                    Done
+                  </button>
+                </div>
+              }
             </div>
           }
         </div>
       }
 
       @if (configLoaded() && mcpEnabled() && mcpAvailable() && !wizardOpen()) {
+        @if (isInsecureRemoteUrl()) {
+          <p class="warning-banner" role="alert">
+            This MCP URL uses plain HTTP on a non-localhost host. Put Yotara behind HTTPS before
+            sending Bearer tokens over a network.
+          </p>
+        }
+
         <div class="snippet-block">
           <div class="snippet-header">
             <span
@@ -470,7 +554,7 @@ function isTokenExpired(token: ApiTokenSummary): boolean {
               {{ copiedKind() === 'config' ? 'Copied' : 'Copy config' }}
             </button>
           </div>
-          <pre class="snippet-pre"><code>{{ mcpConfigSnippet() }}</code></pre>
+          <pre class="snippet-pre" tabindex="0"><code>{{ mcpConfigSnippet() }}</code></pre>
           <p class="snippet-note">
             Replace <code>&lt;YOUR_TOKEN&gt;</code> with a token created below. Never paste tokens
             into chat prompts.
@@ -507,12 +591,17 @@ function isTokenExpired(token: ApiTokenSummary): boolean {
       }
 
       @if (loadError()) {
-        <p class="inline-error" role="alert">{{ loadError() }}</p>
-      } @else if (apiTokenService.loading() && apiTokenService.tokens().length === 0) {
+        <div class="reauth-banner" role="alert">
+          <p>{{ loadError() }}</p>
+          <button type="button" class="secondary-button" (click)="loadTokens()">Retry</button>
+        </div>
+      }
+
+      @if (apiTokenService.loading() && apiTokenService.tokens().length === 0) {
         <p class="subsection-copy">Loading tokens…</p>
-      } @else if (apiTokenService.tokens().length === 0) {
+      } @else if (!loadError() && apiTokenService.tokens().length === 0) {
         <p class="subsection-copy">No API tokens yet.</p>
-      } @else {
+      } @else if (apiTokenService.tokens().length > 0) {
         <div class="token-list">
           @for (token of apiTokenService.tokens(); track token.id) {
             <article class="token-row">
@@ -551,6 +640,7 @@ function isTokenExpired(token: ApiTokenSummary): boolean {
                     <button
                       type="button"
                       class="danger-button"
+                      [attr.aria-label]="'Confirm revoke token ' + token.name"
                       [disabled]="revokingId() === token.id"
                       (click)="revokeToken(token.id)"
                     >
@@ -559,6 +649,7 @@ function isTokenExpired(token: ApiTokenSummary): boolean {
                     <button
                       type="button"
                       class="text-button"
+                      [attr.aria-label]="'Cancel revoking token ' + token.name"
                       [disabled]="revokingId() === token.id"
                       (click)="confirmRevokeId.set(null)"
                     >
@@ -568,6 +659,7 @@ function isTokenExpired(token: ApiTokenSummary): boolean {
                     <button
                       type="button"
                       class="secondary-button secondary-danger"
+                      [attr.aria-label]="'Revoke token ' + token.name"
                       (click)="confirmRevokeId.set(token.id)"
                     >
                       Revoke
@@ -1004,6 +1096,10 @@ function isTokenExpired(token: ApiTokenSummary): boolean {
         font-weight: 600;
       }
 
+      .discard-warning-copy {
+        margin: 0 0 0.65rem;
+      }
+
       .reauth-banner {
         display: flex;
         align-items: center;
@@ -1123,6 +1219,8 @@ export class SettingsIntegrationsSectionComponent {
   private readonly router = inject(Router);
   private readonly logService = inject(LogService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly hostRef = inject(ElementRef<HTMLElement>);
+  private readonly ngZone = inject(NgZone);
 
   protected readonly allScopes = API_TOKEN_SCOPES;
   protected readonly expiryOptions = EXPIRY_OPTIONS;
@@ -1133,7 +1231,7 @@ export class SettingsIntegrationsSectionComponent {
   protected readonly configLoadFailed = computed(
     () => this.authState.configLoadFailed?.() ?? false,
   );
-  protected readonly mcpAvailable = computed(() => this.authState.mcpAvailable?.() ?? true);
+  protected readonly mcpAvailable = computed(() => this.authState.mcpAvailable?.() ?? false);
   protected readonly mcpEnabled = computed(() => this.authState.user()?.mcpEnabled === true);
   protected readonly userTimezone = computed(() => this.authState.user()?.timezone ?? null);
 
@@ -1191,22 +1289,51 @@ export class SettingsIntegrationsSectionComponent {
   protected readonly tokenActionError = signal('');
   protected readonly copyError = signal('');
   protected readonly freshSessionRequired = signal(false);
+  protected readonly hasCopiedToken = signal(false);
+  protected readonly confirmDiscardSecret = signal(false);
   protected readonly copiedKind = signal<'token' | 'config' | null>(null);
 
+  private readonly nowMs = signal(Date.now());
+  private wizardGeneration = 0;
+  private destroyed = false;
   private copyResetTimer: ReturnType<typeof setTimeout> | null = null;
+  private expiryTickTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor() {
+    this.ngZone.runOutsideAngular(() => {
+      this.expiryTickTimer = setInterval(() => {
+        this.ngZone.run(() => {
+          this.nowMs.set(Date.now());
+        });
+      }, 60_000);
+    });
+
     this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
+      this.wizardGeneration += 1;
       if (this.copyResetTimer !== null) {
         clearTimeout(this.copyResetTimer);
+      }
+      if (this.expiryTickTimer !== null) {
+        clearInterval(this.expiryTickTimer);
       }
       this.revealedSecret.set('');
     });
 
-    void this.apiTokenService.loadTokens().catch((error) => {
+    void this.loadTokens();
+  }
+
+  protected async loadTokens(): Promise<void> {
+    this.loadError.set('');
+    try {
+      await this.apiTokenService.loadTokens();
+    } catch (error) {
+      if (this.destroyed) {
+        return;
+      }
       this.logService.error('Failed to load API tokens', error, 'SettingsIntegrationsSection');
       this.loadError.set('Could not load API tokens right now. Please try again.');
-    });
+    }
   }
 
   protected scopeLabel(scope: ApiTokenScope): string {
@@ -1217,10 +1344,18 @@ export class SettingsIntegrationsSectionComponent {
     if (token.revokedAt !== null) {
       return 'Revoked';
     }
-    if (isTokenExpired(token)) {
+    if (isTokenExpired(token, this.nowMs())) {
       return 'Expired';
     }
     return 'Active';
+  }
+
+  protected toggleDisableConfirm(): void {
+    const next = !this.disableConfirmOpen();
+    this.disableConfirmOpen.set(next);
+    if (next) {
+      this.focusTarget('disable-confirm');
+    }
   }
 
   protected goToTimezoneSetting(): void {
@@ -1228,32 +1363,54 @@ export class SettingsIntegrationsSectionComponent {
   }
 
   protected startEnableWizard(): void {
+    this.wizardGeneration += 1;
     this.resetWizardForm();
     this.wizardIncludesEnableStep.set(true);
     this.wizardForMcp.set(true);
     this.wizardStep.set(1);
     this.wizardOpen.set(true);
+    this.focusTarget('wizard-step-1');
   }
 
   protected startAddTokenWizard(): void {
+    this.wizardGeneration += 1;
     this.resetWizardForm();
     this.wizardIncludesEnableStep.set(false);
     this.wizardForMcp.set(true);
     this.wizardStep.set(2);
     this.wizardOpen.set(true);
+    this.focusTarget('wizard-step-2');
   }
 
   protected startRestTokenWizard(): void {
+    this.wizardGeneration += 1;
     this.resetWizardForm();
     this.wizardIncludesEnableStep.set(false);
     this.wizardForMcp.set(this.mcpEnabled() && this.mcpAvailable());
     this.wizardStep.set(2);
     this.wizardOpen.set(true);
+    this.focusTarget('wizard-step-2');
+  }
+
+  protected requestCloseWizard(): void {
+    if (this.isSavingMcp() || this.isCreatingToken()) {
+      return;
+    }
+    if (this.wizardStep() === 3 && this.revealedSecret() && !this.hasCopiedToken()) {
+      this.confirmDiscardSecret.set(true);
+      this.focusTarget('discard-secret');
+      return;
+    }
+    this.closeWizard();
   }
 
   protected closeWizard(): void {
+    this.wizardGeneration += 1;
     this.wizardOpen.set(false);
     this.revealedSecret.set('');
+    this.hasCopiedToken.set(false);
+    this.confirmDiscardSecret.set(false);
+    this.isCreatingToken.set(false);
     this.wizardError.set('');
     this.copyError.set('');
     this.freshSessionRequired.set(false);
@@ -1290,18 +1447,28 @@ export class SettingsIntegrationsSectionComponent {
   }
 
   protected async confirmEnableMcp(): Promise<void> {
+    const requestGen = this.wizardGeneration;
     this.isSavingMcp.set(true);
     this.wizardError.set('');
     try {
       await this.authState.updateProfile({ mcpEnabled: true });
+      if (this.destroyed || requestGen !== this.wizardGeneration) {
+        return;
+      }
       this.wizardStep.set(2);
+      this.focusTarget('wizard-step-2');
     } catch (error) {
+      if (this.destroyed || requestGen !== this.wizardGeneration) {
+        return;
+      }
       this.logService.error('Failed to enable MCP', error, 'SettingsIntegrationsSection');
       this.wizardError.set(
         extractErrorMessage(error, 'Could not enable MCP right now. Please try again.'),
       );
     } finally {
-      this.isSavingMcp.set(false);
+      if (!this.destroyed) {
+        this.isSavingMcp.set(false);
+      }
     }
   }
 
@@ -1323,10 +1490,11 @@ export class SettingsIntegrationsSectionComponent {
       }
     } catch (error) {
       const status = extractHttpStatus(error);
+      const needsReauth = status === 401 || status === 403;
       if (mcpDisabled && revokeActive) {
         const progress =
           revokedCount > 0 ? ` and ${revokedCount} of ${toRevoke.length} tokens were revoked` : '';
-        if (status === 403) {
+        if (needsReauth) {
           this.freshSessionRequired.set(true);
           this.tokenActionError.set(
             `MCP was disabled${progress}. Please sign in again to revoke the remaining active API tokens.`,
@@ -1336,6 +1504,9 @@ export class SettingsIntegrationsSectionComponent {
             `MCP was disabled${progress}, but revoking the remaining tokens failed. You can retry revoking them below.`,
           );
         }
+      } else if (needsReauth) {
+        this.freshSessionRequired.set(true);
+        this.tokenActionError.set('Please sign in again to change MCP settings.');
       } else {
         this.tokenActionError.set(
           extractErrorMessage(error, 'Could not complete this action. Please try again.'),
@@ -1343,12 +1514,17 @@ export class SettingsIntegrationsSectionComponent {
       }
       this.logService.error('Failed while disabling MCP', error, 'SettingsIntegrationsSection');
     } finally {
-      this.isSavingMcp.set(false);
+      if (!this.destroyed) {
+        this.isSavingMcp.set(false);
+      }
     }
   }
 
   protected async submitCreateToken(event: Event): Promise<void> {
     event.preventDefault();
+    if (this.isCreatingToken()) {
+      return;
+    }
     const name = this.tokenName().trim();
     const scopes = [...this.selectedScopes()];
     if (!name) {
@@ -1360,6 +1536,7 @@ export class SettingsIntegrationsSectionComponent {
       return;
     }
 
+    const requestGen = this.wizardGeneration;
     this.isCreatingToken.set(true);
     this.wizardError.set('');
     this.freshSessionRequired.set(false);
@@ -1369,13 +1546,24 @@ export class SettingsIntegrationsSectionComponent {
         scopes,
         expiresInDays: this.expiresInDays(),
       });
+      if (this.destroyed || requestGen !== this.wizardGeneration) {
+        return;
+      }
       this.revealedSecret.set(created.secret);
+      this.hasCopiedToken.set(false);
+      this.confirmDiscardSecret.set(false);
       this.wizardStep.set(3);
+      this.focusTarget('wizard-step-3');
     } catch (error) {
+      if (this.destroyed || requestGen !== this.wizardGeneration) {
+        return;
+      }
       const status = extractHttpStatus(error);
-      if (status === 403) {
+      if (status === 401 || status === 403) {
         this.freshSessionRequired.set(true);
-        this.wizardError.set('Please sign in again to create API tokens.');
+        this.wizardError.set(
+          'For your security, please sign in again to create API tokens. Your session must be less than 24 hours old.',
+        );
       } else {
         this.wizardError.set(
           extractErrorMessage(error, 'Could not create API token. Please try again.'),
@@ -1383,7 +1571,9 @@ export class SettingsIntegrationsSectionComponent {
       }
       this.logService.error('Failed to create API token', error, 'SettingsIntegrationsSection');
     } finally {
-      this.isCreatingToken.set(false);
+      if (!this.destroyed && requestGen === this.wizardGeneration) {
+        this.isCreatingToken.set(false);
+      }
     }
   }
 
@@ -1396,7 +1586,7 @@ export class SettingsIntegrationsSectionComponent {
       this.confirmRevokeId.set(null);
     } catch (error) {
       const status = extractHttpStatus(error);
-      if (status === 403) {
+      if (status === 401 || status === 403) {
         this.freshSessionRequired.set(true);
         this.tokenActionError.set('For your security, please sign in again to revoke API tokens.');
       } else {
@@ -1406,7 +1596,9 @@ export class SettingsIntegrationsSectionComponent {
       }
       this.logService.error('Failed to revoke API token', error, 'SettingsIntegrationsSection');
     } finally {
-      this.revokingId.set(null);
+      if (!this.destroyed) {
+        this.revokingId.set(null);
+      }
     }
   }
 
@@ -1415,6 +1607,14 @@ export class SettingsIntegrationsSectionComponent {
       await this.authState.signOut();
     } catch (error) {
       this.logService.error('Sign out before re-auth failed', error, 'SettingsIntegrationsSection');
+      const message =
+        'Could not sign out cleanly. Please refresh or sign out manually before signing in again.';
+      if (this.wizardOpen()) {
+        this.wizardError.set(message);
+      } else {
+        this.tokenActionError.set(message);
+      }
+      return;
     }
     void this.router.navigate(['/login'], { queryParams: { returnUrl: '/settings#integrations' } });
   }
@@ -1427,6 +1627,10 @@ export class SettingsIntegrationsSectionComponent {
     try {
       await navigator.clipboard.writeText(value);
       this.copiedKind.set(kind);
+      if (kind === 'token') {
+        this.hasCopiedToken.set(true);
+        this.confirmDiscardSecret.set(false);
+      }
       if (this.copyResetTimer !== null) {
         clearTimeout(this.copyResetTimer);
       }
@@ -1439,12 +1643,27 @@ export class SettingsIntegrationsSectionComponent {
     }
   }
 
+  private focusTarget(name: string): void {
+    queueMicrotask(() => {
+      if (this.destroyed) {
+        return;
+      }
+      const el = this.hostRef.nativeElement.querySelector(`[data-focus-target="${name}"]`);
+      if (el instanceof HTMLElement) {
+        el.focus();
+      }
+    });
+  }
+
   private resetWizardForm(): void {
     this.tokenName.set('');
     this.scopePreset.set('read_write');
     this.selectedScopes.set(new Set(API_TOKEN_SCOPES));
     this.expiresInDays.set(90);
     this.revealedSecret.set('');
+    this.hasCopiedToken.set(false);
+    this.confirmDiscardSecret.set(false);
+    this.isCreatingToken.set(false);
     this.wizardError.set('');
     this.tokenActionError.set('');
     this.copyError.set('');
