@@ -329,7 +329,11 @@ test('/mcp negotiates 2025-06-18, 2025-11-25 (SSE) and 2026-07-28 (JSON), exposi
               tools?: Array<{ name: string; annotations?: Record<string, boolean> }>;
             }
           )?.tools ?? [];
-        assert.equal(tools.length, 18);
+        assert.equal(tools.length, 19);
+        assert.equal(
+          tools.some((t) => t.name === 'update_project'),
+          true,
+        );
         assert.equal(
           tools.some((t) => t.name === 'archive_task'),
           false,
@@ -342,6 +346,8 @@ test('/mcp negotiates 2025-06-18, 2025-11-25 (SSE) and 2026-07-28 (JSON), exposi
         assert.equal(byName.get('trash_task')?.annotations?.['destructiveHint'], true);
         assert.equal(byName.get('restore_task')?.annotations?.['destructiveHint'], false);
         assert.equal(byName.get('restore_task')?.annotations?.['idempotentHint'], true);
+        assert.equal(byName.get('update_project')?.annotations?.['idempotentHint'], true);
+        assert.equal(byName.get('update_project')?.annotations?.['destructiveHint'], false);
       } finally {
         await app.close();
       }
@@ -598,6 +604,49 @@ test('/mcp enforces Option B scopes, strict create_task IDs, search redaction, p
         assert.equal(restored.isError, undefined);
         const [restoredRow] = db.select().from(tasks).where(eq(tasks.id, taskRow.id)).all();
         assert.equal(restoredRow?.deletedAt, null);
+
+        // update_project requires projects:write and updates/clears fields cleanly.
+        const deniedProjectUpdate = await callTool(tasksReadOnly.secret, 'update_project', {
+          id: project.id,
+          name: 'Blocked',
+        });
+        assert.equal(deniedProjectUpdate.isError, true);
+        assert.match(deniedProjectUpdate.content?.[0]?.text ?? '', /projects:write/);
+
+        const badTargetDate = await callTool(fullToken.secret, 'update_project', {
+          id: project.id,
+          targetDate: 'next-friday',
+        });
+        assert.equal(badTargetDate.isError, true);
+
+        const updatedProj = await callTool(fullToken.secret, 'update_project', {
+          id: project.id,
+          description: 'Updated launch brief',
+          targetDate: '2027-02-15',
+        });
+        assert.equal(updatedProj.isError, undefined);
+        const updatedProjData = JSON.parse(updatedProj.content?.[0]?.text ?? '{}').data;
+        assert.equal(updatedProjData.description, 'Updated launch brief');
+        assert.equal(updatedProjData.targetDate, '2027-02-15');
+
+        const ongoingProj = await callTool(fullToken.secret, 'update_project', {
+          id: project.id,
+          kind: 'ongoing',
+        });
+        assert.equal(ongoingProj.isError, undefined);
+        const ongoingProjData = JSON.parse(ongoingProj.content?.[0]?.text ?? '{}').data;
+        assert.equal(ongoingProjData.kind, 'ongoing');
+        assert.equal(ongoingProjData.targetDate, undefined);
+
+        const clearedDesc = await callTool(fullToken.secret, 'update_project', {
+          id: project.id,
+          description: null,
+        });
+        assert.equal(clearedDesc.isError, undefined);
+        assert.equal(
+          JSON.parse(clearedDesc.content?.[0]?.text ?? '{}').data.description,
+          undefined,
+        );
       } finally {
         await app.close();
       }

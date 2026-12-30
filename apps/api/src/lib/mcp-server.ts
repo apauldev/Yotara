@@ -28,6 +28,7 @@ import {
   getProjectForOwner,
   listProjectsForOwner,
   resolveProjectIdForTaskWrite,
+  updateProjectForOwner,
 } from '../services/project-service.js';
 import { searchForOwner } from '../services/search-service.js';
 import { createSectionForProject, listSectionsForProject } from '../services/section-service.js';
@@ -627,7 +628,7 @@ export function createYotaraMcpServer(
       }),
   );
 
-  // ─── Write Tools (8) ───────────────────────────────────────────────────────
+  // ─── Write Tools (11) ──────────────────────────────────────────────────────
 
   server.registerTool(
     'create_task',
@@ -896,6 +897,40 @@ export function createYotaraMcpServer(
         }
         const project = toProject(created);
         return toolJson(`Created project "${project.name}".`, project);
+      }),
+  );
+
+  server.registerTool(
+    'update_project',
+    {
+      title: 'Update project',
+      description:
+        'Update an existing project or ongoing area (name, description, color, kind, targetDate, pinned, sortOrder). Passing null clears description, color, or targetDate; switching kind to "ongoing" clears targetDate automatically.',
+      inputSchema: z
+        .object({
+          id: z.string().uuid(),
+          name: nonEmptyTrimmedSchema.optional(),
+          description: z.string().nullable().optional(),
+          color: z.enum(PROJECT_COLORS).nullable().optional(),
+          kind: z.enum(PROJECT_KINDS).optional(),
+          targetDate: calendarDateSchema.nullable().optional(),
+          pinned: z.boolean().optional(),
+          sortOrder: z.number().int().optional(),
+        })
+        .strict(),
+      annotations: IDEMPOTENT_UPDATE_ANNOTATIONS,
+    },
+    async ({ id, ...patch }) =>
+      execTool(async () => {
+        if (!scopes.has('projects:write')) {
+          return missingScopeError('projects:write');
+        }
+        const updated = await updateProjectForOwner(userId, id, patch);
+        if (!updated) {
+          return toolError('Project not found.');
+        }
+        const project = toProject(updated);
+        return toolJson(`Updated project "${project.name}".`, project);
       }),
   );
 

@@ -17,6 +17,8 @@ export default async function corsPlugin(fastify: FastifyInstance) {
       'Content-Type',
       'Authorization',
       'Accept',
+      'X-Skip-Error',
+      'X-Skip-Loading',
       'MCP-Protocol-Version',
       'Mcp-Method',
       'Mcp-Name',
