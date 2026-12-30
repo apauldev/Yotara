@@ -263,7 +263,7 @@ test('/mcp enforces Bearer-only auth, security headers, Host/Origin, kill switch
   );
 });
 
-test('/mcp negotiates 2025-06-18, 2025-11-25 (SSE) and 2026-07-28 (JSON), exposing all 18 annotated tools', async () => {
+test('/mcp negotiates 2025-06-18, 2025-11-25 (SSE) and 2026-07-28 (JSON), exposing all 19 annotated tools', async () => {
   await withEnv(
     {
       BETTER_AUTH_SECRET: 'test-secret-with-enough-entropy-1234567890',

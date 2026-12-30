@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>API tokens &amp; AI assistants (MCP, experimental) — Yotara Help</title>
-    <meta name="description" content="Experimental: create scoped personal access tokens and connect MCP-compatible AI assistants to Yotara safely." />
+    <meta name="description" content="Experimental: connect local/desktop MCP clients and scripts to Yotara with scoped personal access tokens. Web/mobile OAuth connectors are planned." />
     <meta name="theme-color" content="#0d2a1d" />
     <link rel="canonical" href="https://yotara.website/help/integrations-and-mcp" />
     <link
@@ -19,7 +19,7 @@
 
     <!-- Open Graph / Social -->
     <meta property="og:title" content="API tokens &amp; AI assistants (MCP, experimental) — Yotara Help" />
-    <meta property="og:description" content="Experimental: create scoped personal access tokens and connect MCP-compatible AI assistants to Yotara safely." />
+    <meta property="og:description" content="Experimental: connect local/desktop MCP clients and scripts to Yotara with scoped personal access tokens. Web/mobile OAuth connectors are planned." />
     <meta property="og:url" content="https://yotara.website/help/integrations-and-mcp" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Yotara" />
@@ -31,7 +31,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@apauldev" />
     <meta name="twitter:title" content="API tokens &amp; AI assistants (MCP, experimental) — Yotara Help" />
-    <meta name="twitter:description" content="Experimental: create scoped personal access tokens and connect MCP-compatible AI assistants to Yotara safely." />
+    <meta name="twitter:description" content="Experimental: connect local/desktop MCP clients and scripts to Yotara with scoped personal access tokens. Web/mobile OAuth connectors are planned." />
     <meta name="twitter:image" content="https://yotara.website/assets/inbox.webp" />
 
     <script id="ld-help" type="application/ld+json">
@@ -39,7 +39,7 @@
   "@context": "https://schema.org",
   "@type": "TechArticle",
   "headline": "API tokens & AI assistants (MCP, experimental)",
-  "description": "Experimental: create scoped personal access tokens and connect MCP-compatible AI assistants to Yotara safely.",
+  "description": "Experimental: connect local/desktop MCP clients and scripts to Yotara with scoped personal access tokens. Web/mobile OAuth connectors are planned.",
   "url": "https://yotara.website/help/integrations-and-mcp",
   "mainEntityOfPage": {
     "@type": "WebPage",
@@ -397,10 +397,19 @@
               <p class="help-toc-title">On this page</p>
               <ul class="help-toc-list">
                 <li class="help-toc-item help-toc-level-2">
+                  <a href="#which-mcp-clients-can-connect-today">Which MCP clients can connect today?</a>
+                </li>
+                <li class="help-toc-item help-toc-level-2">
                   <a href="#enable-mcp-and-create-a-token">Enable MCP and create a token</a>
                 </li>
                 <li class="help-toc-item help-toc-level-2">
                   <a href="#connect-your-mcp-client">Connect your MCP client</a>
+                </li>
+                <li class="help-toc-item help-toc-level-3">
+                  <a href="#codex-cli-chatgpt-desktop-codex-config-toml">Codex CLI / ChatGPT desktop (~/.codex/config.toml)</a>
+                </li>
+                <li class="help-toc-item help-toc-level-3">
+                  <a href="#antigravity-cli-app-ide">Antigravity CLI / App / IDE</a>
                 </li>
                 <li class="help-toc-item help-toc-level-2">
                   <a href="#what-tokens-can-and-cannot-do">What tokens can and cannot do</a>
@@ -421,11 +430,28 @@
             </nav>
               <div class="blog-full help-prose text-on-surface-variant leading-relaxed">
                 <div class="pt-4 border-t border-outline-variant/20">
-<p>Yotara includes <strong>Personal Access Tokens</strong> and a built-in <strong>Model Context Protocol (MCP)</strong> server (<strong>experimental</strong>) so you can connect compatible AI assistants (such as Claude Code, Cursor, or VS Code) and local automation scripts directly to your tasks.</p>
+<p>Yotara includes <strong>Personal Access Tokens</strong> and a built-in <strong>Model Context Protocol (MCP)</strong> server (<strong>experimental</strong>) so you can connect local AI assistants and scripts directly to your tasks using a scoped token at <code>/mcp</code>.</p>
 <blockquote>
 <p><strong>Experimental:</strong> Personal Access Tokens and the MCP server are currently experimental. Tool schemas, behavior, and client compatibility may change as we test with more MCP clients.</p>
 </blockquote>
 <p>MCP access is <strong>off by default</strong> for every account and requires an explicit opt-in from Settings.</p>
+<h2 id="which-mcp-clients-can-connect-today">Which MCP clients can connect today?</h2>
+<p>Yotara uses static Bearer authentication (<code>Authorization: Bearer yt_pat_...</code>) at <code>POST /mcp</code> (no OAuth flow yet).</p>
+<ul>
+<li><strong>Works today</strong> — clients that support Streamable HTTP and allow a custom <code>Authorization</code> header:<ul>
+<li><strong>Codex CLI / ChatGPT desktop / Codex IDE extension</strong> (shared <code>~/.codex/config.toml</code> — see example below)</li>
+<li><strong>Antigravity CLI / App / IDE</strong> (<code>agy mcp add --type http</code> or <code>mcp_config.json</code> — see example below)</li>
+<li><strong>MCP Inspector</strong></li>
+<li><strong>Custom scripts and local automation</strong> (the same PAT also works against opt-in REST routes over HTTPS)</li>
+</ul>
+</li>
+<li><strong>Not supported yet:</strong><ul>
+<li><strong>ChatGPT web / mobile app</strong> custom connectors/plugins require a public HTTPS endpoint and <strong>OAuth</strong> (planned). Local <code>~/.codex/config.toml</code> only applies to desktop/CLI/IDE clients on that machine.</li>
+<li><strong>Gemini web / mobile app</strong> Connected Apps require a public HTTPS endpoint and <strong>OAuth</strong> (planned; provider availability limits also apply). Desktop agents like Antigravity work because they accept custom headers.</li>
+<li><strong>Phones cannot reach <code>localhost</code></strong> — mobile use requires either a public HTTPS deployment with a header-capable client, or the planned OAuth work.</li>
+</ul>
+</li>
+</ul>
 <h2 id="enable-mcp-and-create-a-token">Enable MCP and create a token</h2>
 <ol>
 <li>Open <strong>Settings → Integrations &amp; AI (MCP)</strong>.</li>
@@ -443,10 +469,11 @@
 <h2 id="connect-your-mcp-client">Connect your MCP client</h2>
 <p>After creating a token, Settings displays your canonical MCP endpoint URL and a ready-to-copy JSON snippet:</p>
 <ul>
-<li>Behind the bundled Docker Compose setup (plain HTTP on port <code>8080</code> by default), the endpoint is <code>http://localhost:8080/mcp</code> (or <code>https://your-host/mcp</code> behind your TLS reverse proxy — always <code>/mcp</code>, never <code>/api/mcp</code>).</li>
-<li>In local development, the endpoint points directly to the API origin (<code>http://localhost:3000/mcp</code>).</li>
+<li><strong>Local development:</strong> <code>http://localhost:3000/mcp</code> (directly on the API origin).</li>
+<li><strong>Bundled Docker Compose:</strong> <code>http://localhost:8080/mcp</code> (plain HTTP by default), or <code>https://your-host/mcp</code> behind your TLS reverse proxy — always <code>/mcp</code>, never <code>/api/mcp</code>.</li>
+<li><strong>Hosted beta:</strong> <code>https://beta.yotara.website/mcp</code> (once MCP is deployed and proxied on beta; you still need a client with custom header support).</li>
 </ul>
-<p>Paste the snippet into your MCP client configuration (not into a chat prompt!). Yotara uses static Bearer authentication headers in this release:</p>
+<p>Start with a <strong>Read only</strong> token for first tests. Paste the snippet into your MCP client configuration (not into a chat prompt!). Yotara uses static Bearer authentication headers in this release:</p>
 <pre><code class="language-json">{
   &quot;mcpServers&quot;: {
     &quot;yotara&quot;: {
@@ -458,6 +485,18 @@
   }
 }
 </code></pre>
+<h3 id="codex-cli-chatgpt-desktop-codex-config-toml">Codex CLI / ChatGPT desktop (<code>~/.codex/config.toml</code>)</h3>
+<p>Replace <code>http://localhost:8080/mcp</code> with your endpoint above (e.g. <code>http://localhost:3000/mcp</code> in local dev):</p>
+<pre><code class="language-toml">[mcp_servers.yotara]
+url = &quot;http://localhost:8080/mcp&quot;
+bearer_token_env_var = &quot;YOTARA_MCP_TOKEN&quot;
+</code></pre>
+<p>If you prefer not to manage a GUI environment variable, use <code>http_headers = { Authorization = &quot;Bearer yt_pat_...&quot; }</code> instead (avoid committing that file).</p>
+<h3 id="antigravity-cli-app-ide">Antigravity CLI / App / IDE</h3>
+<p>Replace <code>http://localhost:8080/mcp</code> with your endpoint above:</p>
+<pre><code class="language-bash">agy mcp add --type http -H &quot;Authorization: Bearer yt_pat_...&quot; yotara http://localhost:8080/mcp
+</code></pre>
+<p>Or add <code>serverUrl</code> + <code>headers</code> to <code>~/.gemini/config/mcp_config.json</code> (verify the latest schema in your client&#39;s docs).</p>
 <p>If your MCP URL uses plain <code>http://</code> on a non-localhost address, put Yotara behind HTTPS before using Bearer tokens across a network.</p>
 <h2 id="what-tokens-can-and-cannot-do">What tokens can and cannot do</h2>
 <p>Tokens are scoped to least privilege and never have full account access:</p>
@@ -475,7 +514,7 @@
 <li>Changing or resetting your password automatically revokes all active personal access tokens.</li>
 </ul>
 <h2 id="self-hosting-note">Self-hosting note</h2>
-<p>Instance administrators can disable MCP server-wide by setting <code>MCP_ENABLED=false</code>, or allow extra LAN/proxy hostnames with <code>MCP_ALLOWED_HOSTS</code>. See <code>docs/CONFIGURATION.md</code> for all options. If you use a custom nginx template, ensure it routes exact <code>location = /mcp</code> with <code>proxy_buffering off;</code> and <code>proxy_hide_header</code> for the four security headers (and on <code>/api/</code>, <code>/api/tasks/import</code>, <code>/docs</code>, and <code>/docs/</code> to avoid duplicates), and returns <code>404</code> for <code>/mcp/</code>, <code>/api/mcp</code>, and <code>/api/mcp/</code>.</p>
+<p>Instance administrators can disable MCP server-wide by setting <code>MCP_ENABLED=false</code>, or allow extra LAN/proxy hostnames with <code>MCP_ALLOWED_HOSTS</code> (added alongside hostnames from <code>APP_BASE_URL</code>, <code>FRONTEND_BASE_URL</code>, <code>TRUSTED_ORIGINS</code>, and <code>CORS_ORIGIN</code>). See <code>docs/CONFIGURATION.md</code> for all options. If you use a custom nginx template, ensure it routes exact <code>location = /mcp</code> with <code>proxy_buffering off;</code> and <code>proxy_hide_header</code> for the four security headers (and on <code>/api/</code>, <code>/api/tasks/import</code>, <code>/docs</code>, and <code>/docs/</code> to avoid duplicates), and returns <code>404</code> for <code>/mcp/</code>, <code>/api/mcp</code>, and <code>/api/mcp/</code>. Hub deployments (<code>docker-compose.hub.yml</code>) override <code>docker/nginx.conf</code> with <code>/opt/yotara/nginx-ssl.conf.template</code> and must mirror those rules there.</p>
 <h2 id="troubleshooting">Troubleshooting</h2>
 <ul>
 <li><strong>401 Unauthorized on <code>/mcp</code>:</strong> Check that the <code>Authorization: Bearer yt_pat_...</code> header is present and the token has not expired or been revoked. Browser session cookies are not accepted on <code>/mcp</code>.</li>
@@ -483,6 +522,7 @@
 <li><strong>404 Not Found on <code>/mcp</code>:</strong> Your instance administrator set <code>MCP_ENABLED=false</code> (applies to <code>POST</code>, <code>GET</code>, and <code>DELETE /mcp</code>).</li>
 <li><strong>405 Method Not Allowed on <code>GET</code>/<code>DELETE /mcp</code>:</strong> Expected — Yotara runs MCP in stateless HTTP mode using <code>POST /mcp</code>.</li>
 <li><strong>429 Too Many Requests on <code>/mcp</code>:</strong> You exceeded the per-token request limit (<code>MCP_RATE_LIMIT_MAX</code> per <code>MCP_RATE_LIMIT_WINDOW_MINUTES</code>). Wait for the window to reset or retry with backoff.</li>
+<li><strong>Codex reports &quot;MCP server unavailable / initialization failed&quot;:</strong> the long-lived Codex app-server daemon may have started before <code>YOTARA_MCP_TOKEN</code> was exported. For GUI apps on macOS, run <code>launchctl setenv YOTARA_MCP_TOKEN yt_pat_...</code> (does not persist across reboots), restart the daemon with <code>codex app-server daemon restart</code>, and reopen the app — or configure static <code>http_headers</code> directly in <code>~/.codex/config.toml</code>.</li>
 <li><strong>Tool error naming a missing scope:</strong> Create a new token with the named scope in <strong>Settings → Integrations &amp; AI (MCP)</strong>.</li>
 </ul>
 

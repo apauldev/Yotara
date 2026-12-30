@@ -219,7 +219,7 @@ For the full setup guide, environment files, workspace commands, and troubleshoo
 
 - Email mode (verification, password reset) or **Private instance** mode (`LOCAL_ACCOUNTS=true`, email-free username accounts managed via CLI), plus account preferences, profile settings, and in-app notifications.
 - Export tasks (up to 10,000 at a time), projects, sections, and labels as one CSV file (`yotara-export.csv`) from Settings — with formula-injection protection — and import Yotara CSVs back or map Todoist, TickTick, and custom CSVs (experimental).
-- Scoped personal access tokens and a built-in Model Context Protocol (MCP) server at `/mcp` (experimental, off by default per account) for connecting compatible AI assistants and local scripts — see [API tokens & AI assistants (MCP, experimental)](https://yotara.website/help/integrations-and-mcp).
+- Scoped personal access tokens and a built-in Model Context Protocol (MCP) server at `/mcp` (experimental, off by default per account) for header-capable local/desktop MCP clients and scripts (ChatGPT/Gemini web and mobile app connectors need OAuth, planned) — see [API tokens & AI assistants (MCP, experimental)](https://yotara.website/help/integrations-and-mcp).
 - SQLite-backed storage and self-hosted deployment keep control of your data in your hands.
 
 </details>

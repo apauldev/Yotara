@@ -42,7 +42,7 @@ Last updated: 2026-12-30
 
 - [Import and export](https://yotara.website/help/import-and-export.md): Export your tasks as CSV, and bring tasks in from Yotara, Todoist, TickTick, or your own file. (HTML: https://yotara.website/help/import-and-export)
 - [Account, sign-in, and privacy](https://yotara.website/help/account-and-privacy.md): Manage your password and account, understand hosted vs self-hosted sign-in, and what stays private. (HTML: https://yotara.website/help/account-and-privacy)
-- [API tokens & AI assistants (MCP, experimental)](https://yotara.website/help/integrations-and-mcp.md): Experimental: create scoped personal access tokens and connect MCP-compatible AI assistants to Yotara safely. (HTML: https://yotara.website/help/integrations-and-mcp)
+- [API tokens & AI assistants (MCP, experimental)](https://yotara.website/help/integrations-and-mcp.md): Experimental: connect local/desktop MCP clients and scripts to Yotara with scoped personal access tokens. Web/mobile OAuth connectors are planned. (HTML: https://yotara.website/help/integrations-and-mcp)
 
 ### Self-hosting & troubleshooting
 

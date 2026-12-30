@@ -134,7 +134,7 @@
     {
       "slug": "integrations-and-mcp",
       "title": "API tokens & AI assistants (MCP, experimental)",
-      "description": "Experimental: create scoped personal access tokens and connect MCP-compatible AI assistants to Yotara safely.",
+      "description": "Experimental: connect local/desktop MCP clients and scripts to Yotara with scoped personal access tokens. Web/mobile OAuth connectors are planned.",
       "category": "data-and-account",
       "order": 3
     },

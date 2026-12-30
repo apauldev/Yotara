@@ -172,6 +172,11 @@ for the full deployment guide, including volumes, ports, and TLS termination.
 
 Personal Access Tokens and the built-in MCP server are currently experimental.
 Individual accounts default to `mcpEnabled = false` and opt in from Settings.
+Auth is static Bearer PAT only: works with header-capable local/desktop clients
+(and remote clients with header support on public HTTPS); ChatGPT web/mobile and
+Gemini Connected Apps require OAuth (Phase 3). `APP_BASE_URL`,
+`FRONTEND_BASE_URL`, `TRUSTED_ORIGINS`, and `CORS_ORIGIN` feed `/mcp`'s `Host`
+allowlist alongside `MCP_ALLOWED_HOSTS`.
 
 | Variable | Default | Purpose |
 |:---|:---|:---|

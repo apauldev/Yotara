@@ -311,7 +311,10 @@ compatibility may evolve):
   and `/api/mcp/` with `404`) and use `proxy_hide_header` on upstream API
   security headers (`/mcp`, `/api/`, `/api/tasks/import`, `/docs`, `/docs/`) so
   nginx emits each header once. Phase 2 uses static Bearer PAT headers (no
-  RFC 9728 OAuth discovery yet); tools stay visible in `tools/list` and return
+  RFC 9728 OAuth discovery yet): it works with header-capable local/desktop
+  clients (and remote clients on public HTTPS that allow custom headers), while
+  ChatGPT web/mobile and Gemini web/mobile Connected Apps require OAuth
+  (Phase 3). Tools stay visible in `tools/list` and return
   `isError: true` naming missing scopes when denied. MCP task reads and write
   responses (`get_overview`, `list_tasks`, `get_task`, `search`,
   `get_project_with_sections`, `create_task`, `update_task`, `complete_task`,

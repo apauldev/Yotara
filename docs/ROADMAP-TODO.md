@@ -36,7 +36,7 @@ Consolidated backlog of unbuilt features, performance work, and UI polish items 
   - [x] Personal access tokens (`api_tokens`) & in-process stateless Streamable HTTP MCP server (`/mcp`) shipped (Phase 1 & Phase 2, **experimental**).
   - [ ] Outbound webhooks (`task.created`, `task.completed`, `task.assigned`).
   - [ ] MCP follow-ups (deferred post-MVP):
-    - [ ] **Phase 3 — OAuth 2.1 for cloud/mobile connectors:** Better Auth OAuth 2.1 + PKCE (`S256`), RFC 9728 Protected Resource Metadata, RFC 8414, RFC 8707, CIMD/DCR, Angular consent UI, and `/.well-known/*` nginx routes (keeping PATs alongside OAuth).
+    - [ ] **Phase 3 — OAuth 2.1 for cloud/mobile connectors:** unlocks ChatGPT web/mobile and Gemini web/mobile Connected Apps connectors via Better Auth OAuth 2.1 + PKCE (`S256`), RFC 9728 Protected Resource Metadata, RFC 8414, RFC 8707, CIMD/DCR, Angular consent UI, and `/.well-known/*` nginx routes (keeping PATs alongside OAuth).
     - [ ] **Phase 4 — Optional BYOK in-app AI:** Off-by-default OpenAI-compatible endpoint setting with encrypted key storage and preview-before-write UX.
     - [ ] Add `batch_create_tasks` MCP tool (atomic transaction, bounded batch size, strict `projectId`/`labels`/`tz` checks, scope-redacted responses) so multi-task plans don't require N sequential `create_task` calls.
     - [x] Add `update_project` MCP tool wrapping `updateProjectForOwner` (target date, description, name, etc.) so projects can be corrected after creation.

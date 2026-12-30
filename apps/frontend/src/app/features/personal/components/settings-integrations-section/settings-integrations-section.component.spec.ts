@@ -450,4 +450,20 @@ describe('SettingsIntegrationsSectionComponent', () => {
     expect(revokeTokenSpy).toHaveBeenCalledOnceWith('tok-new');
     expect(fixture.nativeElement.textContent).not.toContain('yt_pat_once_only_secret');
   });
+
+  it('shows MCP client compatibility limits and links to the in-app setup guide', async () => {
+    await render();
+
+    const text = fixture.nativeElement.textContent ?? '';
+    expect(text).toContain('Codex CLI / ChatGPT desktop');
+    expect(text).toContain('OAuth planned');
+
+    const guideBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (b: unknown) => b instanceof HTMLButtonElement && b.textContent?.trim() === 'Setup guide',
+    );
+    if (guideBtn instanceof HTMLButtonElement) {
+      guideBtn.click();
+    }
+    expect(navigateSpy).toHaveBeenCalledWith(['/help', 'integrations-and-mcp']);
+  });
 });

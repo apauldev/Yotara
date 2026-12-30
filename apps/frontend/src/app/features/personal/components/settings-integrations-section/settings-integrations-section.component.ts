@@ -190,6 +190,15 @@ function isTokenExpired(token: ApiTokenSummary, nowMs: number): boolean {
           MCP access is currently disabled by your instance administrator. Existing REST API tokens
           are shown below.
         </p>
+      } @else if (configLoaded() && mcpAvailable()) {
+        <div class="notice-banner compatibility-banner" role="note">
+          <span>
+            Works with MCP clients that accept custom <code>Authorization</code> headers — Codex CLI
+            / ChatGPT desktop, Antigravity, MCP Inspector, and scripts. ChatGPT web/mobile and
+            Gemini app connectors aren&rsquo;t supported yet (OAuth planned).
+          </span>
+          <button type="button" class="text-button" (click)="openSetupGuide()">Setup guide</button>
+        </div>
       }
 
       @if (disableConfirmOpen() && mcpEnabled()) {
@@ -509,6 +518,10 @@ function isTokenExpired(token: ApiTokenSummary, nowMs: number): boolean {
                     </button>
                   </div>
                   <pre class="snippet-pre" tabindex="0"><code>{{ mcpConfigSnippet() }}</code></pre>
+                  <p class="snippet-note">
+                    Paste into a header-capable desktop/local MCP client (see the Setup guide for
+                    Codex and Antigravity examples). Never paste tokens into chat prompts.
+                  </p>
                 </div>
               }
 
@@ -606,8 +619,9 @@ function isTokenExpired(token: ApiTokenSummary, nowMs: number): boolean {
           </div>
           <pre class="snippet-pre" tabindex="0"><code>{{ mcpConfigSnippet() }}</code></pre>
           <p class="snippet-note">
-            Replace <code>&lt;YOUR_TOKEN&gt;</code> with a token created below. Never paste tokens
-            into chat prompts.
+            Replace <code>&lt;YOUR_TOKEN&gt;</code> with a token created below and paste into a
+            header-capable desktop/local MCP client (see the Setup guide). Never paste tokens into
+            chat prompts.
           </p>
           @if (copyError()) {
             <p class="inline-error" role="alert">{{ copyError() }}</p>
@@ -1145,6 +1159,14 @@ function isTokenExpired(token: ApiTokenSummary, nowMs: number): boolean {
         color: var(--on-surface-muted);
       }
 
+      .compatibility-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+
       .warning-banner {
         background: var(--warning-soft);
         color: var(--status-pending);
@@ -1418,6 +1440,10 @@ export class SettingsIntegrationsSectionComponent {
 
   protected goToTimezoneSetting(): void {
     void this.router.navigate(['/settings'], { fragment: 'workflow' });
+  }
+
+  protected openSetupGuide(): void {
+    void this.router.navigate(['/help', 'integrations-and-mcp']);
   }
 
   protected startEnableWizard(): void {
