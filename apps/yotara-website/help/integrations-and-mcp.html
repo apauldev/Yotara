@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>API tokens &amp; AI assistants (MCP) — Yotara Help</title>
-    <meta name="description" content="Create scoped personal access tokens and connect MCP-compatible AI assistants to Yotara safely." />
+    <title>API tokens &amp; AI assistants (MCP, experimental) — Yotara Help</title>
+    <meta name="description" content="Experimental: create scoped personal access tokens and connect MCP-compatible AI assistants to Yotara safely." />
     <meta name="theme-color" content="#0d2a1d" />
     <link rel="canonical" href="https://yotara.website/help/integrations-and-mcp" />
     <link
@@ -13,39 +13,39 @@
       title="Yotara Blog RSS"
       href="https://yotara.website/rss.xml"
     />
-    <link rel="alternate" type="text/markdown" title="API tokens &amp; AI assistants (MCP) (Markdown)" href="https://yotara.website/help/integrations-and-mcp.md" />
+    <link rel="alternate" type="text/markdown" title="API tokens &amp; AI assistants (MCP, experimental) (Markdown)" href="https://yotara.website/help/integrations-and-mcp.md" />
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
     <link rel="icon" type="image/x-icon" href="/assets/favicon.ico" />
 
     <!-- Open Graph / Social -->
-    <meta property="og:title" content="API tokens &amp; AI assistants (MCP) — Yotara Help" />
-    <meta property="og:description" content="Create scoped personal access tokens and connect MCP-compatible AI assistants to Yotara safely." />
+    <meta property="og:title" content="API tokens &amp; AI assistants (MCP, experimental) — Yotara Help" />
+    <meta property="og:description" content="Experimental: create scoped personal access tokens and connect MCP-compatible AI assistants to Yotara safely." />
     <meta property="og:url" content="https://yotara.website/help/integrations-and-mcp" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Yotara" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:image" content="https://yotara.website/assets/inbox.webp" />
-    <meta property="og:image:alt" content="API tokens &amp; AI assistants (MCP) — Yotara help guide" />
+    <meta property="og:image:alt" content="API tokens &amp; AI assistants (MCP, experimental) — Yotara help guide" />
     <meta property="og:image:width" content="1400" />
     <meta property="og:image:height" content="875" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@apauldev" />
-    <meta name="twitter:title" content="API tokens &amp; AI assistants (MCP) — Yotara Help" />
-    <meta name="twitter:description" content="Create scoped personal access tokens and connect MCP-compatible AI assistants to Yotara safely." />
+    <meta name="twitter:title" content="API tokens &amp; AI assistants (MCP, experimental) — Yotara Help" />
+    <meta name="twitter:description" content="Experimental: create scoped personal access tokens and connect MCP-compatible AI assistants to Yotara safely." />
     <meta name="twitter:image" content="https://yotara.website/assets/inbox.webp" />
 
     <script id="ld-help" type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "TechArticle",
-  "headline": "API tokens & AI assistants (MCP)",
-  "description": "Create scoped personal access tokens and connect MCP-compatible AI assistants to Yotara safely.",
+  "headline": "API tokens & AI assistants (MCP, experimental)",
+  "description": "Experimental: create scoped personal access tokens and connect MCP-compatible AI assistants to Yotara safely.",
   "url": "https://yotara.website/help/integrations-and-mcp",
   "mainEntityOfPage": {
     "@type": "WebPage",
     "@id": "https://yotara.website/help/integrations-and-mcp"
   },
-  "dateModified": "2026-12-29",
+  "dateModified": "2026-12-30",
   "publisher": {
     "@type": "Organization",
     "name": "Yotara",
@@ -77,7 +77,7 @@
     {
       "@type": "ListItem",
       "position": 3,
-      "name": "API tokens & AI assistants (MCP)",
+      "name": "API tokens & AI assistants (MCP, experimental)",
       "item": "https://yotara.website/help/integrations-and-mcp"
     }
   ]
@@ -358,7 +358,7 @@
                 class="help-nav-link help-nav-link-active"
                 href="/help/integrations-and-mcp"
                 aria-current="page"
-              >API tokens &amp; AI assistants (MCP)</a>
+              >API tokens &amp; AI assistants (MCP, experimental)</a>
             </li>
             </ul>
           </div>
@@ -391,7 +391,7 @@
                   <span>All guides</span>
                 </a>
                 <p class="help-category-label">Data &amp; account</p>
-                <h1 class="help-article-title">API tokens &amp; AI assistants (MCP)</h1>
+                <h1 class="help-article-title">API tokens &amp; AI assistants (MCP, experimental)</h1>
               </div>
             <nav class="help-toc" aria-label="On this page">
               <p class="help-toc-title">On this page</p>
@@ -421,7 +421,10 @@
             </nav>
               <div class="blog-full help-prose text-on-surface-variant leading-relaxed">
                 <div class="pt-4 border-t border-outline-variant/20">
-<p>Yotara supports <strong>Personal Access Tokens</strong> and a built-in <strong>Model Context Protocol (MCP)</strong> server so you can connect compatible AI assistants (such as Claude Code, Cursor, or VS Code) and local automation scripts directly to your tasks.</p>
+<p>Yotara includes <strong>Personal Access Tokens</strong> and a built-in <strong>Model Context Protocol (MCP)</strong> server (<strong>experimental</strong>) so you can connect compatible AI assistants (such as Claude Code, Cursor, or VS Code) and local automation scripts directly to your tasks.</p>
+<blockquote>
+<p><strong>Experimental:</strong> Personal Access Tokens and the MCP server are currently experimental. Tool schemas, behavior, and client compatibility may change as we test with more MCP clients.</p>
+</blockquote>
 <p>MCP access is <strong>off by default</strong> for every account and requires an explicit opt-in from Settings.</p>
 <h2 id="enable-mcp-and-create-a-token">Enable MCP and create a token</h2>
 <ol>

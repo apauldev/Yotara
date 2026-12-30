@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-29",
+  "updated": "2026-12-30",
   "categories": [
     {
       "id": "getting-started",
@@ -133,8 +133,8 @@
     },
     {
       "slug": "integrations-and-mcp",
-      "title": "API tokens & AI assistants (MCP)",
-      "description": "Create scoped personal access tokens and connect MCP-compatible AI assistants to Yotara safely.",
+      "title": "API tokens & AI assistants (MCP, experimental)",
+      "description": "Experimental: create scoped personal access tokens and connect MCP-compatible AI assistants to Yotara safely.",
       "category": "data-and-account",
       "order": 3
     },

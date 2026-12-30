@@ -40,7 +40,7 @@ Active implementation specs are created on demand when starting work; completed 
 
 | Document | Owns | Audience | Status |
 |:---|:---|:---|:---|
-| — | *(No active plans — the PAT & MCP plan shipped and was retired into [ARCHITECTURE.md](./ARCHITECTURE.md), [CONFIGURATION.md](./CONFIGURATION.md), and [ROADMAP-TODO.md](./ROADMAP-TODO.md); full history remains in git.)* | — | — |
+| — | *(No active plans — the experimental PAT & MCP plan shipped and was retired into [ARCHITECTURE.md](./ARCHITECTURE.md), [CONFIGURATION.md](./CONFIGURATION.md), and [ROADMAP-TODO.md](./ROADMAP-TODO.md); full history remains in git.)* | — | — |
 
 ## At the repository root
 

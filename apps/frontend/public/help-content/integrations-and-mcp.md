@@ -1,4 +1,6 @@
-Yotara supports **Personal Access Tokens** and a built-in **Model Context Protocol (MCP)** server so you can connect compatible AI assistants (such as Claude Code, Cursor, or VS Code) and local automation scripts directly to your tasks.
+Yotara includes **Personal Access Tokens** and a built-in **Model Context Protocol (MCP)** server (**experimental**) so you can connect compatible AI assistants (such as Claude Code, Cursor, or VS Code) and local automation scripts directly to your tasks.
+
+> **Experimental:** Personal Access Tokens and the MCP server are currently experimental. Tool schemas, behavior, and client compatibility may change as we test with more MCP clients.
 
 MCP access is **off by default** for every account and requires an explicit opt-in from Settings.
 

@@ -36,7 +36,7 @@ pnpm monorepo. The current product is substantially beyond the original MVP:
   and in-app notifications.
 - Scoped Personal Access Tokens (`api_tokens`), a default-deny dual-auth seam,
   and an in-process stateless Streamable HTTP MCP server (`/mcp`) gated per
-  account in Settings.
+  account in Settings (experimental).
 - Docker deployment behind nginx, published container images, OpenAPI docs,
   CI checks, CodeQL, gitleaks, Dependabot, and release automation.
 
@@ -254,10 +254,11 @@ schedules, or completion states and MCP date-sensitive tools/prompts fall back
 to `user.timezone` and fail closed (`400` or MCP tool error) when neither
 `?tz=` nor `user.timezone` is set.
 
-### Personal Access Tokens & MCP server
+### Personal Access Tokens & MCP server (experimental)
 
-Personal Access Tokens (`api_tokens`) power both REST automations and the
-in-process MCP server:
+Personal Access Tokens (`api_tokens`) and the in-process MCP server are
+currently **experimental** (off by default per account; tool schemas and client
+compatibility may evolve):
 
 - **Credential storage & lifecycle:** tokens use a `yt_pat_` prefix with 256 bits
   of random entropy, stored strictly as a SHA-256 hex digest alongside a short

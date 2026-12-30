@@ -168,7 +168,10 @@ you want to self-host without an email provider (see [Email](#email) and
 [docs/LOCAL-ACCOUNTS.md](./LOCAL-ACCOUNTS.md)). See [DOCKER.md](../DOCKER.md)
 for the full deployment guide, including volumes, ports, and TLS termination.
 
-## MCP & Personal Access Tokens
+## MCP & Personal Access Tokens (experimental)
+
+Personal Access Tokens and the built-in MCP server are currently experimental.
+Individual accounts default to `mcpEnabled = false` and opt in from Settings.
 
 | Variable | Default | Purpose |
 |:---|:---|:---|

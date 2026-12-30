@@ -123,6 +123,8 @@ describe('SettingsIntegrationsSectionComponent', () => {
     expect(text).toContain('disabled by your instance administrator');
     expect(text).toContain('Desktop Agent');
     expect(text).not.toContain('Enable MCP');
+    const badge: unknown = fixture.nativeElement.querySelector('.experimental-badge');
+    expect(badge instanceof HTMLElement ? badge.textContent?.trim() : null).toBe('Experimental');
   });
 
   it('walks through the 3-step enable wizard, sends explicit null expiry, reveals secret once, and clears on Done', async () => {

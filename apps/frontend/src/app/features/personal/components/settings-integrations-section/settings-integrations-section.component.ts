@@ -97,7 +97,10 @@ function isTokenExpired(token: ApiTokenSummary): boolean {
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="settings-section">
-      <h2 class="section-title">Integrations &amp; AI (MCP)</h2>
+      <h2 class="section-title">
+        Integrations &amp; AI (MCP)
+        <span class="experimental-badge">Experimental</span>
+      </h2>
 
       <div class="settings-item">
         <div class="settings-item-copy">
@@ -592,6 +595,10 @@ function isTokenExpired(token: ApiTokenSummary): boolean {
       }
 
       .section-title {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
         margin: 0;
         padding: 0 0.5rem 0.65rem;
         border-bottom: 1px solid var(--outline-variant);
@@ -600,6 +607,18 @@ function isTokenExpired(token: ApiTokenSummary): boolean {
         font-weight: 800;
         line-height: 1.3;
         letter-spacing: -0.01em;
+      }
+
+      .experimental-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.12rem 0.5rem;
+        border-radius: 999px;
+        background: var(--warning-soft);
+        color: var(--status-pending);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
       }
 
       .settings-item {
