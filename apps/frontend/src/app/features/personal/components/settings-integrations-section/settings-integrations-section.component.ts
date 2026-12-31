@@ -7,10 +7,12 @@ import {
   ElementRef,
   NgZone,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   API_TOKEN_NAME_MAX_LENGTH,
   API_TOKEN_SCOPES,
@@ -46,6 +48,11 @@ const SCOPE_LABELS: Record<ApiTokenScope, string> = {
   'labels:write': 'Create & update labels',
   'calendar:read': 'Read calendar events (no feed URLs)',
 };
+
+// Must stay aligned with SESSION_FRESH_AGE_SECONDS in apps/api/src/lib/session-policy.ts.
+const SESSION_FRESH_AGE_MS = 60 * 60 * 24 * 1000;
+const STALE_SESSION_MESSAGE =
+  'For your security, please sign in again before continuing. Your session must be less than 24 hours old. No token has been created yet.';
 
 const EXPIRY_OPTIONS: ReadonlyArray<{ value: ApiTokenExpiryDays; label: string }> = [
   { value: 30, label: '30 days' },
@@ -314,14 +321,9 @@ function isTokenExpired(token: ApiTokenSummary, nowMs: number): boolean {
                 <li>Never permanently delete data, export bulk CSVs, or change account settings</li>
                 <li>Be disconnected anytime by disabling MCP or revoking the token</li>
               </ul>
-              @if (freshSessionRequired()) {
+              @if (freshSessionRequired() || sessionStale()) {
                 <div class="reauth-banner" role="alert">
-                  <p>
-                    {{
-                      wizardError() ||
-                        'For your security, please sign in again to enable MCP access.'
-                    }}
-                  </p>
+                  <p>{{ wizardError() || staleSessionMessage }}</p>
                   <button type="button" class="primary-button" (click)="signInAgain()">
                     Sign in again
                   </button>
@@ -333,7 +335,7 @@ function isTokenExpired(token: ApiTokenSummary, nowMs: number): boolean {
                 <button
                   type="button"
                   class="primary-button"
-                  [disabled]="isSavingMcp()"
+                  [disabled]="isSavingMcp() || freshSessionRequired() || sessionStale()"
                   (click)="confirmEnableMcp()"
                 >
                   {{ isSavingMcp() ? 'Enabling…' : 'Enable MCP & continue' }}
@@ -356,6 +358,15 @@ function isTokenExpired(token: ApiTokenSummary, nowMs: number): boolean {
                 Create a personal access token
               </h3>
 
+              @if (freshSessionRequired() || sessionStale()) {
+                <div class="reauth-banner" role="alert">
+                  <p>{{ wizardError() || staleSessionMessage }}</p>
+                  <button type="button" class="primary-button" (click)="signInAgain()">
+                    Sign in again
+                  </button>
+                </div>
+              }
+
               <label class="field-group">
                 <span class="field-label">Token name</span>
                 <input
@@ -363,13 +374,17 @@ function isTokenExpired(token: ApiTokenSummary, nowMs: number): boolean {
                   class="field-input"
                   [value]="tokenName()"
                   [maxLength]="maxTokenNameLength"
+                  [disabled]="isCreatingToken() || freshSessionRequired() || sessionStale()"
                   placeholder="e.g. Claude Desktop, Local CLI"
                   (input)="tokenName.set($any($event.target).value)"
                   aria-label="Token name"
                 />
               </label>
 
-              <fieldset class="field-group scope-fieldset">
+              <fieldset
+                class="field-group scope-fieldset"
+                [disabled]="isCreatingToken() || freshSessionRequired() || sessionStale()"
+              >
                 <legend class="field-label">Permissions</legend>
                 <div class="preset-row">
                   <button
@@ -425,6 +440,7 @@ function isTokenExpired(token: ApiTokenSummary, nowMs: number): boolean {
                 <select
                   class="settings-select field-select"
                   [value]="expirySelectValue()"
+                  [disabled]="isCreatingToken() || freshSessionRequired() || sessionStale()"
                   (change)="onExpiryChange($any($event.target).value)"
                   aria-label="Token expiration"
                 >
@@ -439,24 +455,16 @@ function isTokenExpired(token: ApiTokenSummary, nowMs: number): boolean {
                 </select>
               </label>
 
-              @if (freshSessionRequired()) {
-                <div class="reauth-banner" role="alert">
-                  <p>
-                    {{
-                      wizardError() ||
-                        'For your security, please sign in again to create or revoke API tokens. Your session must be less than 24 hours old.'
-                    }}
-                  </p>
-                  <button type="button" class="primary-button" (click)="signInAgain()">
-                    Sign in again
-                  </button>
-                </div>
-              } @else if (wizardError()) {
+              @if (!freshSessionRequired() && !sessionStale() && wizardError()) {
                 <p class="inline-error" role="alert">{{ wizardError() }}</p>
               }
 
               <div class="inline-actions">
-                <button type="submit" class="primary-button" [disabled]="isCreatingToken()">
+                <button
+                  type="submit"
+                  class="primary-button"
+                  [disabled]="isCreatingToken() || freshSessionRequired() || sessionStale()"
+                >
                   {{ isCreatingToken() ? 'Creating…' : 'Create token' }}
                 </button>
                 <button
@@ -1294,6 +1302,7 @@ export class SettingsIntegrationsSectionComponent {
   protected readonly apiTokenService = inject(ApiTokenService);
   private readonly authState = inject(AuthStateService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly logService = inject(LogService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly hostRef = inject(ElementRef<HTMLElement>);
@@ -1303,6 +1312,7 @@ export class SettingsIntegrationsSectionComponent {
   protected readonly expiryOptions = EXPIRY_OPTIONS;
   protected readonly maxTokenNameLength = API_TOKEN_NAME_MAX_LENGTH;
   protected readonly formatScopeBadge = formatScopeBadge;
+  protected readonly staleSessionMessage = STALE_SESSION_MESSAGE;
 
   protected readonly configLoaded = computed(() => this.authState.configLoaded?.() ?? true);
   protected readonly configLoadFailed = computed(
@@ -1373,6 +1383,19 @@ export class SettingsIntegrationsSectionComponent {
   protected readonly copiedKind = signal<'token' | 'config' | null>(null);
 
   private readonly nowMs = signal(Date.now());
+  protected readonly sessionStale = computed(() => {
+    const rawCreatedAt = this.authState.session?.()?.createdAt;
+    if (!rawCreatedAt) {
+      return false;
+    }
+    const createdMs =
+      rawCreatedAt instanceof Date ? rawCreatedAt.getTime() : Date.parse(String(rawCreatedAt));
+    if (!Number.isFinite(createdMs)) {
+      return false;
+    }
+    return this.nowMs() - createdMs > SESSION_FRESH_AGE_MS;
+  });
+  private pendingMcpSetup: '1' | 'rest' | null = null;
   private wizardGeneration = 0;
   private lastWizardTrigger: 'trigger-enable' | 'trigger-add' | 'trigger-rest' | null = null;
   private destroyed = false;
@@ -1380,6 +1403,39 @@ export class SettingsIntegrationsSectionComponent {
   private expiryTickTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor() {
+    const initialMcpSetup = this.route?.snapshot?.queryParamMap?.get('mcpSetup');
+    if (initialMcpSetup === '1' || initialMcpSetup === 'rest') {
+      this.pendingMcpSetup = initialMcpSetup;
+    }
+
+    effect(() => {
+      if (!this.pendingMcpSetup || !this.configLoaded() || !this.authState.user()) {
+        return;
+      }
+      const mode = this.pendingMcpSetup;
+      this.pendingMcpSetup = null;
+      untracked(() => {
+        if (this.route) {
+          void this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: { mcpSetup: null },
+            queryParamsHandling: 'merge',
+            fragment: 'integrations',
+            replaceUrl: true,
+          });
+        }
+        if (mode === 'rest') {
+          this.startRestTokenWizard();
+        } else if (this.mcpAvailable()) {
+          if (this.mcpEnabled()) {
+            this.startAddTokenWizard();
+          } else {
+            this.startEnableWizard();
+          }
+        }
+      });
+    });
+
     this.ngZone.runOutsideAngular(() => {
       this.expiryTickTimer = setInterval(() => {
         this.ngZone.run(() => {
@@ -1450,6 +1506,7 @@ export class SettingsIntegrationsSectionComponent {
     this.wizardGeneration += 1;
     this.lastWizardTrigger = 'trigger-enable';
     this.resetWizardForm();
+    this.isSessionStaleNow();
     this.wizardIncludesEnableStep.set(true);
     this.wizardForMcp.set(true);
     this.wizardStep.set(1);
@@ -1461,6 +1518,7 @@ export class SettingsIntegrationsSectionComponent {
     this.wizardGeneration += 1;
     this.lastWizardTrigger = 'trigger-add';
     this.resetWizardForm();
+    this.isSessionStaleNow();
     this.wizardIncludesEnableStep.set(false);
     this.wizardForMcp.set(true);
     this.wizardStep.set(2);
@@ -1472,6 +1530,7 @@ export class SettingsIntegrationsSectionComponent {
     this.wizardGeneration += 1;
     this.lastWizardTrigger = 'trigger-rest';
     this.resetWizardForm();
+    this.isSessionStaleNow();
     this.wizardIncludesEnableStep.set(false);
     this.wizardForMcp.set(this.mcpEnabled() && this.mcpAvailable());
     this.wizardStep.set(2);
@@ -1582,6 +1641,9 @@ export class SettingsIntegrationsSectionComponent {
   }
 
   protected async confirmEnableMcp(): Promise<void> {
+    if (this.isSessionStaleNow()) {
+      return;
+    }
     const requestGen = this.wizardGeneration;
     this.isSavingMcp.set(true);
     this.wizardError.set('');
@@ -1663,6 +1725,9 @@ export class SettingsIntegrationsSectionComponent {
   protected async submitCreateToken(event: Event): Promise<void> {
     event.preventDefault();
     if (this.isCreatingToken()) {
+      return;
+    }
+    if (this.isSessionStaleNow()) {
       return;
     }
     const name = this.tokenName().trim();
@@ -1757,7 +1822,12 @@ export class SettingsIntegrationsSectionComponent {
       }
       return;
     }
-    void this.router.navigate(['/login'], { queryParams: { returnUrl: '/settings#integrations' } });
+    let returnUrl = '/settings#integrations';
+    if (this.wizardOpen() && this.wizardStep() !== 3) {
+      const mode = this.wizardForMcp() ? '1' : 'rest';
+      returnUrl = `/settings?mcpSetup=${mode}#integrations`;
+    }
+    void this.router.navigate(['/login'], { queryParams: { returnUrl } });
   }
 
   protected async copyText(value: string, kind: 'token' | 'config'): Promise<void> {
@@ -1794,6 +1864,16 @@ export class SettingsIntegrationsSectionComponent {
         el.focus();
       }
     });
+  }
+
+  private isSessionStaleNow(): boolean {
+    this.nowMs.set(Date.now());
+    if (this.sessionStale()) {
+      this.freshSessionRequired.set(true);
+      this.wizardError.set(STALE_SESSION_MESSAGE);
+      return true;
+    }
+    return false;
   }
 
   private resetWizardForm(): void {
