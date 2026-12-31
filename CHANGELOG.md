@@ -2,6 +2,47 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.107.0](https://github.com/apauldev/Yotara/compare/v0.106.7...v0.107.0) (2026-12-31)
+
+
+### Features
+
+* add user timezone, mcpEnabled opt-in, and task trash service ([1ef81fd](https://github.com/apauldev/Yotara/commit/1ef81fdfae8d2393b944e328ba4a7c71e488480e))
+* **api:** add personal access tokens and default-deny scope policy ([e1c2d56](https://github.com/apauldev/Yotara/commit/e1c2d567116365338a55263e138e18e257ff8d80))
+* **api:** add stateless Streamable HTTP MCP server at /mcp ([b8fb737](https://github.com/apauldev/Yotara/commit/b8fb7370811fe874e9c7ecca69edd6dd60de863c))
+* **api:** add update_project MCP tool and allow frontend control headers in CORS ([3a3d261](https://github.com/apauldev/Yotara/commit/3a3d26129e3d4eed1204d61525a46d1eec9e9de3))
+* **frontend:** add Settings integrations UI and MCP setup wizard ([e0765ef](https://github.com/apauldev/Yotara/commit/e0765ef535abb85b1ba1e63fda618ab2284c0c9e))
+* label personal access tokens and MCP server experimental ([afaf22a](https://github.com/apauldev/Yotara/commit/afaf22a6bdec971a342ddff24000dae684044302))
+
+
+### Bug Fixes
+
+* address PR [#574](https://github.com/apauldev/Yotara/issues/574) review findings for redaction, timezone UI, and Bearer parsing ([5b0f69d](https://github.com/apauldev/Yotara/commit/5b0f69dd394cc125a49a65051b25a30a519828e7))
+* **api:** reject empty task patches and require tasks:read for update payloads ([f67069a](https://github.com/apauldev/Yotara/commit/f67069a1c3523713d8017ce9f2719c1dc43f7279))
+* harden MCP compose env, nginx routes, token state, and wizard UX ([7295582](https://github.com/apauldev/Yotara/commit/729558263410df75340935733b704e79d145cd6c))
+* **mcp:** allow originless DELETE /mcp, block /api/mcp, and dedupe nginx headers ([cc74154](https://github.com/apauldev/Yotara/commit/cc741547c708072f0185a598181959a2b32e74cf))
+* tighten MCP redaction, untrusted notes, auth handling, and a11y ([374f55f](https://github.com/apauldev/Yotara/commit/374f55f141707a2d20b7368d1301381e7735342f))
+
+
+### Documentation
+
+* add MCP and personal access token integration plan ([95e1192](https://github.com/apauldev/Yotara/commit/95e11927d19051c7d1725dbc8299aef7b2f50841))
+* clarify experimental MCP client support across site, help, and settings ([376847b](https://github.com/apauldev/Yotara/commit/376847b2b1c1388fa00fe759f661af23d1357c5a))
+* document MCP/PAT architecture, add help guide, and retire plan ([193304b](https://github.com/apauldev/Yotara/commit/193304b297b3e4731a8734465c5e6b1a7573d0e0))
+* record PR 0 MCP SDK v2 spike findings and rationale ([814fb2f](https://github.com/apauldev/Yotara/commit/814fb2fe1ced2da7f52a0d5e14fc7f6c5a52fb1f))
+* refine MCP plan host, version, timezone, and cascade rules ([cb432ef](https://github.com/apauldev/Yotara/commit/cb432efc47ef439b4e69e678fc43a4aca333c4b4))
+* **website:** add experimental MCP blog post and cover image ([ea34199](https://github.com/apauldev/Yotara/commit/ea341993bade523f55801a036129460bd977f124))
+
+
+### Refactoring
+
+* **api:** extract scope-aware search service ([3e38afd](https://github.com/apauldev/Yotara/commit/3e38afdbcc8dc2bff698bb1e44cb2d14e2a30c30))
+
+
+### Tests
+
+* **api:** include mcpAvailable in /config expectation ([3d4890f](https://github.com/apauldev/Yotara/commit/3d4890f97309675ba3f91d0ce7949dea916c7c6d))
+
 ## [0.106.7](https://github.com/apauldev/Yotara/compare/v0.106.6...v0.106.7) (2026-12-26)
 
 
