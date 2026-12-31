@@ -607,4 +607,83 @@ describe('SettingsIntegrationsSectionComponent', () => {
     expect(updateProfileSpy).not.toHaveBeenCalled();
     expect(fixture.nativeElement.textContent).toContain('No token has been created yet');
   });
+
+  it('refreshes the clock before creating a token when the 24h boundary passes between ticks', async () => {
+    const startMs = Date.parse('2026-12-31T12:00:00.000Z');
+    const createdAt = new Date(startMs - (24 * 60 * 60 * 1000 - 10_000));
+    const dateNowSpy = spyOn(Date, 'now').and.returnValue(startMs);
+    userSignal.set({ id: 'user-1', timezone: 'UTC', mcpEnabled: true });
+    sessionSignal.set({ createdAt });
+    await render();
+
+    const addBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (b: unknown) => b instanceof HTMLButtonElement && b.textContent?.trim() === 'Add token',
+    );
+    if (addBtn instanceof HTMLButtonElement) {
+      addBtn.click();
+    }
+    fixture.detectChanges();
+
+    dateNowSpy.and.returnValue(startMs + 20_000);
+    const form = fixture.nativeElement.querySelector('form');
+    if (form instanceof HTMLFormElement) {
+      form.dispatchEvent(new Event('submit'));
+    }
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(createTokenSpy).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('No token has been created yet');
+  });
+
+  it('waits for config to load before reopening mcpSetup=rest and preserves rest mode on re-auth', async () => {
+    configLoadedSignal.set(false);
+    mcpAvailableSignal.set(false);
+    sessionSignal.set({ createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) });
+    routeQueryParamMap = convertToParamMap({ mcpSetup: 'rest' });
+    await render();
+
+    expect(fixture.nativeElement.textContent).not.toContain('Create a personal access token');
+
+    configLoadedSignal.set(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Create a personal access token');
+    expect(fixture.nativeElement.textContent).toContain('No token has been created yet');
+
+    const signInBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (b: unknown) => b instanceof HTMLButtonElement && b.textContent?.trim() === 'Sign in again',
+    );
+    if (signInBtn instanceof HTMLButtonElement) {
+      signInBtn.click();
+    }
+    await fixture.whenStable();
+
+    expect(navigateSpy).toHaveBeenCalledWith(['/login'], {
+      queryParams: { returnUrl: '/settings?mcpSetup=rest#integrations' },
+    });
+  });
+
+  it('treats missing or unparseable session timestamps as non-stale on the client', async () => {
+    sessionSignal.set(null);
+    await render();
+    const enableBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (b: unknown) => b instanceof HTMLButtonElement && b.textContent?.trim() === 'Enable MCP',
+    );
+    if (enableBtn instanceof HTMLButtonElement) {
+      enableBtn.click();
+    }
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('No token has been created yet');
+
+    sessionSignal.set({ createdAt: 'not-a-date' });
+    fixture.detectChanges();
+    const continueBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (b: unknown) =>
+        b instanceof HTMLButtonElement && b.textContent?.trim() === 'Enable MCP & continue',
+    ) as HTMLButtonElement | undefined;
+    expect(continueBtn?.disabled).toBeFalse();
+  });
 });

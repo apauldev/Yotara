@@ -1389,13 +1389,7 @@ export class SettingsIntegrationsSectionComponent {
       return false;
     }
     const createdMs =
-      rawCreatedAt instanceof Date
-        ? rawCreatedAt.getTime()
-        : typeof rawCreatedAt === 'number'
-          ? rawCreatedAt < 1e12
-            ? rawCreatedAt * 1000
-            : rawCreatedAt
-          : Date.parse(String(rawCreatedAt));
+      rawCreatedAt instanceof Date ? rawCreatedAt.getTime() : Date.parse(String(rawCreatedAt));
     if (!Number.isFinite(createdMs)) {
       return false;
     }
@@ -1512,7 +1506,7 @@ export class SettingsIntegrationsSectionComponent {
     this.wizardGeneration += 1;
     this.lastWizardTrigger = 'trigger-enable';
     this.resetWizardForm();
-    this.applyInitialFreshnessPrompt();
+    this.isSessionStaleNow();
     this.wizardIncludesEnableStep.set(true);
     this.wizardForMcp.set(true);
     this.wizardStep.set(1);
@@ -1524,7 +1518,7 @@ export class SettingsIntegrationsSectionComponent {
     this.wizardGeneration += 1;
     this.lastWizardTrigger = 'trigger-add';
     this.resetWizardForm();
-    this.applyInitialFreshnessPrompt();
+    this.isSessionStaleNow();
     this.wizardIncludesEnableStep.set(false);
     this.wizardForMcp.set(true);
     this.wizardStep.set(2);
@@ -1536,7 +1530,7 @@ export class SettingsIntegrationsSectionComponent {
     this.wizardGeneration += 1;
     this.lastWizardTrigger = 'trigger-rest';
     this.resetWizardForm();
-    this.applyInitialFreshnessPrompt();
+    this.isSessionStaleNow();
     this.wizardIncludesEnableStep.set(false);
     this.wizardForMcp.set(this.mcpEnabled() && this.mcpAvailable());
     this.wizardStep.set(2);
@@ -1880,10 +1874,6 @@ export class SettingsIntegrationsSectionComponent {
       return true;
     }
     return false;
-  }
-
-  private applyInitialFreshnessPrompt(): void {
-    this.isSessionStaleNow();
   }
 
   private resetWizardForm(): void {
