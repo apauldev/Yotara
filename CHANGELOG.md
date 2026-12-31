@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.107.1](https://github.com/apauldev/Yotara/compare/v0.107.0...v0.107.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **frontend:** check session freshness upfront and reopen MCP wizard after re-auth ([ee10142](https://github.com/apauldev/Yotara/commit/ee101421ad4c2b7b1f8192af3becd966f8837566))
+* **frontend:** guard route snapshot access and refresh clock before freshness check ([7f0c75a](https://github.com/apauldev/Yotara/commit/7f0c75aef5bdf21deafa4366207db3c8b5c1bf11))
+
+
+### Tests
+
+* **frontend:** simplify timestamp check and cover freshness and reopen branches ([8291cc5](https://github.com/apauldev/Yotara/commit/8291cc58d36df3429ecda55ad7390135ea29a0fa))
+
 ## [0.107.0](https://github.com/apauldev/Yotara/compare/v0.106.7...v0.107.0) (2026-12-31)
 
 
