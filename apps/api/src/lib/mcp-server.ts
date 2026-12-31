@@ -37,6 +37,7 @@ import {
   getSubtaskCountsForTask,
   getTaskForOwner,
   listTasksForOwner,
+  redactTaskForScopes,
   restoreTaskForOwner,
   toTask,
   trashTaskForOwner,
@@ -159,14 +160,6 @@ function truncateText(
     return value;
   }
   return `${value.slice(0, max)}…`;
-}
-
-function redactTaskForScopes(task: Task, scopes: ReadonlySet<ApiTokenScope>): Task {
-  return {
-    ...task,
-    ...(scopes.has('projects:read') ? {} : { projectId: undefined, sectionId: undefined }),
-    ...(scopes.has('labels:read') ? {} : { labels: [] }),
-  };
 }
 
 function boundTaskForList(task: Task, scopes: ReadonlySet<ApiTokenScope>): Task {

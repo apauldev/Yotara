@@ -3,6 +3,7 @@ import {
   PRIORITIES,
   TASK_STATUSES,
   YOTARA_IMPORT_MAX_PAYLOAD_BYTES,
+  type ApiTokenScope,
   type BatchUpdateTasksDto,
   type BatchUpdateTasksResponse,
   type CreateTaskDto,
@@ -36,6 +37,7 @@ import {
   getSubtaskCountsForTask,
   getTaskForOwner,
   listTasksForOwner,
+  redactTaskForScopes,
   restoreTaskForOwner,
   toTask,
   trashTaskForOwner,
@@ -373,7 +375,22 @@ export default async function taskRoutes(fastify: FastifyInstance) {
         unassigned: request.query.unassigned === 'true',
       };
 
-      return listTasksForOwner(userId, page, pageSize, includeSubtasks, parentId, filters);
+      const result = await listTasksForOwner(
+        userId,
+        page,
+        pageSize,
+        includeSubtasks,
+        parentId,
+        filters,
+      );
+      if (isToken) {
+        const tokenScopes = request.tokenScopes ?? new Set<ApiTokenScope>();
+        return {
+          ...result,
+          data: result.data.map((task) => redactTaskForScopes(task, tokenScopes)),
+        };
+      }
+      return result;
     },
   );
 
@@ -411,6 +428,10 @@ export default async function taskRoutes(fastify: FastifyInstance) {
       const subtaskCounts = await getSubtaskCountsForTask(request.params.id, userId);
       task.subtaskCount = subtaskCounts.count;
       task.subtaskCompletedCount = subtaskCounts.completedCount;
+
+      if (request.authMethod === 'token') {
+        return redactTaskForScopes(task, request.tokenScopes ?? new Set<ApiTokenScope>());
+      }
 
       return task;
     },
@@ -627,7 +648,14 @@ export default async function taskRoutes(fastify: FastifyInstance) {
         return reply.code(500).send({ message: 'Failed to create task' });
       }
 
-      return reply.code(201).send(toTask(created, created.labels));
+      const task = toTask(created, created.labels);
+      return reply
+        .code(201)
+        .send(
+          request.authMethod === 'token'
+            ? redactTaskForScopes(task, request.tokenScopes ?? new Set<ApiTokenScope>())
+            : task,
+        );
     },
   );
 
@@ -812,7 +840,10 @@ export default async function taskRoutes(fastify: FastifyInstance) {
         return sendNotFound(reply, 'Task not found');
       }
 
-      return toTask(updated, updated.labels);
+      const task = toTask(updated, updated.labels);
+      return request.authMethod === 'token'
+        ? redactTaskForScopes(task, request.tokenScopes ?? new Set<ApiTokenScope>())
+        : task;
     },
   );
 

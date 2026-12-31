@@ -6,7 +6,7 @@ export const API_TOKEN_DISPLAY_PREFIX_LENGTH = 16;
 
 // 32 random bytes encoded with unpadded base64url is always 43 characters.
 const API_TOKEN_PATTERN = /^yt_pat_[A-Za-z0-9_-]{43}$/;
-const BEARER_HEADER_PATTERN = /^Bearer(?:\s+(.*))?$/i;
+const BEARER_SCHEME = 'bearer';
 
 export interface ParsedBearerHeader {
   present: boolean;
@@ -23,11 +23,20 @@ export function extractBearerToken(
   if (typeof authorization !== 'string') {
     return { present: true, token: '' };
   }
-  const match = BEARER_HEADER_PATTERN.exec(authorization.trim());
-  if (!match) {
+  const trimmed = authorization.trim();
+  if (
+    trimmed.length < BEARER_SCHEME.length ||
+    trimmed.slice(0, BEARER_SCHEME.length).toLowerCase() !== BEARER_SCHEME
+  ) {
     return { present: false, token: '' };
   }
-  return { present: true, token: (match[1] ?? '').trim() };
+  if (trimmed.length === BEARER_SCHEME.length) {
+    return { present: true, token: '' };
+  }
+  if (trimmed[BEARER_SCHEME.length]?.trim() !== '') {
+    return { present: false, token: '' };
+  }
+  return { present: true, token: trimmed.slice(BEARER_SCHEME.length).trim() };
 }
 
 export interface GeneratedApiToken {

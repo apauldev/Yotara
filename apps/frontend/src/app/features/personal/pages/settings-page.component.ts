@@ -162,20 +162,23 @@ function listTimezoneOptions(): string[] {
             <div class="timezone-controls">
               <select
                 class="settings-select"
-                [value]="userTimezone()"
+                [value]="savedTimezone() ?? ''"
                 (change)="onTimezoneChange($event)"
                 [disabled]="isSavingTimezone()"
                 aria-label="Select time zone"
               >
+                @if (!savedTimezone()) {
+                  <option value="" disabled [selected]="!savedTimezone()">Not set yet</option>
+                }
                 @for (zone of timezoneOptions(); track zone) {
-                  <option [value]="zone" [selected]="zone === userTimezone()">{{ zone }}</option>
+                  <option [value]="zone" [selected]="zone === savedTimezone()">{{ zone }}</option>
                 }
               </select>
               @if (browserTimezone()) {
                 <button
                   type="button"
                   class="photo-link"
-                  [disabled]="isSavingTimezone() || userTimezone() === browserTimezone()"
+                  [disabled]="isSavingTimezone() || savedTimezone() === browserTimezone()"
                   (click)="onUseBrowserTimezone()"
                 >
                   Use browser timezone
@@ -1127,13 +1130,13 @@ export class SettingsPageComponent implements AfterViewInit {
     return this.authState.user()?.captureBehavior ?? 'quick';
   }
 
-  protected userTimezone(): string {
-    return this.authState.user()?.timezone ?? this.browserTimezone() ?? 'UTC';
+  protected savedTimezone(): string | null {
+    return this.authState.user()?.timezone ?? null;
   }
 
   protected timezoneOptions(): string[] {
-    const current = this.userTimezone();
-    if (this.baseTimezoneOptions.includes(current)) {
+    const current = this.savedTimezone();
+    if (!current || this.baseTimezoneOptions.includes(current)) {
       return this.baseTimezoneOptions;
     }
     return [current, ...this.baseTimezoneOptions];

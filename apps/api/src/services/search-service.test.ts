@@ -184,6 +184,8 @@ test('searchForOwner with tasks-only omits projects and labels from SQL matching
   const [hit] = res.tasks;
   assert.ok(hit);
   assert.equal(hit.task.id, fx.taskId);
+  assert.equal(hit.task.projectId, undefined);
+  assert.equal(hit.task.sectionId, undefined);
   assert.equal(hit.project, null);
   assert.deepEqual(hit.task.labels, []);
   assert.deepEqual(hit.matchReasons, ['title']);

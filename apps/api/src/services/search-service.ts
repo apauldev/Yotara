@@ -454,8 +454,9 @@ export function searchForOwner(
           } satisfies Project)
         : null;
 
+    const task = toTask(row, allowed.labels ? (labelMap.get(row.id) ?? []) : []);
     return {
-      task: toTask(row, allowed.labels ? (labelMap.get(row.id) ?? []) : []),
+      task: allowed.projects ? task : { ...task, projectId: undefined, sectionId: undefined },
       project,
       score: row.score,
       matchReasons: computeTaskMatchReasons(

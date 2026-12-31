@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import {
   PROJECT_LIST_STATUSES,
+  type ApiTokenScope,
   type CreateProjectDto,
   type Project,
   type ProjectListStatus,
@@ -30,7 +31,7 @@ import {
   unarchiveProjectForOwner,
   updateProjectForOwner,
 } from '../services/project-service.js';
-import { toTask } from '../services/task-service.js';
+import { redactTaskForScopes, toTask } from '../services/task-service.js';
 
 export default async function projectRoutes(fastify: FastifyInstance) {
   fastify.addHook('preHandler', requireAuthenticatedUser);
@@ -460,7 +461,12 @@ export default async function projectRoutes(fastify: FastifyInstance) {
         return sendNotFound(reply, 'Project not found');
       }
 
-      return rows.map((row) => toTask(row, row.labels));
+      const tasksList = rows.map((row) => toTask(row, row.labels));
+      if (request.authMethod === 'token') {
+        const tokenScopes = request.tokenScopes ?? new Set<ApiTokenScope>();
+        return tasksList.map((task) => redactTaskForScopes(task, tokenScopes));
+      }
+      return tasksList;
     },
   );
 }

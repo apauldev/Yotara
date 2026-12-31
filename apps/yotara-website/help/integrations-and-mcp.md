@@ -88,7 +88,7 @@ If your MCP URL uses plain `http://` on a non-localhost address, put Yotara behi
 
 Tokens are scoped to least privilege and never have full account access:
 
-- **Allowed (when granted by scope):** listing, searching, creating, updating, completing, reopening, batch-updating, trashing (30-day recovery window), and restoring tasks; managing projects, sections, and labels; and reading calendar events inside bounded date ranges. MCP task reads and write responses omit `projectId`/`sectionId` without `projects:read` and return `labels: []` without `labels:read` (and `search` omits project and label details too); REST `GET /tasks` and `GET /tasks/:id` still include IDs when authorized with `tasks:read`.
+- **Allowed (when granted by scope):** listing, searching, creating, updating, completing, reopening, batch-updating, trashing (30-day recovery window), and restoring tasks; managing projects, sections, and labels; and reading calendar events inside bounded date ranges. Task reads and write responses on both MCP and REST token requests omit `projectId`/`sectionId` without `projects:read` and return `labels: []` without `labels:read` (and `search` omits project and label details too).
 - **Never allowed for tokens:** permanent deletes, bulk CSV export or import, Trash cleanup/purges, notifications, calendar feed URLs or hosts, account/profile changes, password changes, or managing other API tokens.
 
 Calendar event titles, descriptions, and task descriptions returned to AI assistants are marked as untrusted external data so assistants do not treat embedded text as instructions.

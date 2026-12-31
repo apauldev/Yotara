@@ -318,9 +318,11 @@ compatibility may evolve):
   `isError: true` naming missing scopes when denied. MCP task reads and write
   responses (`get_overview`, `list_tasks`, `get_task`, `search`,
   `get_project_with_sections`, `create_task`, `update_task`, `complete_task`,
-  `reopen_task`, and prompts) redact `projectId`/`sectionId` without
-  `projects:read` and `labels` (`[]`) without `labels:read` (REST `GET /tasks`
-  and `GET /tasks/:id` still return IDs). Task, project, label, and calendar
+  `reopen_task`, and prompts) and token-authenticated REST task responses
+  (`GET /tasks`, `GET /tasks/:id`, `POST /tasks`, `PATCH /tasks/:id`,
+  `GET /projects/:id/tasks`, and `GET /tasks/search`) redact
+  `projectId`/`sectionId` without `projects:read` and `labels` (`[]`) without
+  `labels:read`. Task, project, label, and calendar
   read tools (`get_overview`, `list_tasks`, `get_task`, `search`,
   `list_projects`, `get_project_with_sections`, `list_labels`, and
   `list_calendar_events`) include an `untrustedTextNote` marker labeling the

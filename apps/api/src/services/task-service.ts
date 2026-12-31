@@ -1,4 +1,4 @@
-export { toTask, type TaskRow } from './task-mapper.js';
+export { redactTaskForScopes, toTask, type TaskRow } from './task-mapper.js';
 export {
   type TaskFilters,
   listTasksForOwner,

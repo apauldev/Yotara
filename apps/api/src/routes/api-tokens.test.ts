@@ -418,3 +418,161 @@ test('password change revokes PATs, setPasswordForUser revokes PATs, and deleteA
     await ctx.cleanup();
   }
 });
+
+test('REST task endpoints redact out-of-scope project, section, and label fields for PATs', async () => {
+  const ctx = await createAuthedApp();
+  try {
+    const owner = await signUpAndGetCookie(`pat-redact-${randomUUID()}@example.com`);
+    const tasksOnly = createApiTokenForOwner(owner.userId, {
+      name: 'Tasks only',
+      scopes: ['tasks:read', 'tasks:write'],
+    });
+    const tasksAndProjects = createApiTokenForOwner(owner.userId, {
+      name: 'Tasks and projects',
+      scopes: ['tasks:read', 'projects:read'],
+    });
+    const full = createApiTokenForOwner(owner.userId, {
+      name: 'Full',
+      scopes: ['tasks:read', 'tasks:write', 'projects:read', 'labels:read'],
+    });
+
+    const projectRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/projects',
+      headers: { cookie: owner.cookie },
+      payload: { name: 'Private Project' },
+    });
+    assert.equal(projectRes.statusCode, 201);
+    const projectId = projectRes.json().id as string;
+
+    const sectionRes = await ctx.app.inject({
+      method: 'POST',
+      url: `/projects/${projectId}/sections`,
+      headers: { cookie: owner.cookie },
+      payload: { name: 'Private Section' },
+    });
+    assert.equal(sectionRes.statusCode, 201);
+    const sectionId = sectionRes.json().id as string;
+
+    const labelRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/labels',
+      headers: { cookie: owner.cookie },
+      payload: { name: 'Private Label' },
+    });
+    assert.equal(labelRes.statusCode, 201);
+    const labelId = labelRes.json().id as string;
+
+    // POST /tasks under tasks-only token strips project/section/label references.
+    const createdRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { authorization: `Bearer ${tasksOnly.secret}` },
+      payload: {
+        title: 'RedactMe UniqueToken',
+        simpleMode: true,
+        projectId,
+        sectionId,
+        labels: [labelId],
+      },
+    });
+    assert.equal(createdRes.statusCode, 201);
+    const created = createdRes.json();
+    const taskId = created.id as string;
+    assert.equal(created.projectId, undefined);
+    assert.equal(created.sectionId, undefined);
+    assert.deepEqual(created.labels, []);
+
+    // PATCH /tasks/:id under tasks-only token strips project/section/label references.
+    const patchedRes = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/tasks/${taskId}`,
+      headers: { authorization: `Bearer ${tasksOnly.secret}` },
+      payload: { title: 'RedactMe UniqueToken Updated' },
+    });
+    assert.equal(patchedRes.statusCode, 200);
+    const patched = patchedRes.json();
+    assert.equal(patched.projectId, undefined);
+    assert.equal(patched.sectionId, undefined);
+    assert.deepEqual(patched.labels, []);
+
+    // GET /tasks and GET /tasks/:id under tasks-only token redact references.
+    const listRes = await ctx.app.inject({
+      method: 'GET',
+      url: '/tasks',
+      headers: { authorization: `Bearer ${tasksOnly.secret}` },
+    });
+    assert.equal(listRes.statusCode, 200);
+    const listed = (listRes.json().data as Array<Record<string, unknown>>).find(
+      (item) => item['id'] === taskId,
+    );
+    assert.ok(listed);
+    assert.equal(listed['projectId'], undefined);
+    assert.equal(listed['sectionId'], undefined);
+    assert.deepEqual(listed['labels'], []);
+
+    const getRes = await ctx.app.inject({
+      method: 'GET',
+      url: `/tasks/${taskId}`,
+      headers: { authorization: `Bearer ${tasksOnly.secret}` },
+    });
+    assert.equal(getRes.statusCode, 200);
+    assert.equal(getRes.json().projectId, undefined);
+    assert.equal(getRes.json().sectionId, undefined);
+    assert.deepEqual(getRes.json().labels, []);
+
+    // GET /tasks/search under tasks-only token redacts projectId, sectionId, labels, and project.
+    const searchRes = await ctx.app.inject({
+      method: 'GET',
+      url: '/tasks/search?q=RedactMe',
+      headers: { authorization: `Bearer ${tasksOnly.secret}` },
+    });
+    assert.equal(searchRes.statusCode, 200);
+    const searchHit = (
+      searchRes.json().tasks as Array<{ task: Record<string, unknown>; project: unknown }>
+    ).find((entry) => entry.task['id'] === taskId);
+    assert.ok(searchHit);
+    assert.equal(searchHit.project, null);
+    assert.equal(searchHit.task['projectId'], undefined);
+    assert.equal(searchHit.task['sectionId'], undefined);
+    assert.deepEqual(searchHit.task['labels'], []);
+
+    // GET /projects/:id/tasks keeps project/section IDs but redacts labels without labels:read.
+    const projectTasksRes = await ctx.app.inject({
+      method: 'GET',
+      url: `/projects/${projectId}/tasks`,
+      headers: { authorization: `Bearer ${tasksAndProjects.secret}` },
+    });
+    assert.equal(projectTasksRes.statusCode, 200);
+    const projTask = (projectTasksRes.json() as Array<Record<string, unknown>>).find(
+      (item) => item['id'] === taskId,
+    );
+    assert.ok(projTask);
+    assert.equal(projTask['projectId'], projectId);
+    assert.equal(projTask['sectionId'], sectionId);
+    assert.deepEqual(projTask['labels'], []);
+
+    // Full-scope token and cookie session receive all fields.
+    const fullGet = await ctx.app.inject({
+      method: 'GET',
+      url: `/tasks/${taskId}`,
+      headers: { authorization: `Bearer ${full.secret}` },
+    });
+    assert.equal(fullGet.statusCode, 200);
+    assert.equal(fullGet.json().projectId, projectId);
+    assert.equal(fullGet.json().sectionId, sectionId);
+    assert.deepEqual(fullGet.json().labels, [labelId]);
+
+    const sessionGet = await ctx.app.inject({
+      method: 'GET',
+      url: `/tasks/${taskId}`,
+      headers: { cookie: owner.cookie },
+    });
+    assert.equal(sessionGet.statusCode, 200);
+    assert.equal(sessionGet.json().projectId, projectId);
+    assert.equal(sessionGet.json().sectionId, sectionId);
+    assert.deepEqual(sessionGet.json().labels, [labelId]);
+  } finally {
+    await ctx.cleanup();
+  }
+});

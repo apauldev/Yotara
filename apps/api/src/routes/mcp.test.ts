@@ -108,13 +108,13 @@ test('GET /config exposes mcpAvailable and getAppPackageVersion matches root pac
     },
     async () => {
       assert.equal(getAppPackageVersion(), ROOT_VERSION);
-      const allowedHosts = getMcpAllowedHosts();
-      assert.ok(allowedHosts.includes('localhost'));
-      assert.ok(allowedHosts.includes('127.0.0.1'));
-      assert.ok(allowedHosts.includes('[::1]'));
-      assert.ok(allowedHosts.includes('tasks.example.com'));
-      assert.ok(allowedHosts.includes('192.168.1.25'));
-      assert.ok(allowedHosts.includes('proxy.internal'));
+      const allowedHosts = new Set(getMcpAllowedHosts());
+      assert.ok(allowedHosts.has('localhost'));
+      assert.ok(allowedHosts.has('127.0.0.1'));
+      assert.ok(allowedHosts.has('[::1]'));
+      assert.ok(allowedHosts.has('tasks.example.com'));
+      assert.ok(allowedHosts.has('192.168.1.25'));
+      assert.ok(allowedHosts.has('proxy.internal'));
 
       const app = await buildApp();
       try {

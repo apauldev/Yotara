@@ -674,6 +674,58 @@ describe('SettingsPageComponent', () => {
       expect(prefs.keyboardShortcutsEnabled()).toBeFalse();
     });
 
+    it('shows Not set yet and keeps Use browser timezone enabled when user timezone is null', () => {
+      const authState = TestBed.inject(AuthStateService) as unknown as {
+        user: ReturnType<typeof signal<Record<string, unknown>>>;
+      };
+      authState.user.set({
+        id: 'user-1',
+        email: 'test@example.com',
+        archiveAutoDelete: true,
+        captureBehavior: 'quick',
+        timezone: null,
+      });
+      fixture.detectChanges();
+
+      const select = fixture.debugElement.query(By.css('select[aria-label="Select time zone"]'))
+        .nativeElement as HTMLSelectElement;
+      expect(select.value).toBe('');
+      expect(select.options[0]?.textContent?.trim()).toBe('Not set yet');
+
+      const browserBtn = fixture.debugElement.queryAll(By.css('.timezone-controls .photo-link'))[0]
+        ?.nativeElement as HTMLButtonElement | undefined;
+      if (comp.browserTimezone()) {
+        expect(browserBtn).toBeDefined();
+        expect(browserBtn?.disabled).toBeFalse();
+      }
+    });
+
+    it('disables Use browser timezone when persisted user timezone already matches the browser', () => {
+      const detected = comp.browserTimezone() as string | null;
+      if (!detected) {
+        return;
+      }
+      const authState = TestBed.inject(AuthStateService) as unknown as {
+        user: ReturnType<typeof signal<Record<string, unknown>>>;
+      };
+      authState.user.set({
+        id: 'user-1',
+        email: 'test@example.com',
+        archiveAutoDelete: true,
+        captureBehavior: 'quick',
+        timezone: detected,
+      });
+      fixture.detectChanges();
+
+      const select = fixture.debugElement.query(By.css('select[aria-label="Select time zone"]'))
+        .nativeElement as HTMLSelectElement;
+      expect(select.value).toBe(detected);
+
+      const browserBtn = fixture.debugElement.queryAll(By.css('.timezone-controls .photo-link'))[0]
+        ?.nativeElement as HTMLButtonElement;
+      expect(browserBtn.disabled).toBeTrue();
+    });
+
     it('updates user timezone from the Workflow selector', async () => {
       const authState = TestBed.inject(AuthStateService) as unknown as {
         updateProfile: jasmine.Spy;
