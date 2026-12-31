@@ -777,7 +777,7 @@ export default async function taskRoutes(fastify: FastifyInstance) {
     Params: { id: string };
     Body: UpdateTaskDto;
     Querystring: { tz?: string };
-    Reply: Task | { message: string };
+    Reply: Task | { ok: true; id: string } | { message: string };
   }>(
     '/tasks/:id',
     {
@@ -798,8 +798,20 @@ export default async function taskRoutes(fastify: FastifyInstance) {
         },
         response: {
           200: {
-            description: 'Task updated',
-            $ref: 'Task#',
+            description:
+              'Task updated (returns a minimal acknowledgement for tokens lacking tasks:read)',
+            anyOf: [
+              { $ref: 'Task#' },
+              {
+                type: 'object',
+                required: ['ok', 'id'],
+                additionalProperties: false,
+                properties: {
+                  ok: { type: 'boolean' },
+                  id: { type: 'string', format: 'uuid' },
+                },
+              },
+            ],
           },
           400: errorResponseSchema('Invalid update payload', 'Bad request'),
           401: errorResponseSchema('Authentication required', 'Unauthorized'),
@@ -811,6 +823,10 @@ export default async function taskRoutes(fastify: FastifyInstance) {
     async (request, reply) => {
       if (!request.userId) {
         return sendNotFound(reply, 'Task not found');
+      }
+
+      if (!request.body || Object.keys(request.body).length === 0) {
+        return sendBadRequest(reply, 'At least one valid patch field must be provided');
       }
 
       const userId = request.userId;
@@ -840,10 +856,15 @@ export default async function taskRoutes(fastify: FastifyInstance) {
         return sendNotFound(reply, 'Task not found');
       }
 
-      const task = toTask(updated, updated.labels);
-      return request.authMethod === 'token'
-        ? redactTaskForScopes(task, request.tokenScopes ?? new Set<ApiTokenScope>())
-        : task;
+      if (request.authMethod === 'token') {
+        const tokenScopes = request.tokenScopes ?? new Set<ApiTokenScope>();
+        if (!tokenScopes.has('tasks:read')) {
+          return { ok: true as const, id: updated.id };
+        }
+        return redactTaskForScopes(toTask(updated, updated.labels), tokenScopes);
+      }
+
+      return toTask(updated, updated.labels);
     },
   );
 

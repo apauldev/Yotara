@@ -647,6 +647,48 @@ test('/mcp enforces Option B scopes, strict create_task IDs, search redaction, p
           JSON.parse(clearedDesc.content?.[0]?.text ?? '{}').data.description,
           undefined,
         );
+
+        // tasks:write-only tokens cannot probe existing task fields via empty or mutation updates.
+        const emptyUpdate = await callTool(tasksWriteOnly.secret, 'update_task', {
+          id: taskRow.id,
+        });
+        assert.equal(emptyUpdate.isError, true);
+
+        const writeOnlyUpdate = await callTool(tasksWriteOnly.secret, 'update_task', {
+          id: taskRow.id,
+          priority: 'high',
+        });
+        assert.equal(writeOnlyUpdate.isError, undefined);
+        const writeOnlyUpdateText = writeOnlyUpdate.content?.[0]?.text ?? '';
+        assert.deepEqual(JSON.parse(writeOnlyUpdateText), {
+          summary: 'Updated task.',
+          data: { ok: true, id: taskRow.id },
+        });
+        assert.equal(writeOnlyUpdateText.includes(taskRow.title), false);
+
+        const writeOnlyComplete = await callTool(tasksWriteOnly.secret, 'complete_task', {
+          id: taskRow.id,
+          tz: 'Asia/Kolkata',
+        });
+        assert.equal(writeOnlyComplete.isError, undefined);
+        const writeOnlyCompleteText = writeOnlyComplete.content?.[0]?.text ?? '';
+        assert.deepEqual(JSON.parse(writeOnlyCompleteText), {
+          summary: 'Completed task.',
+          data: { ok: true, id: taskRow.id },
+        });
+        assert.equal(writeOnlyCompleteText.includes(taskRow.title), false);
+
+        const writeOnlyReopen = await callTool(tasksWriteOnly.secret, 'reopen_task', {
+          id: taskRow.id,
+          tz: 'Asia/Kolkata',
+        });
+        assert.equal(writeOnlyReopen.isError, undefined);
+        const writeOnlyReopenText = writeOnlyReopen.content?.[0]?.text ?? '';
+        assert.deepEqual(JSON.parse(writeOnlyReopenText), {
+          summary: 'Reopened task.',
+          data: { ok: true, id: taskRow.id },
+        });
+        assert.equal(writeOnlyReopenText.includes(taskRow.title), false);
       } finally {
         await app.close();
       }

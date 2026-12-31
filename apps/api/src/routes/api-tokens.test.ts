@@ -576,3 +576,71 @@ test('REST task endpoints redact out-of-scope project, section, and label fields
     await ctx.cleanup();
   }
 });
+
+test('PATCH /tasks/:id rejects empty patches and hides existing fields without tasks:read', async () => {
+  const ctx = await createAuthedApp();
+  try {
+    const owner = await signUpAndGetCookie(`pat-writeonly-${randomUUID()}@example.com`);
+    const writeOnly = createApiTokenForOwner(owner.userId, {
+      name: 'Write only',
+      scopes: ['tasks:write'],
+    });
+    const readWrite = createApiTokenForOwner(owner.userId, {
+      name: 'Read write',
+      scopes: ['tasks:read', 'tasks:write'],
+    });
+
+    const createdRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie: owner.cookie },
+      payload: {
+        title: 'Secret Task Title',
+        description: 'Sensitive task description',
+        simpleMode: true,
+      },
+    });
+    assert.equal(createdRes.statusCode, 201);
+    const taskId = createdRes.json().id as string;
+
+    const emptyTokenPatch = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/tasks/${taskId}`,
+      headers: { authorization: `Bearer ${writeOnly.secret}` },
+      payload: {},
+    });
+    assert.equal(emptyTokenPatch.statusCode, 400);
+
+    const emptySessionPatch = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/tasks/${taskId}`,
+      headers: { cookie: owner.cookie },
+      payload: {},
+    });
+    assert.equal(emptySessionPatch.statusCode, 400);
+
+    const writeOnlyPatch = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/tasks/${taskId}`,
+      headers: { authorization: `Bearer ${writeOnly.secret}` },
+      payload: { priority: 'high' },
+    });
+    assert.equal(writeOnlyPatch.statusCode, 200);
+    assert.deepEqual(writeOnlyPatch.json(), { ok: true, id: taskId });
+    assert.equal(writeOnlyPatch.body.includes('Secret Task Title'), false);
+    assert.equal(writeOnlyPatch.body.includes('Sensitive task description'), false);
+
+    const readWritePatch = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/tasks/${taskId}`,
+      headers: { authorization: `Bearer ${readWrite.secret}` },
+      payload: { priority: 'low' },
+    });
+    assert.equal(readWritePatch.statusCode, 200);
+    assert.equal(readWritePatch.json().id, taskId);
+    assert.equal(readWritePatch.json().title, 'Secret Task Title');
+    assert.equal(readWritePatch.json().priority, 'low');
+  } finally {
+    await ctx.cleanup();
+  }
+});

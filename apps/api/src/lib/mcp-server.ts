@@ -712,6 +712,9 @@ export function createYotaraMcpServer(
         if (!scopes.has('tasks:write')) {
           return missingScopeError('tasks:write');
         }
+        if (Object.values(patch).every((value) => value === undefined)) {
+          return toolError('At least one field to update must be provided.');
+        }
         assertOwnedLabelIds(userId, patch.labels);
         const requiresTz =
           patch.completed !== undefined ||
@@ -741,6 +744,9 @@ export function createYotaraMcpServer(
         if (!updated) {
           return toolError('Task not found.');
         }
+        if (!scopes.has('tasks:read')) {
+          return toolJson('Updated task.', { ok: true, id: updated.id });
+        }
         const task = redactTaskForScopes(toTask(updated, updated.labels), scopes);
         return toolJson(`Updated task "${task.title}".`, task);
       }),
@@ -768,6 +774,9 @@ export function createYotaraMcpServer(
         if (!updated) {
           return toolError('Task not found.');
         }
+        if (!scopes.has('tasks:read')) {
+          return toolJson('Completed task.', { ok: true, id: updated.id });
+        }
         const task = redactTaskForScopes(toTask(updated, updated.labels), scopes);
         return toolJson(`Completed task "${task.title}".`, task);
       }),
@@ -794,6 +803,9 @@ export function createYotaraMcpServer(
         const updated = await updateTaskForOwner(userId, id, { completed: false }, tz);
         if (!updated) {
           return toolError('Task not found.');
+        }
+        if (!scopes.has('tasks:read')) {
+          return toolJson('Reopened task.', { ok: true, id: updated.id });
         }
         const task = redactTaskForScopes(toTask(updated, updated.labels), scopes);
         return toolJson(`Reopened task "${task.title}".`, task);
