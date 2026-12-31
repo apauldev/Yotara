@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import {
   PROJECT_LIST_STATUSES,
+  type ApiTokenScope,
   type CreateProjectDto,
   type Project,
   type ProjectListStatus,
@@ -9,6 +10,7 @@ import {
 } from '@yotara/shared';
 import {
   authCookieSecurity,
+  authSessionOrBearerSecurity,
   errorResponseSchema,
   idParamSchema,
   withJsonResponse,
@@ -29,7 +31,7 @@ import {
   unarchiveProjectForOwner,
   updateProjectForOwner,
 } from '../services/project-service.js';
-import { toTask } from '../services/task-service.js';
+import { redactTaskForScopes, toTask } from '../services/task-service.js';
 
 export default async function projectRoutes(fastify: FastifyInstance) {
   fastify.addHook('preHandler', requireAuthenticatedUser);
@@ -40,10 +42,11 @@ export default async function projectRoutes(fastify: FastifyInstance) {
   }>(
     '/projects',
     {
+      config: { tokenAuth: { scopes: ['projects:read'] } },
       schema: withJsonResponse({
         tags: ['projects'],
         summary: 'List projects',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         querystring: {
           type: 'object',
           properties: {
@@ -81,10 +84,11 @@ export default async function projectRoutes(fastify: FastifyInstance) {
   }>(
     '/projects/reorder',
     {
+      config: { tokenAuth: { scopes: ['projects:write'] } },
       schema: withJsonResponse({
         tags: ['projects'],
         summary: 'Reorder projects',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         body: { $ref: 'ReorderProjectsDto#' },
         response: {
           200: {
@@ -114,10 +118,11 @@ export default async function projectRoutes(fastify: FastifyInstance) {
   fastify.post<{ Body: CreateProjectDto; Reply: Project | { message: string } }>(
     '/projects',
     {
+      config: { tokenAuth: { scopes: ['projects:write'] } },
       schema: withJsonResponse({
         tags: ['projects'],
         summary: 'Create a project',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         body: {
           $ref: 'CreateProjectDto#',
         },
@@ -150,10 +155,11 @@ export default async function projectRoutes(fastify: FastifyInstance) {
   fastify.get<{ Params: { id: string }; Reply: Project | { message: string } }>(
     '/projects/:id',
     {
+      config: { tokenAuth: { scopes: ['projects:read'] } },
       schema: withJsonResponse({
         tags: ['projects'],
         summary: 'Fetch a single project',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         params: idParamSchema('Project identifier'),
         response: {
           200: {
@@ -187,10 +193,11 @@ export default async function projectRoutes(fastify: FastifyInstance) {
   }>(
     '/projects/:id',
     {
+      config: { tokenAuth: { scopes: ['projects:write'] } },
       schema: withJsonResponse({
         tags: ['projects'],
         summary: 'Update a project',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         params: idParamSchema('Project identifier'),
         body: {
           $ref: 'UpdateProjectDto#',
@@ -226,10 +233,11 @@ export default async function projectRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string }; Reply: Project | { message: string } }>(
     '/projects/:id/complete',
     {
+      config: { tokenAuth: { scopes: ['projects:write'] } },
       schema: withJsonResponse({
         tags: ['projects'],
         summary: 'Mark a project as completed',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         params: idParamSchema('Project identifier'),
         response: {
           200: {
@@ -269,10 +277,11 @@ export default async function projectRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string }; Reply: Project | { message: string } }>(
     '/projects/:id/reopen',
     {
+      config: { tokenAuth: { scopes: ['projects:write'] } },
       schema: withJsonResponse({
         tags: ['projects'],
         summary: 'Reopen a completed project',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         params: idParamSchema('Project identifier'),
         response: {
           200: {
@@ -302,10 +311,11 @@ export default async function projectRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string }; Reply: Project | { message: string } }>(
     '/projects/:id/archive',
     {
+      config: { tokenAuth: { scopes: ['projects:write'] } },
       schema: withJsonResponse({
         tags: ['projects'],
         summary: 'Archive a project',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         params: idParamSchema('Project identifier'),
         response: {
           200: {
@@ -335,10 +345,11 @@ export default async function projectRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string }; Reply: Project | { message: string } }>(
     '/projects/:id/unarchive',
     {
+      config: { tokenAuth: { scopes: ['projects:write'] } },
       schema: withJsonResponse({
         tags: ['projects'],
         summary: 'Unarchive a project',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         params: idParamSchema('Project identifier'),
         response: {
           200: {
@@ -372,6 +383,7 @@ export default async function projectRoutes(fastify: FastifyInstance) {
   }>(
     '/projects/:id',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['projects'],
         summary: 'Delete a project',
@@ -421,10 +433,11 @@ export default async function projectRoutes(fastify: FastifyInstance) {
   fastify.get<{ Params: { id: string }; Reply: Task[] | { message: string } }>(
     '/projects/:id/tasks',
     {
+      config: { tokenAuth: { scopes: ['projects:read', 'tasks:read'], mode: 'all' } },
       schema: withJsonResponse({
         tags: ['projects'],
         summary: 'List tasks for a project',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         params: idParamSchema('Project identifier'),
         response: {
           200: {
@@ -448,7 +461,12 @@ export default async function projectRoutes(fastify: FastifyInstance) {
         return sendNotFound(reply, 'Project not found');
       }
 
-      return rows.map((row) => toTask(row, row.labels));
+      const tasksList = rows.map((row) => toTask(row, row.labels));
+      if (request.authMethod === 'token') {
+        const tokenScopes = request.tokenScopes ?? new Set<ApiTokenScope>();
+        return tasksList.map((task) => redactTaskForScopes(task, tokenScopes));
+      }
+      return tasksList;
     },
   );
 }

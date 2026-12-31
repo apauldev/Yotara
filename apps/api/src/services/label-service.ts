@@ -346,6 +346,39 @@ export function mergeLabelForOwner(
   );
 }
 
+/**
+ * Verify that every supplied label ID exists and belongs to `ownerId`.
+ * Token-authenticated task writes call this so unowned/missing labels fail
+ * loudly with 400 rather than being silently dropped by `syncTaskLabels`.
+ */
+export function assertOwnedLabelIds(
+  ownerId: string,
+  labelIds: readonly string[] | undefined,
+  tx?: Database,
+): void {
+  if (labelIds === undefined || labelIds.length === 0) {
+    return;
+  }
+
+  const uniqueIds = [...new Set(labelIds)];
+  if (uniqueIds.some((id) => typeof id !== 'string' || id.trim() === '')) {
+    throw new BadRequestError('Label ids must be non-empty strings');
+  }
+
+  const client = tx ?? db;
+  const ownedLabels = client
+    .select({ id: labels.id })
+    .from(labels)
+    .where(and(eq(labels.userId, ownerId), inArray(labels.id, uniqueIds)))
+    .all();
+
+  const ownedSet = new Set(ownedLabels.map((row) => row.id));
+  const missing = uniqueIds.filter((id) => !ownedSet.has(id));
+  if (missing.length > 0) {
+    throw new BadRequestError(`Unknown or unauthorized label id(s): ${missing.join(', ')}`);
+  }
+}
+
 export function syncTaskLabels(
   ownerId: string,
   taskId: string,

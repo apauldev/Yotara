@@ -1,4 +1,4 @@
-export { toTask, type TaskRow } from './task-mapper.js';
+export { redactTaskForScopes, toTask, type TaskRow } from './task-mapper.js';
 export {
   type TaskFilters,
   listTasksForOwner,
@@ -23,5 +23,7 @@ export {
   cleanupExpiredArchivedTasks,
   clearCompletedTasksForOwner,
   deleteTaskForOwner,
+  nextUniqueDeletionStamp,
   restoreTaskForOwner,
+  trashTaskForOwner,
 } from './task-retention-service.js';

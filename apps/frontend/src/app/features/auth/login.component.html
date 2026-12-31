@@ -77,10 +77,14 @@
                 placeholder="Your name"
                 autocomplete="name"
                 required
+                [attr.aria-invalid]="shouldShowFieldError('name') ? 'true' : null"
+                [attr.aria-describedby]="shouldShowFieldError('name') ? 'name-error' : null"
               />
             </div>
             @if (shouldShowFieldError('name')) {
-              <div class="field-error">{{ getFieldError('name') }}</div>
+              <div id="name-error" class="field-error" role="alert">
+                {{ getFieldError('name') }}
+              </div>
             }
           </div>
         }
@@ -104,10 +108,14 @@
               [placeholder]="isLocalAccountsMode() ? 'username' : 'your@email.com'"
               [attr.autocomplete]="isLocalAccountsMode() ? 'username' : 'email'"
               required
+              [attr.aria-invalid]="shouldShowFieldError('email') ? 'true' : null"
+              [attr.aria-describedby]="shouldShowFieldError('email') ? 'email-error' : null"
             />
           </div>
           @if (shouldShowFieldError('email')) {
-            <div class="field-error">{{ getFieldError('email') }}</div>
+            <div id="email-error" class="field-error" role="alert">
+              {{ getFieldError('email') }}
+            </div>
           }
         </div>
 
@@ -139,10 +147,14 @@
                 [attr.minlength]="!loginActive() ? 8 : null"
                 [attr.autocomplete]="loginActive() ? 'current-password' : 'new-password'"
                 required
+                [attr.aria-invalid]="shouldShowFieldError('password') ? 'true' : null"
+                [attr.aria-describedby]="shouldShowFieldError('password') ? 'password-error' : null"
               />
             </div>
             @if (shouldShowFieldError('password')) {
-              <div class="field-error">{{ getFieldError('password') }}</div>
+              <div id="password-error" class="field-error" role="alert">
+                {{ getFieldError('password') }}
+              </div>
             }
 
             @if (!loginActive()) {
@@ -177,7 +189,7 @@
         }
 
         @if (error()) {
-          <div class="error-msg">{{ error() }}</div>
+          <div class="error-msg" role="alert">{{ error() }}</div>
         }
 
         <app-password-trial
@@ -192,7 +204,9 @@
         @if (!loginActive() && legalContent.configured()) {
           <app-beta-terms-notice [(accepted)]="termsAccepted" />
           @if (shouldShowFieldError('terms')) {
-            <div class="field-error terms-error">{{ getFieldError('terms') }}</div>
+            <div id="terms-error" class="field-error terms-error" role="alert">
+              {{ getFieldError('terms') }}
+            </div>
           }
         }
       </form>

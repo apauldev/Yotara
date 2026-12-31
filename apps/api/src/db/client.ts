@@ -21,6 +21,8 @@ const SQLITE_BOOTSTRAP_SQL = `
     onboardingCompleted INTEGER NOT NULL DEFAULT 0,
     archiveAutoDelete INTEGER NOT NULL DEFAULT 1,
     captureBehavior TEXT NOT NULL DEFAULT 'quick',
+    timezone TEXT,
+    mcpEnabled INTEGER NOT NULL DEFAULT 0,
     createdAt INTEGER NOT NULL,
     updatedAt INTEGER NOT NULL
   );
@@ -264,6 +266,30 @@ const SQLITE_BOOTSTRAP_SQL = `
 
   CREATE UNIQUE INDEX IF NOT EXISTS idx_import_runs_user_key
     ON import_runs(user_id, idempotency_key);
+
+  CREATE TABLE IF NOT EXISTS api_tokens (
+    id TEXT PRIMARY KEY NOT NULL,
+    user_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    token_prefix TEXT NOT NULL,
+    token_hash TEXT NOT NULL,
+    scopes TEXT NOT NULL,
+    last_used_at TEXT,
+    expires_at TEXT,
+    revoked_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
+  );
+
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_api_tokens_token_hash
+    ON api_tokens(token_hash);
+
+  CREATE INDEX IF NOT EXISTS idx_api_tokens_user_id
+    ON api_tokens(user_id);
+
+  CREATE INDEX IF NOT EXISTS idx_api_tokens_expires_at
+    ON api_tokens(expires_at);
 `;
 
 function normalizeTextTimestamp(value: unknown, fallback: string): string {
@@ -420,6 +446,14 @@ function ensureSqliteSchema(sqlite: Database.Database): void {
 
     if (!columnNames.has('captureBehavior')) {
       sqlite.exec(`ALTER TABLE user ADD COLUMN captureBehavior TEXT NOT NULL DEFAULT 'quick'`);
+    }
+
+    if (!columnNames.has('timezone')) {
+      sqlite.exec(`ALTER TABLE user ADD COLUMN timezone TEXT`);
+    }
+
+    if (!columnNames.has('mcpEnabled')) {
+      sqlite.exec(`ALTER TABLE user ADD COLUMN mcpEnabled INTEGER NOT NULL DEFAULT 0`);
     }
 
     const taskColumns = sqlite.prepare(`PRAGMA table_info('tasks')`).all() as Array<{

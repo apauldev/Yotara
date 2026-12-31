@@ -7,6 +7,7 @@ import { db } from '../db/client.js';
 import { AppError } from '../lib/app-error.js';
 import {
   accounts,
+  apiTokens,
   calendarEvents,
   calendarSources,
   labels,
@@ -16,6 +17,7 @@ import {
   users,
   verifications,
 } from '../db/schema.js';
+import { revokeAllApiTokensForUser } from './api-token-service.js';
 
 export type DeleteAccountResult =
   | { ok: true }
@@ -56,6 +58,7 @@ export async function setPasswordForUser(
       if (result.changes === 0) {
         throw new AppError(500, 'Credential account not found while setting password.');
       }
+      revokeAllApiTokensForUser(userId, tx);
       return true;
     },
     { behavior: 'immediate' },
@@ -129,6 +132,7 @@ export async function deleteAccountForUser(
       tx.delete(projects).where(eq(projects.ownerId, userId)).run();
       tx.delete(calendarEvents).where(eq(calendarEvents.userId, userId)).run();
       tx.delete(calendarSources).where(eq(calendarSources.userId, userId)).run();
+      tx.delete(apiTokens).where(eq(apiTokens.userId, userId)).run();
       tx.delete(sessions).where(eq(sessions.userId, userId)).run();
       tx.delete(accounts).where(eq(accounts.userId, userId)).run();
       tx.delete(verifications).where(eq(verifications.identifier, user.email)).run();

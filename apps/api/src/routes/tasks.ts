@@ -3,6 +3,7 @@ import {
   PRIORITIES,
   TASK_STATUSES,
   YOTARA_IMPORT_MAX_PAYLOAD_BYTES,
+  type ApiTokenScope,
   type BatchUpdateTasksDto,
   type BatchUpdateTasksResponse,
   type CreateTaskDto,
@@ -15,15 +16,18 @@ import {
 } from '@yotara/shared';
 import {
   authCookieSecurity,
+  authSessionOrBearerSecurity,
   errorResponseSchema,
   idParamSchema,
   withJsonResponse,
 } from '../docs/openapi.js';
 import { UnauthorizedError, BadRequestError } from '../lib/app-error.js';
 import { sendBadRequest, sendNotFound } from '../lib/api-errors.js';
-import requireAuthenticatedUser from '../plugins/auth-required.js';
+import { resolveTokenRequestTimezone } from '../lib/token-timezone.js';
+import requireAuthenticatedUser, { SESSION_ONLY_MESSAGE } from '../plugins/auth-required.js';
 import { createUserRateLimit } from '../plugins/user-rate-limit.js';
 import { findImportRun, importYotaraDataForOwner } from '../services/import-service.js';
+import { assertOwnedLabelIds } from '../services/label-service.js';
 import { resolveProjectIdForTaskWrite } from '../services/project-service.js';
 import {
   clearCompletedTasksForOwner,
@@ -33,8 +37,10 @@ import {
   getSubtaskCountsForTask,
   getTaskForOwner,
   listTasksForOwner,
+  redactTaskForScopes,
   restoreTaskForOwner,
   toTask,
+  trashTaskForOwner,
   updateTaskForOwner,
   updateTasksForOwner,
 } from '../services/task-service.js';
@@ -44,6 +50,9 @@ import {
  * flags truncation to the user when a window returns more than it can hold.
  */
 const MAX_PAGE_SIZE = 3000;
+
+/** Upper bound for a single tasks page on personal access token requests. */
+const MAX_TOKEN_PAGE_SIZE = 100;
 
 /** Bounds the labelIds filter against absurd query strings. */
 const MAX_LABEL_FILTER_IDS = 10;
@@ -172,6 +181,7 @@ export default async function taskRoutes(fastify: FastifyInstance) {
   fastify.post<{ Reply: { ok: true } | { message: string } }>(
     '/tasks/retention/cleanup',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['tasks'],
         summary: 'Purge expired Trash entries and retired projects',
@@ -226,10 +236,11 @@ export default async function taskRoutes(fastify: FastifyInstance) {
   }>(
     '/tasks',
     {
+      config: { tokenAuth: { scopes: ['tasks:read'] } },
       schema: withJsonResponse({
         tags: ['tasks'],
         summary: 'List tasks',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         querystring: {
           type: 'object',
           properties: {
@@ -298,13 +309,26 @@ export default async function taskRoutes(fastify: FastifyInstance) {
       }
 
       const userId = request.userId;
+      const isToken = request.authMethod === 'token';
       const isExport = request.query.export === true;
+      // Reject bulk export for tokens before applying the 10,000-row override.
+      if (isToken && isExport) {
+        return reply.code(403).send({ message: SESSION_ONLY_MESSAGE });
+      }
       const page = Math.max(1, request.query.page ?? 1);
+      const maxPageSize = isToken ? MAX_TOKEN_PAGE_SIZE : MAX_PAGE_SIZE;
       const pageSize = isExport
         ? 10000
-        : Math.min(MAX_PAGE_SIZE, Math.max(1, request.query.pageSize ?? 50));
+        : Math.min(maxPageSize, Math.max(1, request.query.pageSize ?? 50));
       const includeSubtasks = isExport ? true : String(request.query.includeSubtasks) === 'true';
       const parentId = request.query.parentId;
+      const isDateSensitive =
+        request.query.view !== undefined ||
+        request.query.overdue === 'true' ||
+        request.query.completedSince !== undefined;
+      const tz = isToken
+        ? resolveTokenRequestTimezone(userId, request.query.tz, { required: isDateSensitive })
+        : request.query.tz;
 
       let labelIds: string[] | undefined;
       try {
@@ -340,7 +364,7 @@ export default async function taskRoutes(fastify: FastifyInstance) {
               : undefined,
         dueFrom: request.query.dueFrom,
         dueTo: request.query.dueTo,
-        tz: request.query.tz,
+        tz,
         view: request.query.view,
         completedSince: request.query.completedSince,
         labelIds,
@@ -351,17 +375,33 @@ export default async function taskRoutes(fastify: FastifyInstance) {
         unassigned: request.query.unassigned === 'true',
       };
 
-      return listTasksForOwner(userId, page, pageSize, includeSubtasks, parentId, filters);
+      const result = await listTasksForOwner(
+        userId,
+        page,
+        pageSize,
+        includeSubtasks,
+        parentId,
+        filters,
+      );
+      if (isToken) {
+        const tokenScopes = request.tokenScopes ?? new Set<ApiTokenScope>();
+        return {
+          ...result,
+          data: result.data.map((task) => redactTaskForScopes(task, tokenScopes)),
+        };
+      }
+      return result;
     },
   );
 
   fastify.get<{ Params: { id: string }; Reply: Task | { message: string } }>(
     '/tasks/:id',
     {
+      config: { tokenAuth: { scopes: ['tasks:read'] } },
       schema: withJsonResponse({
         tags: ['tasks'],
         summary: 'Fetch a single task',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         params: idParamSchema(),
         response: {
           200: {
@@ -389,6 +429,10 @@ export default async function taskRoutes(fastify: FastifyInstance) {
       task.subtaskCount = subtaskCounts.count;
       task.subtaskCompletedCount = subtaskCounts.completedCount;
 
+      if (request.authMethod === 'token') {
+        return redactTaskForScopes(task, request.tokenScopes ?? new Set<ApiTokenScope>());
+      }
+
       return task;
     },
   );
@@ -400,6 +444,7 @@ export default async function taskRoutes(fastify: FastifyInstance) {
   }>(
     '/tasks/import',
     {
+      config: { tokenAuth: 'session-only' },
       bodyLimit: YOTARA_IMPORT_MAX_PAYLOAD_BYTES,
       schema: withJsonResponse({
         tags: ['tasks'],
@@ -448,15 +493,59 @@ export default async function taskRoutes(fastify: FastifyInstance) {
     },
   );
 
+  fastify.post<{
+    Params: { id: string };
+    Reply: { ok: true; trashed: number } | { message: string };
+  }>(
+    '/tasks/:id/trash',
+    {
+      config: { tokenAuth: { scopes: ['tasks:write'] } },
+      schema: withJsonResponse({
+        tags: ['tasks'],
+        summary: 'Move a task to Trash',
+        description:
+          'Soft-deletes a task along with its non-deleted direct subtasks, incomplete materialized recurrence instances, and their subtasks into the 30-day Trash recovery window.',
+        security: authSessionOrBearerSecurity,
+        params: idParamSchema(),
+        response: {
+          200: {
+            description: 'Task moved to Trash',
+            type: 'object',
+            required: ['ok', 'trashed'],
+            properties: {
+              ok: { type: 'boolean' },
+              trashed: { type: 'integer', minimum: 1 },
+            },
+          },
+          401: errorResponseSchema('Authentication required', 'Unauthorized'),
+          404: errorResponseSchema('Task was not found', 'Task not found'),
+        },
+      }),
+    },
+    async (request, reply) => {
+      if (!request.userId) {
+        return sendNotFound(reply, 'Task not found');
+      }
+
+      const result = trashTaskForOwner(request.userId, request.params.id);
+      if (!result) {
+        return sendNotFound(reply, 'Task not found');
+      }
+
+      return { ok: true as const, trashed: result.trashed };
+    },
+  );
+
   fastify.post<{ Params: { id: string }; Reply: { ok: true } | { message: string } }>(
     '/tasks/:id/restore',
     {
+      config: { tokenAuth: { scopes: ['tasks:write'] } },
       schema: withJsonResponse({
         tags: ['tasks'],
         summary: 'Restore a task from Trash',
         description:
           'Restores a whole project deletion: un-retires the project and clears the soft-delete marker on every task removed with it. Only deletions within the 30-day recovery window can be restored.',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         params: idParamSchema(),
         response: {
           200: {
@@ -493,10 +582,11 @@ export default async function taskRoutes(fastify: FastifyInstance) {
   }>(
     '/tasks',
     {
+      config: { tokenAuth: { scopes: ['tasks:write'] } },
       schema: withJsonResponse({
         tags: ['tasks'],
         summary: 'Create a task',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         querystring: {
           type: 'object',
           properties: {
@@ -536,6 +626,14 @@ export default async function taskRoutes(fastify: FastifyInstance) {
       }
 
       const userId = request.userId;
+      if (request.authMethod === 'token') {
+        assertOwnedLabelIds(userId, request.body.labels);
+      }
+      const requiresTz = request.body.dueDate !== undefined || request.body.dueTime !== undefined;
+      const tz =
+        request.authMethod === 'token'
+          ? resolveTokenRequestTimezone(userId, request.query.tz, { required: requiresTz })
+          : request.query.tz;
       if (request.body.projectId != null) {
         const project = await resolveProjectIdForTaskWrite(userId, request.body.projectId);
         if (!project.ok) {
@@ -545,12 +643,19 @@ export default async function taskRoutes(fastify: FastifyInstance) {
         request.body.projectId = project.projectId;
       }
 
-      const created = await createTaskForOwner(userId, request.body, request.query.tz);
+      const created = await createTaskForOwner(userId, request.body, tz);
       if (!created) {
         return reply.code(500).send({ message: 'Failed to create task' });
       }
 
-      return reply.code(201).send(toTask(created, created.labels));
+      const task = toTask(created, created.labels);
+      return reply
+        .code(201)
+        .send(
+          request.authMethod === 'token'
+            ? redactTaskForScopes(task, request.tokenScopes ?? new Set<ApiTokenScope>())
+            : task,
+        );
     },
   );
 
@@ -559,6 +664,7 @@ export default async function taskRoutes(fastify: FastifyInstance) {
   }>(
     '/tasks/completed',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['tasks'],
         summary: 'Clear completed tasks',
@@ -596,12 +702,13 @@ export default async function taskRoutes(fastify: FastifyInstance) {
   }>(
     '/tasks',
     {
+      config: { tokenAuth: { scopes: ['tasks:write'] } },
       schema: withJsonResponse({
         tags: ['tasks'],
         summary: 'Update several tasks at once',
         description:
           'Applies the same patch to every listed task in a single transaction. Missing or trashed tasks are skipped and returned in missing; invalid parameters (such as an invalid section for the target project) fail the entire batch atomically.',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         querystring: {
           type: 'object',
           properties: {
@@ -641,6 +748,18 @@ export default async function taskRoutes(fastify: FastifyInstance) {
       if (!patch || Object.keys(patch).length === 0) {
         return sendBadRequest(reply, 'At least one valid patch field must be provided');
       }
+      if (request.authMethod === 'token') {
+        assertOwnedLabelIds(userId, patch.labels);
+      }
+      const requiresTz =
+        patch.completed !== undefined ||
+        patch.dueDate !== undefined ||
+        patch.dueTime !== undefined ||
+        patch.status !== undefined;
+      const tz =
+        request.authMethod === 'token'
+          ? resolveTokenRequestTimezone(userId, request.query.tz, { required: requiresTz })
+          : request.query.tz;
       if (patch.projectId != null) {
         const project = await resolveProjectIdForTaskWrite(userId, patch.projectId);
         if (!project.ok) {
@@ -649,7 +768,7 @@ export default async function taskRoutes(fastify: FastifyInstance) {
         patch.projectId = project.projectId;
       }
 
-      const result = updateTasksForOwner(userId, request.body.taskIds, patch, request.query.tz);
+      const result = updateTasksForOwner(userId, request.body.taskIds, patch, tz);
       return { ok: true as const, updated: result.updated, missing: result.missing };
     },
   );
@@ -658,14 +777,15 @@ export default async function taskRoutes(fastify: FastifyInstance) {
     Params: { id: string };
     Body: UpdateTaskDto;
     Querystring: { tz?: string };
-    Reply: Task | { message: string };
+    Reply: Task | { ok: true; id: string } | { message: string };
   }>(
     '/tasks/:id',
     {
+      config: { tokenAuth: { scopes: ['tasks:write'] } },
       schema: withJsonResponse({
         tags: ['tasks'],
         summary: 'Update a task',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         params: idParamSchema(),
         querystring: {
           type: 'object',
@@ -678,8 +798,20 @@ export default async function taskRoutes(fastify: FastifyInstance) {
         },
         response: {
           200: {
-            description: 'Task updated',
-            $ref: 'Task#',
+            description:
+              'Task updated (returns a minimal acknowledgement for tokens lacking tasks:read)',
+            anyOf: [
+              { $ref: 'Task#' },
+              {
+                type: 'object',
+                required: ['ok', 'id'],
+                additionalProperties: false,
+                properties: {
+                  ok: { type: 'boolean' },
+                  id: { type: 'string', format: 'uuid' },
+                },
+              },
+            ],
           },
           400: errorResponseSchema('Invalid update payload', 'Bad request'),
           401: errorResponseSchema('Authentication required', 'Unauthorized'),
@@ -693,7 +825,24 @@ export default async function taskRoutes(fastify: FastifyInstance) {
         return sendNotFound(reply, 'Task not found');
       }
 
+      if (!request.body || Object.keys(request.body).length === 0) {
+        return sendBadRequest(reply, 'At least one valid patch field must be provided');
+      }
+
       const userId = request.userId;
+      if (request.authMethod === 'token') {
+        assertOwnedLabelIds(userId, request.body.labels);
+      }
+      const requiresTz =
+        request.body.completed !== undefined ||
+        request.body.dueDate !== undefined ||
+        request.body.dueTime !== undefined ||
+        request.body.status !== undefined ||
+        request.body.simpleMode !== undefined;
+      const tz =
+        request.authMethod === 'token'
+          ? resolveTokenRequestTimezone(userId, request.query.tz, { required: requiresTz })
+          : request.query.tz;
       if (request.body.projectId != null) {
         const project = await resolveProjectIdForTaskWrite(userId, request.body.projectId);
         if (!project.ok) {
@@ -702,14 +851,17 @@ export default async function taskRoutes(fastify: FastifyInstance) {
         request.body.projectId = project.projectId;
       }
 
-      const updated = await updateTaskForOwner(
-        userId,
-        request.params.id,
-        request.body,
-        request.query.tz,
-      );
+      const updated = await updateTaskForOwner(userId, request.params.id, request.body, tz);
       if (!updated) {
         return sendNotFound(reply, 'Task not found');
+      }
+
+      if (request.authMethod === 'token') {
+        const tokenScopes = request.tokenScopes ?? new Set<ApiTokenScope>();
+        if (!tokenScopes.has('tasks:read')) {
+          return { ok: true as const, id: updated.id };
+        }
+        return redactTaskForScopes(toTask(updated, updated.labels), tokenScopes);
       }
 
       return toTask(updated, updated.labels);
@@ -719,6 +871,7 @@ export default async function taskRoutes(fastify: FastifyInstance) {
   fastify.delete<{ Params: { id: string }; Reply: { ok: true } | { message: string } }>(
     '/tasks/:id',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['tasks'],
         summary: 'Delete a task forever',

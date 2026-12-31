@@ -116,7 +116,8 @@
           "Recurring tasks and local in-app reminders",
           "Markdown task notes",
           "9 built-in themes",
-          "SQLite storage, unified CSV export, and CSV import (with experimental Todoist & TickTick mapping)"
+          "SQLite storage, unified CSV export, and CSV import (with experimental Todoist & TickTick mapping)",
+          "Experimental scoped personal access tokens and built-in MCP server (/mcp) for header-capable local/desktop AI clients"
         ],
         "softwareVersion": "0.106.7",
         "offers": {
@@ -193,6 +194,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "Yes. You can import a Yotara CSV directly, or use the experimental CSV column mapper in Settings or during onboarding — with auto-detected presets for Todoist and TickTick, plus custom column and value mapping for any spreadsheet CSV. You can also export all your tasks, projects, sections, labels, and recurrence rules into a single CSV file at any time."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I connect ChatGPT or Gemini to Yotara?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Desktop and local AI clients that support Streamable HTTP and a custom Authorization header (for example Codex CLI / ChatGPT desktop, Antigravity CLI/IDE, MCP Inspector, or custom scripts) can connect today using an experimental scoped personal access token at /mcp. ChatGPT web/mobile and Gemini web/mobile app connectors need OAuth and aren't supported yet (planned). Phones cannot reach localhost."
             }
           },
           {
@@ -656,6 +665,37 @@
               </p>
             </div>
           </div>
+          <div
+            class="mt-6 animate-in feature-card p-8 rounded-2xl bg-surface-container-low hover:bg-surface-container-high group"
+          >
+            <div class="flex flex-col md:flex-row md:items-center gap-6">
+              <div
+                class="w-14 h-14 shrink-0 rounded-2xl bg-surface-container-highest flex items-center justify-center group-hover:bg-primary-fixed/30 transition-colors"
+                aria-hidden="true"
+              >
+                <span class="material-symbols-outlined text-3xl text-primary">link</span>
+              </div>
+              <div class="flex-1">
+                <h3 class="text-xl font-bold mb-3 font-headline text-on-surface">
+                  Experimental API tokens &amp; MCP server
+                </h3>
+                <p class="text-on-surface-variant leading-relaxed mb-3">
+                  Connect Yotara to local AI assistants and scripts with a scoped personal access
+                  token and the built-in MCP endpoint (<code>/mcp</code>) — off by default per
+                  account. Works today with desktop/local MCP clients that support Streamable HTTP
+                  and a custom <code>Authorization</code> header (for example Codex CLI / ChatGPT
+                  desktop, Antigravity CLI/IDE, MCP Inspector, or your own scripts). ChatGPT
+                  web/mobile and Gemini web/mobile app connectors aren&rsquo;t supported yet — they
+                  need an OAuth connection, which is planned.
+                </p>
+                <a
+                  class="text-primary font-semibold hover:underline"
+                  href="/help/integrations-and-mcp"
+                  >Read the setup guide &rarr;</a
+                >
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -953,6 +993,38 @@
                 TickTick, plus custom column and value mapping for any spreadsheet CSV. You can also
                 export all your tasks, projects, sections, labels, and recurrence rules into a
                 single CSV file at any time.
+              </p>
+            </details>
+            <details class="group rounded-2xl bg-surface p-6">
+              <summary
+                class="flex items-center justify-between cursor-pointer font-semibold text-on-surface text-lg list-none"
+              >
+                Can I connect ChatGPT or Gemini to Yotara?
+                <span
+                  class="material-symbols-outlined text-on-surface-variant transition-transform group-open:rotate-180"
+                  >expand_more</span
+                >
+              </summary>
+              <p class="text-on-surface-variant leading-relaxed mt-4">
+                Desktop and local AI clients that support Streamable HTTP and a custom
+                <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
+                  >Authorization</code
+                >
+                header — for example Codex CLI / ChatGPT desktop, Antigravity CLI/IDE, MCP
+                Inspector, or custom scripts — can connect today using an experimental scoped
+                personal access token at
+                <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
+                  >/mcp</code
+                >. ChatGPT web/mobile and Gemini web/mobile app connectors need OAuth and
+                aren&rsquo;t supported yet (planned). Phones cannot reach
+                <code class="bg-surface-container-highest px-1.5 py-0.5 rounded text-xs font-mono"
+                  >localhost</code
+                >.
+                <a
+                  class="text-primary font-semibold hover:underline"
+                  href="/help/integrations-and-mcp"
+                  >Setup guide</a
+                >.
               </p>
             </details>
             <details class="group rounded-2xl bg-surface p-6">

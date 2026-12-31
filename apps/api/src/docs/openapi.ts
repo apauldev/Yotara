@@ -6,7 +6,12 @@ import { addOpenApiExamples, type OpenApiPathRecord } from './examples.js';
 import { sharedSchemas } from './schemas/index.js';
 
 export { examples } from './examples.js';
-export { authCookieSecurity, errorResponseSchema, idParamSchema } from './schemas/common.js';
+export {
+  authCookieSecurity,
+  authSessionOrBearerSecurity,
+  errorResponseSchema,
+  idParamSchema,
+} from './schemas/common.js';
 
 export async function registerOpenApi(app: FastifyInstance) {
   for (const schema of sharedSchemas) {
@@ -37,6 +42,7 @@ export async function registerOpenApi(app: FastifyInstance) {
           description: 'Authenticated read-only calendar source and event endpoints',
         },
         { name: 'auth', description: 'Better Auth session and credential flows' },
+        { name: 'api-tokens', description: 'Personal access token management (session-only)' },
       ],
       components: {
         securitySchemes: {
@@ -45,6 +51,13 @@ export async function registerOpenApi(app: FastifyInstance) {
             in: 'cookie',
             name: 'better-auth.session_token',
             description: 'Better Auth session cookie',
+          },
+          bearerAuth: {
+            type: 'http',
+            scheme: 'bearer',
+            bearerFormat: 'yt_pat_...',
+            description:
+              'Scoped personal access token (created in Settings → Integrations & AI (MCP))',
           },
         },
       },

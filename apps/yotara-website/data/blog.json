@@ -1,5 +1,21 @@
 [
   {
+    "date": "2026-12-30",
+    "title": "Letting Your AI Tools Help Without Handing Over the Keys",
+    "image": "assets/blog/mcp-integration.webp",
+    "author": { "name": "apauldev", "avatar": "assets/author-thumb.jpg" },
+    "excerpt": "Yotara now has an experimental MCP endpoint and scoped API tokens. It is off by default, careful about what an assistant can touch, and upfront about what does not work yet.",
+    "content": [
+      "If you already keep an AI assistant open on your laptop while you work, you know the little dance. You copy a handful of tasks out of your app, paste them into a chat window, sort out a plan, and then copy everything back by hand. It works, but it gets old fast. At the same time, stuffing a built-in chatbot into Yotara never felt right. Yotara is meant to stay quiet, simple, and self-hosted, and nobody wants another AI bill or a noisy sidebar inside their to-do list.",
+      "So I went the other way and added a small, experimental MCP endpoint at /mcp, protected by scoped personal access tokens. It sits completely off by default for every account. If you run your own server and never want it there, setting MCP_ENABLED=false shuts the whole thing down.",
+      "When you do want to try it, head to Settings, open Integrations & AI (MCP), turn it on, and create a token. You choose what that token is allowed to touch (Read only is a nice starting point), pick how long it should last (90 days by default), and copy the secret once. After that moment, Yotara only keeps a scrambled hash and a short prefix so you can tell your tokens apart in the list. You can revoke any token in a click, and changing or resetting your password revokes all of them automatically.",
+      "Once connected, an assistant can actually be useful with your real day. It can pull an overview of what is due or overdue, search across your stuff, create and update tasks, check things off, reopen them, move things to Trash or bring them back, keep projects and labels tidy, and read calendar events inside a limited date window. There are also three built-in prompts for daily planning, inbox triage, and a weekly review. Every request stands on its own over POST /mcp with no cookies involved, so there is no awkward browser session sitting around in the background.",
+      "What I like most about this setup is what stays off limits. Even if you hand out every available scope, a token cannot permanently delete anything, run bulk CSV exports or imports, purge your Trash, read your private calendar feed links, touch notifications, or change your account settings or password. When a token only has access to tasks, project and label details are kept out of the answers too. And text coming from tasks or calendar events gets labeled as untrusted data, just in case a strange sentence inside a meeting invite ever tries to nudge an assistant into doing something you did not ask for.",
+      "One honest limit worth knowing before you try it: right now it only takes a static Bearer token, with no OAuth sign-in screen yet. That means it works with desktop and local tools that let you add a custom Authorization header, such as Codex CLI, the ChatGPT desktop app, Antigravity, MCP Inspector, or your own scripts. ChatGPT and Gemini web or mobile app connectors still need OAuth, which is planned for later, and phones cannot reach localhost anyway.",
+      "I am keeping the experimental label on this on purpose. Using it for real has already turned up handy improvements, like editing projects directly after creating them, and bulk task creation is already queued up next so big plans do not take dozens of separate calls. If you give it a spin, start with a small scope, keep your token out of chat prompts, and let me know what feels rough."
+    ]
+  },
+  {
     "date": "2026-12-17",
     "title": "One CSV In, One CSV Out",
     "image": "assets/blog/csv-import-export.webp",

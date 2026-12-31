@@ -171,6 +171,125 @@ export function deleteTaskForOwner(
 }
 
 /**
+ * Pick an ISO-8601 deletion/retirement stamp unused by any existing trashed
+ * task or retired project owned by `ownerId`.
+ *
+ * `restoreTaskForOwner` groups deletions by identical `deleted_at` /
+ * `retired_at` timestamps; advancing by +1 ms inside an immediate transaction
+ * prevents two unrelated trashes (or a concurrent/same-ms project retirement)
+ * from colliding and restoring together.
+ */
+export function nextUniqueDeletionStamp(client: Database, ownerId: string): string {
+  let candidateMs = Date.now();
+  while (true) {
+    const candidate = new Date(candidateMs).toISOString();
+    const [taskHit] = client
+      .select({ id: tasks.id })
+      .from(tasks)
+      .where(and(eq(tasks.userId, ownerId), eq(tasks.deletedAt, candidate)))
+      .limit(1)
+      .all();
+    if (!taskHit) {
+      const [projectHit] = client
+        .select({ id: projects.id })
+        .from(projects)
+        .where(and(eq(projects.ownerId, ownerId), eq(projects.retiredAt, candidate)))
+        .limit(1)
+        .all();
+      if (!projectHit) {
+        return candidate;
+      }
+    }
+    candidateMs += 1;
+  }
+}
+
+/**
+ * Soft-delete a single task into 30-day Trash.
+ *
+ * Cascades a single collision-free `deletedAt` stamp to:
+ *   1. the target task,
+ *   2. its non-deleted direct subtasks (`parentId = taskId`),
+ *   3. non-deleted, incomplete materialized recurrence instances (`baseTaskId = taskId`),
+ *   4. non-deleted subtasks belonging to those matched recurrence instances.
+ *
+ * Completed historical recurrence instances are left untouched in Archive.
+ * Due/overdue notifications for every trashed row are cleared atomically.
+ */
+export function trashTaskForOwner(ownerId: string, taskId: string): { trashed: number } | null {
+  return db.transaction(
+    (client) => {
+      const [target] = client
+        .select({ id: tasks.id })
+        .from(tasks)
+        .where(and(eq(tasks.id, taskId), eq(tasks.userId, ownerId), isNull(tasks.deletedAt)))
+        .limit(1)
+        .all();
+
+      if (!target) {
+        return null;
+      }
+
+      const directSubtaskIds = client
+        .select({ id: tasks.id })
+        .from(tasks)
+        .where(and(eq(tasks.userId, ownerId), eq(tasks.parentId, taskId), isNull(tasks.deletedAt)))
+        .all()
+        .map((row) => row.id);
+
+      const instanceIds = client
+        .select({ id: tasks.id })
+        .from(tasks)
+        .where(
+          and(
+            eq(tasks.userId, ownerId),
+            eq(tasks.baseTaskId, taskId),
+            eq(tasks.completed, false),
+            isNull(tasks.deletedAt),
+          ),
+        )
+        .all()
+        .map((row) => row.id);
+
+      const instanceSubtaskIds: string[] = [];
+      for (let i = 0; i < instanceIds.length; i += DELETE_BATCH_SIZE) {
+        const chunk = instanceIds.slice(i, i + DELETE_BATCH_SIZE);
+        const rows = client
+          .select({ id: tasks.id })
+          .from(tasks)
+          .where(
+            and(eq(tasks.userId, ownerId), inArray(tasks.parentId, chunk), isNull(tasks.deletedAt)),
+          )
+          .all();
+        for (const row of rows) {
+          instanceSubtaskIds.push(row.id);
+        }
+      }
+
+      const allIds = [
+        ...new Set([taskId, ...directSubtaskIds, ...instanceIds, ...instanceSubtaskIds]),
+      ];
+      const deletedAt = nextUniqueDeletionStamp(client, ownerId);
+
+      clearDueNotificationsForTask(client, ownerId, allIds);
+
+      let trashed = 0;
+      for (let i = 0; i < allIds.length; i += DELETE_BATCH_SIZE) {
+        const chunk = allIds.slice(i, i + DELETE_BATCH_SIZE);
+        trashed += client
+          .update(tasks)
+          .set({ deletedAt, updatedAt: deletedAt })
+          .where(and(eq(tasks.userId, ownerId), inArray(tasks.id, chunk), isNull(tasks.deletedAt)))
+          .run().changes;
+      }
+
+      return { trashed };
+    },
+    { behavior: 'immediate' },
+  );
+}
+
+/**
  * Restore a whole deletion from Trash. A project deletion stamps the project
  * and every one of its tasks with the same moment, so restoring any task brings
  * back the project and the complete task batch together.

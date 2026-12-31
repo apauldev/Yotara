@@ -415,3 +415,45 @@ export interface CalendarEventDto {
   timezone: string | null;
   status: string | null;
 }
+
+// ─── API Token (PAT) Types ──────────────────────────────────────────────────
+
+export const API_TOKEN_SCOPES = [
+  'tasks:read',
+  'tasks:write',
+  'projects:read',
+  'projects:write',
+  'labels:read',
+  'labels:write',
+  'calendar:read',
+] as const;
+export type ApiTokenScope = (typeof API_TOKEN_SCOPES)[number];
+
+export const API_TOKEN_EXPIRY_DAYS = [30, 90, 365] as const;
+/** `undefined` on create defaults to 90 days; explicit `null` never expires. */
+export type ApiTokenExpiryDays = (typeof API_TOKEN_EXPIRY_DAYS)[number] | null;
+
+export const API_TOKEN_NAME_MAX_LENGTH = 80;
+
+export interface ApiTokenSummary {
+  id: string;
+  name: string;
+  tokenPrefix: string;
+  scopes: ApiTokenScope[];
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateApiTokenDto {
+  name: string;
+  scopes: ApiTokenScope[];
+  expiresInDays?: ApiTokenExpiryDays;
+}
+
+export interface CreateApiTokenResponse {
+  token: ApiTokenSummary;
+  secret: string;
+}

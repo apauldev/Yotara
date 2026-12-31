@@ -8,11 +8,13 @@ import type {
 } from '@yotara/shared';
 import {
   authCookieSecurity,
+  authSessionOrBearerSecurity,
   errorResponseSchema,
   idParamSchema,
   withJsonResponse,
 } from '../docs/openapi.js';
 import { sendNotFound, sendUnauthorized } from '../lib/api-errors.js';
+import { resolveTokenRequestTimezone } from '../lib/token-timezone.js';
 import requireAuthenticatedUser from '../plugins/auth-required.js';
 import { createUserRateLimit } from '../plugins/user-rate-limit.js';
 import { assertCalendarDate } from '../lib/calendar-date.js';
@@ -57,6 +59,7 @@ export default async function calendarRoutes(fastify: FastifyInstance) {
   fastify.get<{ Reply: CalendarSource[] | { message: string } }>(
     '/calendar/sources',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['calendar'],
         summary: 'List connected calendar sources',
@@ -86,6 +89,7 @@ export default async function calendarRoutes(fastify: FastifyInstance) {
   fastify.post<{ Body: CreateCalendarSourceDto; Reply: CalendarSource | { message: string } }>(
     '/calendar/sources',
     {
+      config: { tokenAuth: 'session-only' },
       preHandler: [calendarWriteRateLimit],
       schema: withJsonResponse({
         tags: ['calendar'],
@@ -124,6 +128,7 @@ export default async function calendarRoutes(fastify: FastifyInstance) {
   }>(
     '/calendar/sources/:id',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['calendar'],
         summary: 'Update a calendar source',
@@ -165,6 +170,7 @@ export default async function calendarRoutes(fastify: FastifyInstance) {
   fastify.delete<{ Params: { id: string }; Reply: { ok: true } | { message: string } }>(
     '/calendar/sources/:id',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['calendar'],
         summary: 'Remove a calendar source',
@@ -204,6 +210,7 @@ export default async function calendarRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string }; Reply: CalendarSyncStatus | { message: string } }>(
     '/calendar/sources/:id/refresh',
     {
+      config: { tokenAuth: 'session-only' },
       preHandler: [calendarWriteRateLimit],
       schema: withJsonResponse({
         tags: ['calendar'],
@@ -239,12 +246,13 @@ export default async function calendarRoutes(fastify: FastifyInstance) {
   }>(
     '/calendar/events',
     {
+      config: { tokenAuth: { scopes: ['calendar:read'] } },
       schema: withJsonResponse({
         tags: ['calendar'],
         summary: 'List calendar events in a date range',
         description:
           'Events overlapping the range in the reader’s own zone. The days each event occupies and the times shown are projected by the server, so the client does no timezone arithmetic of its own.',
-        security: authCookieSecurity,
+        security: authSessionOrBearerSecurity,
         querystring: {
           type: 'object',
           required: ['from', 'to'],
@@ -296,8 +304,12 @@ export default async function calendarRoutes(fastify: FastifyInstance) {
         });
       }
 
-      // An unknown zone falls back to UTC rather than guessing.
-      const tz = resolveTimezone(request.query.tz) ?? 'UTC';
+      // Token callers fall back to user.timezone and fail closed with 400 if
+      // neither ?tz= nor user.timezone is set; browser sessions keep UTC fallback.
+      const tz =
+        request.authMethod === 'token'
+          ? resolveTokenRequestTimezone(userId, request.query.tz, { required: true })
+          : (resolveTimezone(request.query.tz) ?? 'UTC');
 
       return listCalendarEventsForOwner(userId, from, to, tz);
     },

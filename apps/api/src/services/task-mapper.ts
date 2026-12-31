@@ -1,7 +1,21 @@
-import type { RecurrenceRule, Task, TaskStatus } from '@yotara/shared';
+import type { ApiTokenScope, RecurrenceRule, Task, TaskStatus } from '@yotara/shared';
 import { tasks } from '../db/schema.js';
 
 export type TaskRow = typeof tasks.$inferSelect;
+
+/**
+ * Strip project/section references when `projects:read` is absent and assigned
+ * label IDs when `labels:read` is absent (used on both REST and MCP token paths).
+ */
+export function redactTaskForScopes(task: Task, scopes: ReadonlySet<ApiTokenScope>): Task {
+  return {
+    ...task,
+    ...(scopes.has('projects:read')
+      ? {}
+      : { projectId: undefined, sectionId: undefined, deletedProjectName: undefined }),
+    ...(scopes.has('labels:read') ? {} : { labels: [] }),
+  };
+}
 
 export function toTask(task: TaskRow, labelIds: string[] = []): Task {
   return {

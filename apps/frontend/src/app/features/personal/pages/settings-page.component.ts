@@ -30,6 +30,22 @@ import type { CalendarSource, DataCounts } from '@yotara/shared';
 import { CalendarService } from '../../../core/services/calendar.service';
 import { CalendarSourceFormComponent } from '../components/calendar-source-form/calendar-source-form.component';
 import { SettingsDataSectionComponent } from '../components/settings-data-section/settings-data-section.component';
+import { SettingsIntegrationsSectionComponent } from '../components/settings-integrations-section/settings-integrations-section.component';
+import { tryGetUserTimezone } from '../../../shared/utils/timezone';
+
+function listTimezoneOptions(): string[] {
+  const zones = new Set<string>(['UTC', 'Etc/UTC']);
+  try {
+    if (typeof Intl.supportedValuesOf === 'function') {
+      for (const zone of Intl.supportedValuesOf('timeZone')) {
+        zones.add(zone);
+      }
+    }
+  } catch {
+    // Fallback keeps UTC selectable in minimal runtimes.
+  }
+  return [...zones];
+}
 
 @Component({
   selector: 'app-settings-page',
@@ -45,6 +61,7 @@ import { SettingsDataSectionComponent } from '../components/settings-data-sectio
     AvatarEditorComponent,
     CalendarSourceFormComponent,
     SettingsDataSectionComponent,
+    SettingsIntegrationsSectionComponent,
   ],
   template: `
     <section class="page">
@@ -136,6 +153,42 @@ import { SettingsDataSectionComponent } from '../components/settings-data-sectio
               <option value="capture">Full Capture (Open Modal)</option>
             </select>
           </div>
+
+          <div class="settings-item">
+            <div class="settings-item-copy">
+              <strong>Time zone</strong>
+              <span>Default time zone used by API tokens and AI assistants when omitted.</span>
+            </div>
+            <div class="timezone-controls">
+              <select
+                class="settings-select"
+                [value]="savedTimezone() ?? ''"
+                (change)="onTimezoneChange($event)"
+                [disabled]="isSavingTimezone()"
+                aria-label="Select time zone"
+              >
+                @if (!savedTimezone()) {
+                  <option value="" disabled [selected]="!savedTimezone()">Not set yet</option>
+                }
+                @for (zone of timezoneOptions(); track zone) {
+                  <option [value]="zone" [selected]="zone === savedTimezone()">{{ zone }}</option>
+                }
+              </select>
+              @if (browserTimezone()) {
+                <button
+                  type="button"
+                  class="photo-link"
+                  [disabled]="isSavingTimezone() || savedTimezone() === browserTimezone()"
+                  (click)="onUseBrowserTimezone()"
+                >
+                  Use browser timezone
+                </button>
+              }
+            </div>
+          </div>
+          @if (timezoneError()) {
+            <p class="photo-inline-error" role="alert">{{ timezoneError() }}</p>
+          }
 
           <label class="settings-item settings-toggle">
             <div class="settings-item-copy">
@@ -371,6 +424,8 @@ import { SettingsDataSectionComponent } from '../components/settings-data-sectio
         </div>
 
         <app-settings-data-section id="data" />
+
+        <app-settings-integrations-section id="integrations" />
 
         <div class="settings-section" id="calendars">
           <h2 class="section-title">Calendars</h2>
@@ -905,6 +960,14 @@ import { SettingsDataSectionComponent } from '../components/settings-data-sectio
           align-self: flex-start;
         }
       }
+
+      .timezone-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.5rem;
+      }
     `,
   ],
 })
@@ -930,6 +993,10 @@ export class SettingsPageComponent implements AfterViewInit {
   protected readonly isLoggingOut = signal(false);
   protected readonly isSavingArchiveCleanup = signal(false);
   protected readonly isSavingCaptureBehavior = signal(false);
+  protected readonly isSavingTimezone = signal(false);
+  protected readonly timezoneError = signal('');
+  protected readonly browserTimezone = signal<string | null>(tryGetUserTimezone());
+  private readonly baseTimezoneOptions = listTimezoneOptions();
   private readonly preferences = inject(PreferencesStore);
   protected readonly notificationService = inject(NotificationService);
 
@@ -1061,6 +1128,47 @@ export class SettingsPageComponent implements AfterViewInit {
 
   protected captureBehavior() {
     return this.authState.user()?.captureBehavior ?? 'quick';
+  }
+
+  protected savedTimezone(): string | null {
+    return this.authState.user()?.timezone ?? null;
+  }
+
+  protected timezoneOptions(): string[] {
+    const current = this.savedTimezone();
+    if (!current || this.baseTimezoneOptions.includes(current)) {
+      return this.baseTimezoneOptions;
+    }
+    return [current, ...this.baseTimezoneOptions];
+  }
+
+  protected async onTimezoneChange(event: Event): Promise<void> {
+    const select = event.target as HTMLSelectElement;
+    if (!select.value) {
+      return;
+    }
+    await this.saveTimezone(select.value);
+  }
+
+  protected async onUseBrowserTimezone(): Promise<void> {
+    const detected = this.browserTimezone();
+    if (!detected) {
+      return;
+    }
+    await this.saveTimezone(detected);
+  }
+
+  private async saveTimezone(timezone: string): Promise<void> {
+    this.timezoneError.set('');
+    this.isSavingTimezone.set(true);
+    try {
+      await this.authState.updateProfile({ timezone });
+    } catch (error) {
+      this.logService.error('Failed to save time zone', error, 'Settings');
+      this.timezoneError.set('Could not save your time zone. Please try again.');
+    } finally {
+      this.isSavingTimezone.set(false);
+    }
   }
 
   protected async onArchiveCleanupChange(event: Event) {

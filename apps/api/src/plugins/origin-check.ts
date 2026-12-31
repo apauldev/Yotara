@@ -10,6 +10,7 @@ import { getAllowedRequestOrigins } from '../lib/auth-origins.js';
  * root Fastify instance (not via `register`) so it also covers `/auth/*`.
  */
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const BEARER_HEADER_PATTERN = /^Bearer(?:\s+\S+|$)/i;
 
 export interface OriginCheckOptions {
   /**
@@ -44,6 +45,31 @@ function toOrigin(value: string): string | undefined {
   }
 }
 
+function normalizedPathname(url: string): string {
+  const rawPath = url.split('?', 1)[0] ?? url;
+  let pathname: string;
+  try {
+    pathname = new URL(rawPath, 'http://localhost').pathname;
+  } catch {
+    return rawPath;
+  }
+  try {
+    return decodeURIComponent(pathname);
+  } catch {
+    return pathname;
+  }
+}
+
+function isAuthBridgePath(pathname: string): boolean {
+  const lower = pathname.toLowerCase();
+  return lower === '/auth' || lower.startsWith('/auth/');
+}
+
+function hasBearerAuthorization(authorization: string | string[] | undefined): boolean {
+  if (typeof authorization !== 'string') return false;
+  return BEARER_HEADER_PATTERN.test(authorization.trim());
+}
+
 /**
  * A single, well-formed, allowlisted value is required. Multiple claims are
  * rejected outright so one of them cannot slip past the check.
@@ -73,9 +99,24 @@ export function applyOriginCheck(app: FastifyInstance, options: OriginCheckOptio
     // (TRUSTED_ORIGINS / CORS_ORIGIN / FRONTEND_BASE_URL) works even when
     // the browser sets Sec-Fetch-Site: cross-site. Browsers never allow
     // scripts or forms to spoof Origin, and opaque/tainted Origins ("null")
-    // or multiple values are rejected here.
+    // or multiple values are rejected here (including for /mcp and Bearer).
     if (origin !== null) {
       if (!isAllowed(origin, allowed)) return deny(reply);
+      return;
+    }
+
+    const referer = headerValues(request.headers.referer, { splitCommas: false });
+    const pathname = normalizedPathname(request.url);
+    const isAuthPath = isAuthBridgePath(pathname);
+    const isMcpEndpoint =
+      pathname === '/mcp' && (request.method === 'POST' || request.method === 'DELETE');
+    const hasBearer = hasBearerAuthorization(request.headers.authorization);
+
+    // Non-browser PAT requests and unauthenticated POST/DELETE /mcp carry no
+    // Origin or Referer. Skip Sec-Fetch-Site and requireOrigin so they reach
+    // the route and receive 401/WWW-Authenticate or 405 instead of a
+    // misleading 403 CSRF error. `/auth/*` is never exempted.
+    if (referer === null && !isAuthPath && (hasBearer || isMcpEndpoint)) {
       return;
     }
 
@@ -85,8 +126,6 @@ export function applyOriginCheck(app: FastifyInstance, options: OriginCheckOptio
     if (fetchSite?.some((value) => value.toLowerCase() === 'cross-site')) {
       return deny(reply);
     }
-
-    const referer = headerValues(request.headers.referer, { splitCommas: false });
 
     // A header that is present but unusable (empty, malformed, multiple
     // values) is treated as hostile. Only a complete absence of browser

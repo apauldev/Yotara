@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-22",
+  "updated": "2026-12-30",
   "categories": [
     {
       "id": "getting-started",
@@ -130,6 +130,13 @@
       "description": "Manage your password and account, understand hosted vs self-hosted sign-in, and what stays private.",
       "category": "data-and-account",
       "order": 2
+    },
+    {
+      "slug": "integrations-and-mcp",
+      "title": "API tokens & AI assistants (MCP, experimental)",
+      "description": "Experimental: connect local/desktop MCP clients and scripts to Yotara with scoped personal access tokens. Web/mobile OAuth connectors are planned.",
+      "category": "data-and-account",
+      "order": 3
     },
     {
       "slug": "self-hosting",

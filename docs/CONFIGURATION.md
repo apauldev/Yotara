@@ -167,3 +167,29 @@ to boot in production without `RESEND_API_KEY`; set `LOCAL_ACCOUNTS=true` if
 you want to self-host without an email provider (see [Email](#email) and
 [docs/LOCAL-ACCOUNTS.md](./LOCAL-ACCOUNTS.md)). See [DOCKER.md](../DOCKER.md)
 for the full deployment guide, including volumes, ports, and TLS termination.
+
+## MCP & Personal Access Tokens (experimental)
+
+Personal Access Tokens and the built-in MCP server are currently experimental.
+Individual accounts default to `mcpEnabled = false` and opt in from Settings.
+Auth is static Bearer PAT only: works with header-capable local/desktop clients
+(and remote clients with header support on public HTTPS); ChatGPT web/mobile and
+Gemini Connected Apps require OAuth (Phase 3). `APP_BASE_URL`,
+`FRONTEND_BASE_URL`, `TRUSTED_ORIGINS`, and `CORS_ORIGIN` feed `/mcp`'s `Host`
+allowlist alongside `MCP_ALLOWED_HOSTS`.
+
+| Variable | Default | Purpose |
+|:---|:---|:---|
+| `MCP_ENABLED` | `true` | Instance-level kill switch (`true` or `false`, strict boot validation). Individual accounts still default to `mcpEnabled = false` and opt in via **Settings → Integrations & AI (MCP)**. Exposed on `GET /config` as `mcpAvailable`. |
+| `MCP_ALLOWED_HOSTS` | unset | Comma-separated extra hostnames (no ports; bracket IPv6) accepted by `/mcp`'s `Host` header validation alongside `getAllowedRequestOrigins()` hostnames and loopback (`localhost`, `127.0.0.1`, `[::1]`). Use for LAN IPs or alternate reverse-proxy hostnames. |
+| `MCP_RATE_LIMIT_MAX` | `120` | Maximum `/mcp` requests per personal access token per window. |
+| `MCP_RATE_LIMIT_WINDOW_MINUTES` | `1` | Window length (minutes) for the per-token `/mcp` rate limiter. |
+
+For Hub deployments (`docker-compose.hub.yml`), the host-mounted
+`/opt/yotara/nginx-ssl.conf.template` overrides the bundled `docker/nginx.conf`.
+Mirror `location = /mcp` (with `proxy_buffering off;` and `proxy_hide_header`
+for the four security headers) plus `location = /mcp/`, `location = /api/mcp`,
+and `location = /api/mcp/` returning `404` in that template when deploying. To
+avoid duplicate security headers on other proxied routes, also add the same
+four `proxy_hide_header` lines to `/api/`, `/api/tasks/import`, `/docs`, and
+`/docs/`.

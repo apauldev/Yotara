@@ -252,6 +252,7 @@ test('auth-bridge blocks signup, reset, and verify in local mode while sign-in w
           localAccountDomain: 'yotara.local',
           signupsDisabled: true,
           passwordResetAvailable: false,
+          mcpAvailable: true,
         });
 
         sqlite.prepare('DELETE FROM email_sends').run();

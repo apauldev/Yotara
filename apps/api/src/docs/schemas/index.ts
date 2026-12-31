@@ -64,6 +64,12 @@ import {
   updateProfileSchema,
   userSchema,
 } from './user.js';
+import {
+  apiTokenScopeSchema,
+  apiTokenSummarySchema,
+  createApiTokenResponseSchema,
+  createApiTokenSchema,
+} from './api-tokens.js';
 
 // Registration order is preserved from the original single-file layout:
 // @fastify/swagger emits components in addSchema order (as def-0, def-1, ...),
@@ -122,4 +128,8 @@ export const sharedSchemas = [
   importTaskInputSchema,
   yotaraImportPayloadSchema,
   yotaraImportResultSchema,
+  apiTokenScopeSchema,
+  apiTokenSummarySchema,
+  createApiTokenSchema,
+  createApiTokenResponseSchema,
 ] as const;

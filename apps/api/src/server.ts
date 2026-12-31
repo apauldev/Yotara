@@ -15,6 +15,7 @@ import { startCalendarRefreshJob } from './lib/calendar-refresh.js';
 import { getTrustedProxy } from './lib/trusted-proxy.js';
 import healthRoutes from './routes/health.js';
 import meRoutes from './routes/me.js';
+import apiTokenRoutes from './routes/api-tokens.js';
 import configRoutes from './routes/config.js';
 import labelRoutes from './routes/labels.js';
 import notificationRoutes from './routes/notifications.js';
@@ -24,6 +25,7 @@ import rootRoutes from './routes/root.js';
 import searchRoutes from './routes/search.js';
 import taskRoutes from './routes/tasks.js';
 import calendarRoutes from './routes/calendar.js';
+import mcpRoutes from './routes/mcp.js';
 import devRoutes from './routes/dev.js';
 import { isLocalDevMode, bypassGlobalRateLimit } from './lib/dev-mode.js';
 
@@ -59,7 +61,12 @@ export async function buildApp(options: BuildAppOptions = {}) {
   // Trust forwarded client IPs only from explicitly configured proxy addresses.
   // Direct API deployments default to no proxy trust, so client-supplied
   // X-Forwarded-For headers cannot control rate-limit or auth-abuse keys.
-  const app = Fastify({ logger: true, trustProxy: getTrustedProxy() });
+  const app = Fastify({
+    logger: {
+      redact: ['req.headers.authorization', 'req.headers.cookie'],
+    },
+    trustProxy: getTrustedProxy(),
+  });
 
   // Registered before any plugin/route so introspection sees every route.
   if (options.onRoute) {
@@ -126,6 +133,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
   await app.register(healthRoutes);
   await app.register(configRoutes);
   await app.register(meRoutes);
+  await app.register(apiTokenRoutes);
   await app.register(labelRoutes);
   await app.register(notificationRoutes);
   await app.register(projectRoutes);
@@ -133,6 +141,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
   await app.register(searchRoutes);
   await app.register(taskRoutes);
   await app.register(calendarRoutes);
+  await app.register(mcpRoutes);
   await app.register(rootRoutes);
   if (isLocalDevMode()) {
     await app.register(devRoutes);

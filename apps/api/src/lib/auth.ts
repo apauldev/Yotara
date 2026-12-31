@@ -15,6 +15,7 @@ import { assertAuthSecretConfigured } from './auth-secret.js';
 import { storeResetLink } from './dev-reset-store.js';
 import { isProductionLikeEnv } from './runtime-env.js';
 import { SESSION_FRESH_AGE_SECONDS } from './session-policy.js';
+import { revokeAllApiTokensForUser } from '../services/api-token-service.js';
 
 const appBaseUrl = getAppBaseUrl();
 const trustedOrigins = getTrustedOrigins();
@@ -136,6 +137,7 @@ export const auth = betterAuth({
                 ),
               )
               .run();
+            revokeAllApiTokensForUser(user.id);
           },
         }),
   },

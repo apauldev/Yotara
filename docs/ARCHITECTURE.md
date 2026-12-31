@@ -34,6 +34,9 @@ pnpm monorepo. The current product is substantially beyond the original MVP:
 - Personal task views, projects and sections, labels, archive, search, subtasks,
   recurring tasks, inbound read-only ICS calendars, themes, keyboard shortcuts,
   and in-app notifications.
+- Scoped Personal Access Tokens (`api_tokens`), a default-deny dual-auth seam,
+  and an in-process stateless Streamable HTTP MCP server (`/mcp`) gated per
+  account in Settings (experimental).
 - Docker deployment behind nginx, published container images, OpenAPI docs,
   CI checks, CodeQL, gitleaks, Dependabot, and release automation.
 
@@ -238,6 +241,92 @@ anyone east of Greenwich, that fallback quietly selects the wrong rows instead
 of failing. Where a missing zone could produce a wrong-but-plausible answer,
 either widen the affected window or reject the request; never let a fallback
 decide which records a user is owed.
+
+Persisted `user.timezone` values are validated strictly as IANA identifiers
+(`apps/api/src/lib/timezone.ts`): fixed offsets (`+05:30`) and `'local'` are
+rejected. Because Node's ICU `Intl.supportedValuesOf('timeZone')` omits several
+canonical names (`UTC`, `Etc/UTC`, `GMT`, `Asia/Kolkata`, `Europe/Kyiv`) while
+keeping legacy aliases, validation checks the allowlist first and falls back to
+`Intl.DateTimeFormat` for names containing `/` — without rewriting accepted
+values through `resolvedOptions().timeZone` (which can map modern names back to
+legacy aliases). Token-authenticated REST reads/writes touching dates,
+schedules, or completion states and MCP date-sensitive tools/prompts fall back
+to `user.timezone` and fail closed (`400` or MCP tool error) when neither
+`?tz=` nor `user.timezone` is set.
+
+### Personal Access Tokens & MCP server (experimental)
+
+Personal Access Tokens (`api_tokens`) and the in-process MCP server are
+currently **experimental** (off by default per account; tool schemas and client
+compatibility may evolve):
+
+- **Credential storage & lifecycle:** tokens use a `yt_pat_` prefix with 256 bits
+  of random entropy, stored strictly as a SHA-256 hex digest alongside a short
+  display prefix (`apps/api/src/lib/api-token.ts`,
+  `apps/api/src/services/api-token-service.ts`). Fastify redacts both
+  `req.headers.authorization` and `req.headers.cookie` from logs. Creating or
+  revoking tokens requires an interactive fresh session; password reset and
+  password change revoke all active PATs in both email mode (`onPasswordReset`,
+  `setPasswordForUser`) and local accounts mode (`auth-bridge.ts`
+  `/auth/change-password`). `last_used_at` is updated atomically with a
+  five-minute debounce only after policy and scope authorization succeed on both
+  REST routes and `/mcp` tool/prompt handlers.
+- **Default-deny dual-auth seam:** `requireAuthenticatedUser`
+  (`apps/api/src/plugins/auth-required.ts`) rejects invalid `Bearer` headers
+  with `401` and never falls back to session cookies. Valid PATs are denied
+  (`403`) unless the route explicitly opts in via `config.tokenAuth` (verified
+  by an `onRoute` policy-matrix contract test in
+  `apps/api/src/plugins/auth-policy.test.ts`). Fresh-session routes run
+  `requireSessionOnly` before `requireFreshSession` so PATs receive `403`.
+  Token task writes validate label ownership strictly via `assertOwnedLabelIds`
+  instead of silently dropping foreign IDs.
+- **SQL-level search scoping:** `searchForOwner`
+  (`apps/api/src/services/search-service.ts`) takes required section flags and
+  omits unauthorized tables from SQL `JOIN`, `WHERE`, scoring, and
+  `matchReasons` rather than post-filtering output arrays, keeping its deferred
+  read-only transaction.
+- **Reversible single-task Trash:** `trashTaskForOwner`
+  (`apps/api/src/services/task-retention-service.ts`) shares
+  `nextUniqueDeletionStamp` with `deleteProjectForOwner` inside immediate
+  transactions so sequential same-millisecond trashes/retirements restore
+  independently. It cascades direct subtasks, incomplete materialized
+  recurrence instances, and their subtasks while preserving completed history
+  and clearing due notifications. Permanent deletes, bulk exports, retention
+  purges, imports, calendar sources, notifications, and account routes stay
+  session-only.
+- **Stateless Streamable HTTP `/mcp`:** mounted inside `buildApp()` using only
+  `@modelcontextprotocol/server` and `zod` via direct
+  `mcpHandler.fetch(bodylessRequest, { authInfo, parsedBody })` (no
+  `reply.hijack()`, no `@modelcontextprotocol/node`/`hono` or
+  `@modelcontextprotocol/fastify`) so Fastify `onSend` security headers and CORS
+  remain intact. `POST /mcp` enforces instance kill-switch (`MCP_ENABLED`,
+  `404`), `Host` allowlisting (`validateHostHeader` with derived origins,
+  loopback, and `MCP_ALLOWED_HOSTS`, `403`), Bearer-only auth (`401`), per-token
+  rate limiting (`createTokenRateLimit`, `429`), and per-account opt-in
+  (`user.mcpEnabled`, default `false`, `403`). `GET` and `DELETE /mcp` return
+  `404` when `MCP_ENABLED=false` and `405` (`Allow: POST`) otherwise, with
+  originless `POST`/`DELETE /mcp` exempted from CSRF `requireOrigin` so clients
+  receive `401`/`405` rather than `403`. In-nginx deployments proxy only exact
+  `location = /mcp` with `proxy_buffering off;` (blocking `/mcp/`, `/api/mcp`,
+  and `/api/mcp/` with `404`) and use `proxy_hide_header` on upstream API
+  security headers (`/mcp`, `/api/`, `/api/tasks/import`, `/docs`, `/docs/`) so
+  nginx emits each header once. Phase 2 uses static Bearer PAT headers (no
+  RFC 9728 OAuth discovery yet): it works with header-capable local/desktop
+  clients (and remote clients on public HTTPS that allow custom headers), while
+  ChatGPT web/mobile and Gemini web/mobile Connected Apps require OAuth
+  (Phase 3). Tools stay visible in `tools/list` and return
+  `isError: true` naming missing scopes when denied. MCP task reads and write
+  responses (`get_overview`, `list_tasks`, `get_task`, `search`,
+  `get_project_with_sections`, `create_task`, `update_task`, `complete_task`,
+  `reopen_task`, and prompts) and token-authenticated REST task responses
+  (`GET /tasks`, `GET /tasks/:id`, `POST /tasks`, `PATCH /tasks/:id`,
+  `GET /projects/:id/tasks`, and `GET /tasks/search`) redact
+  `projectId`/`sectionId` without `projects:read` and `labels` (`[]`) without
+  `labels:read`. Task, project, label, and calendar
+  read tools (`get_overview`, `list_tasks`, `get_task`, `search`,
+  `list_projects`, `get_project_with_sections`, `list_labels`, and
+  `list_calendar_events`) include an `untrustedTextNote` marker labeling the
+  content untrusted data.
 
 ### Inbound calendar integration
 

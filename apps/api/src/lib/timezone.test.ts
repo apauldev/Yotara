@@ -5,6 +5,8 @@ import {
   startOfDayInUtc,
   startOfNextDayInUtc,
   calendarRangeToInstants,
+  isIanaTimezone,
+  resolveIanaTimezone,
 } from './timezone.js';
 
 describe('todayInTimezone', () => {
@@ -116,5 +118,39 @@ describe('calendarRangeToInstants', () => {
   it('makes an inverted range empty rather than failing', () => {
     const range = calendarRangeToInstants('2026-11-14', '2026-11-13', 'UTC');
     assert.ok(Date.parse(range.end) <= Date.parse(range.start));
+  });
+});
+
+describe('isIanaTimezone / resolveIanaTimezone', () => {
+  it('accepts UTC, standard IANA zones, and ICU aliases', () => {
+    for (const zone of [
+      'UTC',
+      'Etc/UTC',
+      'GMT',
+      'America/New_York',
+      'Asia/Calcutta',
+      'Asia/Kolkata',
+      'Europe/Kyiv',
+      'Europe/Kiev',
+    ]) {
+      assert.equal(isIanaTimezone(zone), true, `expected ${zone} to be accepted`);
+      assert.equal(resolveIanaTimezone(zone), zone);
+    }
+  });
+
+  it('rejects fixed offsets, local, empty values, and unknown zones', () => {
+    for (const zone of [
+      '+05:30',
+      '-04:00',
+      'GMT+5',
+      'UTC+05:30',
+      'local',
+      'Invalid/Zone',
+      '',
+      undefined,
+    ]) {
+      assert.equal(isIanaTimezone(zone), false, `expected ${String(zone)} to be rejected`);
+      assert.equal(resolveIanaTimezone(zone), null);
+    }
   });
 });

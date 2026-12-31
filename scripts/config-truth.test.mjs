@@ -163,3 +163,21 @@ test('Compose files and install page forward local-accounts environment variable
     );
   }
 });
+
+test('Compose files forward MCP environment variables', () => {
+  for (const file of [
+    'docker-compose.yml',
+    'docker-compose.selfhost.yml',
+    'docker-compose.hub.yml',
+  ]) {
+    const source = read(file);
+    for (const key of [
+      'MCP_ENABLED',
+      'MCP_ALLOWED_HOSTS',
+      'MCP_RATE_LIMIT_MAX',
+      'MCP_RATE_LIMIT_WINDOW_MINUTES',
+    ]) {
+      assert.ok(source.includes(`${key}: \${${key}:-}`), `${file}: must forward ${key}`);
+    }
+  }
+});

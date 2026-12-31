@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { emailVerificationRequired } from '../lib/auth.js';
 import { devMode } from '../lib/dev-mode.js';
 import { localAccountDomain, localAccountsEnabled } from '../lib/local-accounts.js';
+import { mcpServerEnabled } from '../lib/mcp-config.js';
 
 export default async function configRoutes(fastify: FastifyInstance) {
   fastify.get(
@@ -21,6 +22,7 @@ export default async function configRoutes(fastify: FastifyInstance) {
               localAccountDomain: { type: ['string', 'null'] },
               signupsDisabled: { type: 'boolean' },
               passwordResetAvailable: { type: 'boolean' },
+              mcpAvailable: { type: 'boolean' },
             },
           },
         },
@@ -35,6 +37,7 @@ export default async function configRoutes(fastify: FastifyInstance) {
         localAccountDomain: localAccounts ? localAccountDomain() : null,
         signupsDisabled: localAccounts,
         passwordResetAvailable: !localAccounts,
+        mcpAvailable: mcpServerEnabled(),
       };
     },
   );

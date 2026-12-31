@@ -94,8 +94,11 @@ test('openapi endpoint exposes documented app and auth routes', async () => {
     assert.ok(spec.paths['/auth/sign-out']);
     assert.ok(spec.paths['/auth/get-session']);
 
-    assert.deepEqual(spec.paths['/tasks'].get.security, [{ cookieAuth: [] }]);
+    assert.ok(spec.paths['/me/tokens']);
+    assert.ok(spec.paths['/me/tokens/{id}']);
+    assert.deepEqual(spec.paths['/tasks'].get.security, [{ cookieAuth: [] }, { bearerAuth: [] }]);
     assert.ok(spec.components.securitySchemes.cookieAuth);
+    assert.ok(spec.components.securitySchemes.bearerAuth);
   } finally {
     await ctx.cleanup();
   }

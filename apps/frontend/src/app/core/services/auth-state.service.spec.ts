@@ -722,4 +722,167 @@ describe('AuthStateService', () => {
     expect(fallbackService.formatAccountIdentifier('alice@example.com')).toBe('alice@example.com');
     expect(getConfigSpy).toHaveBeenCalledTimes(2);
   });
+
+  it('opportunistically seeds user.timezone once when profile returns null', async () => {
+    const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    spyOn(AuthService, 'getSession').and.resolveTo({
+      data: {
+        session: {
+          id: 'session-tz',
+          userId: 'user-tz',
+          expiresAt: new Date(),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          token: 'token',
+        },
+        user: {
+          id: 'user-tz',
+          email: 'tz@example.com',
+          name: 'TZ',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          emailVerified: true,
+        },
+      },
+    } as Awaited<ReturnType<typeof AuthService.getSession>>);
+    spyOn(AuthService, 'getProfile').and.resolveTo({
+      user: {
+        id: 'user-tz',
+        email: 'tz@example.com',
+        name: 'TZ',
+        timezone: null,
+        mcpEnabled: false,
+        onboardingCompleted: true,
+        workspaceMode: 'personal',
+        createdAt: '2026-03-19T00:00:00.000Z',
+      },
+    });
+    const updateSpy = spyOn(AuthService, 'updateProfile').and.resolveTo({
+      user: {
+        id: 'user-tz',
+        email: 'tz@example.com',
+        name: 'TZ',
+        timezone: detected,
+        mcpEnabled: false,
+        onboardingCompleted: true,
+        workspaceMode: 'personal',
+        createdAt: '2026-03-19T00:00:00.000Z',
+      },
+    });
+
+    const service = TestBed.inject(AuthStateService);
+    await service.initialize();
+    await Promise.resolve();
+
+    expect(updateSpy).toHaveBeenCalledOnceWith({ timezone: detected });
+    expect(service.user()?.timezone).toBe(detected);
+  });
+
+  it('defaults mcpAvailable to false when omitted from config', async () => {
+    spyOn(AuthService, 'getConfig').and.resolveTo({
+      requireEmailVerification: true,
+      devMode: false,
+    });
+    spyOn(AuthService, 'getSession').and.resolveTo({ data: { session: null, user: null } } as any);
+
+    const service = TestBed.inject(AuthStateService);
+    await service.initialize();
+
+    expect(service.mcpAvailable()).toBeFalse();
+  });
+
+  it('preserves concurrent mcpEnabled updates and retries timezone seeding after failure', async () => {
+    const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const baseUser = {
+      id: 'user-tz-retry',
+      email: 'retry@example.com',
+      name: 'Retry',
+      timezone: null,
+      mcpEnabled: false,
+      onboardingCompleted: true,
+      workspaceMode: 'personal' as const,
+      createdAt: '2026-03-19T00:00:00.000Z',
+    };
+    spyOn(AuthService, 'getSession').and.resolveTo({
+      data: {
+        session: {
+          id: 'session-tz-retry',
+          userId: 'user-tz-retry',
+          expiresAt: new Date(),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          token: 'token',
+        },
+        user: {
+          id: 'user-tz-retry',
+          email: 'retry@example.com',
+          name: 'Retry',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          emailVerified: true,
+        },
+      },
+    } as Awaited<ReturnType<typeof AuthService.getSession>>);
+    spyOn(AuthService, 'getProfile').and.resolveTo({ user: baseUser });
+
+    let resolveSeed!: (value: {
+      user: Omit<typeof baseUser, 'timezone' | 'mcpEnabled'> & {
+        timezone: string;
+        mcpEnabled: boolean;
+      };
+    }) => void;
+    const updateSpy = spyOn(AuthService, 'updateProfile').and.callFake(async (payload) => {
+      if (payload.mcpEnabled !== undefined) {
+        return { user: { ...baseUser, mcpEnabled: payload.mcpEnabled } };
+      }
+      return new Promise((resolve) => {
+        resolveSeed = resolve;
+      });
+    });
+
+    const service = TestBed.inject(AuthStateService);
+    await service.initialize();
+    await service.updateProfile({ mcpEnabled: true });
+    expect(service.user()?.mcpEnabled).toBeTrue();
+
+    resolveSeed({ user: { ...baseUser, timezone: detected, mcpEnabled: false } });
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(service.user()?.timezone).toBe(detected);
+    expect(service.user()?.mcpEnabled).toBeTrue();
+    expect(updateSpy).toHaveBeenCalledTimes(2);
+
+    // Verify a failed seed is retried on the next session refresh.
+    const failingUser = { ...baseUser, id: 'user-tz-fail' };
+    (AuthService.getProfile as jasmine.Spy).and.resolveTo({ user: failingUser });
+    updateSpy.calls.reset();
+    updateSpy.and.rejectWith(new Error('transient'));
+    await service.refreshSession();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(updateSpy).toHaveBeenCalledTimes(1);
+
+    updateSpy.and.resolveTo({ user: { ...failingUser, timezone: detected } });
+    await service.refreshSession();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(updateSpy).toHaveBeenCalledTimes(2);
+    expect(service.user()?.timezone).toBe(detected);
+  });
+
+  it('does not leave sessionState authenticated on cold load when getProfile fails', async () => {
+    spyOn(AuthService, 'getConfig').and.resolveTo({
+      requireEmailVerification: true,
+      devMode: false,
+      mcpAvailable: true,
+    });
+    spyOn(AuthService, 'getSession').and.resolveTo({
+      data: { session: { id: 'session-cold', userId: 'user-cold' }, user: { id: 'user-cold' } },
+    } as any);
+    spyOn(AuthService, 'getProfile').and.rejectWith(new Error('profile failed'));
+
+    const service = TestBed.inject(AuthStateService);
+    await service.initialize();
+
+    expect(service.isAuthenticated()).toBeFalse();
+    expect(service.currentUserId()).toBeNull();
+  });
 });

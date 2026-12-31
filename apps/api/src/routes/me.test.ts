@@ -1363,3 +1363,151 @@ test('requireFreshSession returns 401 if invoked without an authenticated user',
     await app.close();
   }
 });
+
+test('PATCH /me validates timezone as strict IANA and enforces MCP_ENABLED for mcpEnabled', async () => {
+  const ctx = await createAuthedApp();
+  const prevMcpEnabled = process.env['MCP_ENABLED'];
+
+  try {
+    const cookie = await signUpAndGetCookie(`tz-mcp-${randomUUID()}@example.com`);
+
+    // Initial defaults on GET /me
+    const initial = await ctx.app.inject({ method: 'GET', url: '/me', headers: { cookie } });
+    assert.equal(initial.statusCode, 200);
+    assert.equal(initial.json().user.timezone, null);
+    assert.equal(initial.json().user.mcpEnabled, false);
+
+    // Valid IANA values including UTC and alias Asia/Calcutta
+    for (const tz of ['UTC', 'Asia/Calcutta', 'America/New_York']) {
+      const ok = await ctx.app.inject({
+        method: 'PATCH',
+        url: '/me',
+        headers: { cookie },
+        payload: { timezone: tz },
+      });
+      assert.equal(ok.statusCode, 200, `expected ${tz} to succeed`);
+      assert.equal(ok.json().user.timezone, tz);
+    }
+
+    // Invalid zones, 'local', fixed offsets, and null are rejected with 400
+    for (const bad of ['Invalid/Zone', 'local', '+05:30', null]) {
+      const fail = await ctx.app.inject({
+        method: 'PATCH',
+        url: '/me',
+        headers: { cookie },
+        payload: { timezone: bad },
+      });
+      assert.equal(fail.statusCode, 400, `expected ${String(bad)} to return 400`);
+    }
+
+    // Instance kill switch blocks enabling user.mcpEnabled
+    process.env['MCP_ENABLED'] = 'false';
+    const blocked = await ctx.app.inject({
+      method: 'PATCH',
+      url: '/me',
+      headers: { cookie },
+      payload: { mcpEnabled: true },
+    });
+    assert.equal(blocked.statusCode, 403);
+
+    // Turning it on succeeds once instance MCP_ENABLED is true
+    process.env['MCP_ENABLED'] = 'true';
+    const enabled = await ctx.app.inject({
+      method: 'PATCH',
+      url: '/me',
+      headers: { cookie },
+      payload: { mcpEnabled: true },
+    });
+    assert.equal(enabled.statusCode, 200);
+    assert.equal(enabled.json().user.mcpEnabled, true);
+
+    // Turning it off always succeeds even if admin later sets MCP_ENABLED=false
+    process.env['MCP_ENABLED'] = 'false';
+    const disabled = await ctx.app.inject({
+      method: 'PATCH',
+      url: '/me',
+      headers: { cookie },
+      payload: { mcpEnabled: false },
+    });
+    assert.equal(disabled.statusCode, 200);
+    assert.equal(disabled.json().user.mcpEnabled, false);
+  } finally {
+    if (prevMcpEnabled === undefined) delete process.env['MCP_ENABLED'];
+    else process.env['MCP_ENABLED'] = prevMcpEnabled;
+    await ctx.cleanup();
+  }
+});
+
+test('POST /tasks/:id/trash soft-deletes a task and POST /tasks/:id/restore recovers it', async () => {
+  const ctx = await createAuthedApp();
+
+  try {
+    const ownerCookie = await signUpAndGetCookie(`trash-owner-${randomUUID()}@example.com`);
+    const otherCookie = await signUpAndGetCookie(`trash-other-${randomUUID()}@example.com`);
+
+    const unauth = await ctx.app.inject({
+      method: 'POST',
+      url: `/tasks/${randomUUID()}/trash`,
+    });
+    assert.equal(unauth.statusCode, 401);
+
+    const created = await ctx.app.inject({
+      method: 'POST',
+      url: '/tasks',
+      headers: { cookie: ownerCookie },
+      payload: { title: 'Trash me softly' },
+    });
+    assert.equal(created.statusCode, 201);
+    const taskId = created.json().id as string;
+
+    const crossUser = await ctx.app.inject({
+      method: 'POST',
+      url: `/tasks/${taskId}/trash`,
+      headers: { cookie: otherCookie },
+    });
+    assert.equal(crossUser.statusCode, 404);
+
+    const trashed = await ctx.app.inject({
+      method: 'POST',
+      url: `/tasks/${taskId}/trash`,
+      headers: { cookie: ownerCookie },
+    });
+    assert.equal(trashed.statusCode, 200);
+    assert.deepEqual(trashed.json(), { ok: true, trashed: 1 });
+
+    // Already trashed -> 404
+    const trashedAgain = await ctx.app.inject({
+      method: 'POST',
+      url: `/tasks/${taskId}/trash`,
+      headers: { cookie: ownerCookie },
+    });
+    assert.equal(trashedAgain.statusCode, 404);
+
+    // Appears in deleted=true list
+    const listDeleted = await ctx.app.inject({
+      method: 'GET',
+      url: '/tasks?deleted=true',
+      headers: { cookie: ownerCookie },
+    });
+    assert.equal(listDeleted.statusCode, 200);
+    assert.ok(listDeleted.json().data.some((t: { id: string }) => t.id === taskId));
+
+    // Restore brings it back
+    const restored = await ctx.app.inject({
+      method: 'POST',
+      url: `/tasks/${taskId}/restore`,
+      headers: { cookie: ownerCookie },
+    });
+    assert.equal(restored.statusCode, 200);
+
+    const listActive = await ctx.app.inject({
+      method: 'GET',
+      url: '/tasks',
+      headers: { cookie: ownerCookie },
+    });
+    assert.equal(listActive.statusCode, 200);
+    assert.ok(listActive.json().data.some((t: { id: string }) => t.id === taskId));
+  } finally {
+    await ctx.cleanup();
+  }
+});

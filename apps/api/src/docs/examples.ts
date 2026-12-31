@@ -226,6 +226,8 @@ export const examples = {
       onboardingCompleted: false,
       archiveAutoDelete: true,
       captureBehavior: 'quick',
+      timezone: null,
+      mcpEnabled: false,
       createdAt: '2026-03-16T12:00:00.000Z',
       updatedAt: '2026-03-16T12:00:00.000Z',
     },

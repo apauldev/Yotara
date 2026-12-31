@@ -4,10 +4,15 @@ import type { CaptureBehavior, StarterContent, WorkspaceMode } from '@yotara/sha
 import { db } from '../db/client.js';
 import { labels, projects, tasks, users } from '../db/schema.js';
 import { authCookieSecurity, errorResponseSchema, withJsonResponse } from '../docs/openapi.js';
-import { sendUnauthorized } from '../lib/api-errors.js';
+import { sendBadRequest, sendUnauthorized } from '../lib/api-errors.js';
 import { normalizeAvatarImage } from '../lib/avatar.js';
+import { mcpServerEnabled } from '../lib/mcp-config.js';
 import { normalizeStarterContent, type NormalizedStarterContent } from '../lib/starter-content.js';
-import requireAuthenticatedUser, { requireFreshSession } from '../plugins/auth-required.js';
+import { resolveIanaTimezone } from '../lib/timezone.js';
+import requireAuthenticatedUser, {
+  requireFreshSession,
+  requireSessionOnly,
+} from '../plugins/auth-required.js';
 import { createUserRateLimit } from '../plugins/user-rate-limit.js';
 import { toPublicUser } from '../lib/public-user.js';
 import { seedDefaultLabelsForOwner } from '../services/label-service.js';
@@ -25,6 +30,7 @@ export default async function meRoutes(fastify: FastifyInstance) {
   fastify.get(
     '/me',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['auth'],
         summary: 'Get the current authenticated user',
@@ -56,6 +62,7 @@ export default async function meRoutes(fastify: FastifyInstance) {
   fastify.get(
     '/me/counts',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['auth'],
         summary: 'Get counts of data that will be deleted with the account',
@@ -111,6 +118,8 @@ export default async function meRoutes(fastify: FastifyInstance) {
       onboardingCompleted?: boolean;
       archiveAutoDelete?: boolean;
       captureBehavior?: CaptureBehavior;
+      timezone?: string;
+      mcpEnabled?: boolean;
       starterContent?: StarterContent;
       image?: string | null;
     };
@@ -118,6 +127,7 @@ export default async function meRoutes(fastify: FastifyInstance) {
   }>(
     '/me',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['auth'],
         summary: 'Update the current authenticated user',
@@ -130,7 +140,15 @@ export default async function meRoutes(fastify: FastifyInstance) {
             description: 'Updated user profile',
             $ref: 'MeResponse#',
           },
+          400: errorResponseSchema(
+            'Invalid profile field (for example, unknown timezone)',
+            'timezone must be a valid IANA timezone identifier',
+          ),
           401: errorResponseSchema('Authentication required', 'Unauthorized'),
+          403: errorResponseSchema(
+            'MCP is disabled by the instance administrator',
+            'MCP access is disabled by the instance administrator.',
+          ),
         },
       }),
     },
@@ -138,6 +156,20 @@ export default async function meRoutes(fastify: FastifyInstance) {
       const userId = request.userId;
       if (!userId) {
         return sendUnauthorized(reply);
+      }
+
+      if (request.body.timezone !== undefined) {
+        const resolved = resolveIanaTimezone(request.body.timezone);
+        if (resolved === null) {
+          return sendBadRequest(reply, 'timezone must be a valid IANA timezone identifier');
+        }
+        request.body.timezone = resolved;
+      }
+
+      if (request.body.mcpEnabled === true && !mcpServerEnabled()) {
+        return reply
+          .code(403)
+          .send({ message: 'MCP access is disabled by the instance administrator.' });
       }
 
       const [currentUser] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
@@ -158,6 +190,8 @@ export default async function meRoutes(fastify: FastifyInstance) {
         ...(request.body.captureBehavior !== undefined
           ? { captureBehavior: request.body.captureBehavior }
           : {}),
+        ...(request.body.timezone !== undefined ? { timezone: request.body.timezone } : {}),
+        ...(request.body.mcpEnabled !== undefined ? { mcpEnabled: request.body.mcpEnabled } : {}),
         ...(request.body.image !== undefined
           ? { image: normalizeAvatarImage(request.body.image) }
           : {}),
@@ -213,6 +247,7 @@ export default async function meRoutes(fastify: FastifyInstance) {
   }>(
     '/me/password/set',
     {
+      config: { tokenAuth: 'session-only' },
       schema: withJsonResponse({
         tags: ['auth'],
         summary: 'Set a new password after email verification (no current password required)',
@@ -280,10 +315,12 @@ export default async function meRoutes(fastify: FastifyInstance) {
   }>(
     '/me',
     {
+      config: { tokenAuth: 'session-only' },
       // Must not use config.rateLimit: that replaces the global IP limiter on
-      // this route. Fresh-session check runs before the per-user limiter so
-      // stale-session 403s do not burn deletion quota.
-      preHandler: [requireFreshSession, deleteAccountRateLimit],
+      // this route. requireSessionOnly runs before requireFreshSession so PATs
+      // receive 403 (not 401 from unset sessionCreatedAt), and fresh-session
+      // checks run before the per-user limiter so stale 403s do not burn quota.
+      preHandler: [requireSessionOnly, requireFreshSession, deleteAccountRateLimit],
       schema: withJsonResponse({
         tags: ['auth'],
         summary: 'Permanently delete the current user account and all data',

@@ -14,6 +14,7 @@ import { PreferencesStore } from '../../../core/services/preferences-store.servi
 import { NotificationService } from '../../../core/services/notification.service';
 import { APP_VERSION } from '../../../core/constants/version';
 import { CalendarService } from '../../../core/services/calendar.service';
+import { ApiTokenService } from '../../../core/services/api-token.service';
 
 const mockProjects: Project[] = [
   {
@@ -120,6 +121,9 @@ describe('SettingsPageComponent', () => {
       signOut: jasmine.createSpy('signOut').and.resolveTo(),
       getCounts: jasmine.createSpy('getCounts').and.resolveTo({ tasks: 5, projects: 3, labels: 2 }),
       isLocalAccountsMode: signal(false),
+      configLoaded: signal(true),
+      configLoadFailed: signal(false),
+      mcpAvailable: signal(true),
       formatAccountIdentifier: (email: string | null | undefined) => email ?? '',
     };
 
@@ -150,6 +154,16 @@ describe('SettingsPageComponent', () => {
             events: signal([]),
             loadSources: jasmine.createSpy().and.resolveTo([]),
             loadEvents: jasmine.createSpy().and.resolveTo([]),
+          },
+        },
+        {
+          provide: ApiTokenService,
+          useValue: {
+            tokens: signal([]),
+            loading: signal(false),
+            loadTokens: jasmine.createSpy('loadTokens').and.resolveTo([]),
+            createToken: jasmine.createSpy('createToken'),
+            revokeToken: jasmine.createSpy('revokeToken'),
           },
         },
         { provide: AuthStateService, useValue: mockAuthState },
@@ -187,6 +201,12 @@ describe('SettingsPageComponent', () => {
       .find((section) => section.nativeElement.textContent.includes('Version'));
 
     expect(aboutSection?.nativeElement.textContent).toContain(APP_VERSION.full);
+  });
+
+  it('provides an Integrations section for MCP and API tokens', () => {
+    const section = fixture.nativeElement.querySelector('#integrations') as HTMLElement;
+    expect(section).toBeTruthy();
+    expect(section.textContent).toContain('Integrations & AI (MCP)');
   });
 
   it('provides a Calendars section that explains read-only events', () => {
@@ -652,6 +672,77 @@ describe('SettingsPageComponent', () => {
       fixture.detectChanges();
 
       expect(prefs.keyboardShortcutsEnabled()).toBeFalse();
+    });
+
+    it('shows Not set yet and keeps Use browser timezone enabled when user timezone is null', () => {
+      const authState = TestBed.inject(AuthStateService) as unknown as {
+        user: ReturnType<typeof signal<Record<string, unknown>>>;
+      };
+      authState.user.set({
+        id: 'user-1',
+        email: 'test@example.com',
+        archiveAutoDelete: true,
+        captureBehavior: 'quick',
+        timezone: null,
+      });
+      fixture.detectChanges();
+
+      const select = fixture.debugElement.query(By.css('select[aria-label="Select time zone"]'))
+        .nativeElement as HTMLSelectElement;
+      expect(select.value).toBe('');
+      expect(select.options[0]?.textContent?.trim()).toBe('Not set yet');
+
+      const browserBtn = fixture.debugElement.queryAll(By.css('.timezone-controls .photo-link'))[0]
+        ?.nativeElement as HTMLButtonElement | undefined;
+      if (comp.browserTimezone()) {
+        expect(browserBtn).toBeDefined();
+        expect(browserBtn?.disabled).toBeFalse();
+      }
+    });
+
+    it('disables Use browser timezone when persisted user timezone already matches the browser', () => {
+      const detected = comp.browserTimezone() as string | null;
+      if (!detected) {
+        return;
+      }
+      const authState = TestBed.inject(AuthStateService) as unknown as {
+        user: ReturnType<typeof signal<Record<string, unknown>>>;
+      };
+      authState.user.set({
+        id: 'user-1',
+        email: 'test@example.com',
+        archiveAutoDelete: true,
+        captureBehavior: 'quick',
+        timezone: detected,
+      });
+      fixture.detectChanges();
+
+      const select = fixture.debugElement.query(By.css('select[aria-label="Select time zone"]'))
+        .nativeElement as HTMLSelectElement;
+      expect(select.value).toBe(detected);
+
+      const browserBtn = fixture.debugElement.queryAll(By.css('.timezone-controls .photo-link'))[0]
+        ?.nativeElement as HTMLButtonElement;
+      expect(browserBtn.disabled).toBeTrue();
+    });
+
+    it('updates user timezone from the Workflow selector', async () => {
+      const authState = TestBed.inject(AuthStateService) as unknown as {
+        updateProfile: jasmine.Spy;
+      };
+      const select = fixture.debugElement.query(
+        By.css('select[aria-label="Select time zone"]'),
+      ).nativeElement;
+
+      expect(select instanceof HTMLSelectElement).toBeTrue();
+      if (!(select instanceof HTMLSelectElement)) return;
+
+      select.value = 'UTC';
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(authState.updateProfile).toHaveBeenCalledWith({ timezone: 'UTC' });
     });
   });
 

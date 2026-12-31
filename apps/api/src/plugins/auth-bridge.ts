@@ -16,6 +16,7 @@ import { bypassLoginLockout } from '../lib/dev-mode.js';
 import { localAccountsEnabled, toLocalEmail } from '../lib/local-accounts.js';
 import { shouldValidateSignupEmail, validateSignupEmail } from '../lib/email-validator.js';
 import { scanDueNotifications } from '../services/notification-service.js';
+import { revokeAllApiTokensForUser } from '../services/api-token-service.js';
 import { isValidEmail, normalizeEmail } from '@yotara/shared';
 import { normalizeAvatarImage } from '../lib/avatar.js';
 import {
@@ -381,6 +382,7 @@ export default async function authBridgePlugin(app: FastifyInstance) {
       // auth.handler() lets Better Auth emit the signed-out response (200 null
       // on /get-session, 401 on authenticated mutations) and clear the cookie.
       let activeSessionCreatedAt: Date | string | number | null = null;
+      let activeUserId: string | null = null;
       if (headers.has('cookie')) {
         const existingSession = await auth.api.getSession({
           headers,
@@ -389,6 +391,7 @@ export default async function authBridgePlugin(app: FastifyInstance) {
         if (existingSession?.session) {
           if (!revokeSessionIfPastCap(existingSession.session)) {
             activeSessionCreatedAt = existingSession.session.createdAt;
+            activeUserId = existingSession.user.id;
           }
         }
       }
@@ -409,6 +412,17 @@ export default async function authBridgePlugin(app: FastifyInstance) {
           body,
         }),
       );
+
+      if (isChangePassword && response.status === 200 && activeUserId) {
+        try {
+          revokeAllApiTokensForUser(activeUserId);
+        } catch (err) {
+          app.log.error(
+            { err, userId: activeUserId },
+            'Failed to revoke API tokens after password change',
+          );
+        }
+      }
 
       if (isSignIn && loginEmail) {
         if (response.status === 200) {
