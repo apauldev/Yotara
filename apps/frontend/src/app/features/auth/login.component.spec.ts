@@ -836,6 +836,18 @@ describe('LoginComponent', () => {
     await localComp.onSubmit();
     expect(router.navigateByUrl).toHaveBeenCalledWith('/settings#integrations');
 
+    // Query params on an internal settings returnUrl stay intact.
+    const setupRoute = TestBed.inject(ActivatedRoute);
+    Object.defineProperty(setupRoute, 'snapshot', {
+      value: {
+        queryParamMap: convertToParamMap({ returnUrl: '/settings?mcpSetup=1#integrations' }),
+      },
+      configurable: true,
+    });
+    router.navigateByUrl.calls.reset();
+    await localComp.onSubmit();
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/settings?mcpSetup=1#integrations');
+
     // Onboarding always takes precedence over returnUrl.
     router.navigateByUrl.calls.reset();
     authState.getPostAuthRedirectUrl.and.returnValue('/onboarding');
