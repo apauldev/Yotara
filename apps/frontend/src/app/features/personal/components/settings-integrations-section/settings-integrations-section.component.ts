@@ -1409,7 +1409,7 @@ export class SettingsIntegrationsSectionComponent {
   private expiryTickTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor() {
-    const initialMcpSetup = this.route?.snapshot.queryParamMap?.get('mcpSetup');
+    const initialMcpSetup = this.route?.snapshot?.queryParamMap?.get('mcpSetup');
     if (initialMcpSetup === '1' || initialMcpSetup === 'rest') {
       this.pendingMcpSetup = initialMcpSetup;
     }
@@ -1647,9 +1647,7 @@ export class SettingsIntegrationsSectionComponent {
   }
 
   protected async confirmEnableMcp(): Promise<void> {
-    if (this.sessionStale()) {
-      this.freshSessionRequired.set(true);
-      this.wizardError.set(STALE_SESSION_MESSAGE);
+    if (this.isSessionStaleNow()) {
       return;
     }
     const requestGen = this.wizardGeneration;
@@ -1735,9 +1733,7 @@ export class SettingsIntegrationsSectionComponent {
     if (this.isCreatingToken()) {
       return;
     }
-    if (this.sessionStale()) {
-      this.freshSessionRequired.set(true);
-      this.wizardError.set(STALE_SESSION_MESSAGE);
+    if (this.isSessionStaleNow()) {
       return;
     }
     const name = this.tokenName().trim();
@@ -1876,11 +1872,18 @@ export class SettingsIntegrationsSectionComponent {
     });
   }
 
-  private applyInitialFreshnessPrompt(): void {
+  private isSessionStaleNow(): boolean {
+    this.nowMs.set(Date.now());
     if (this.sessionStale()) {
       this.freshSessionRequired.set(true);
       this.wizardError.set(STALE_SESSION_MESSAGE);
+      return true;
     }
+    return false;
+  }
+
+  private applyInitialFreshnessPrompt(): void {
+    this.isSessionStaleNow();
   }
 
   private resetWizardForm(): void {

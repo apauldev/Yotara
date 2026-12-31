@@ -576,4 +576,35 @@ describe('SettingsIntegrationsSectionComponent', () => {
       }),
     );
   });
+
+  it('refreshes the clock before enabling MCP when the 24h boundary passes between ticks', async () => {
+    const startMs = Date.parse('2026-12-31T12:00:00.000Z');
+    const createdAt = new Date(startMs - (24 * 60 * 60 * 1000 - 10_000)).toISOString();
+    const dateNowSpy = spyOn(Date, 'now').and.returnValue(startMs);
+    sessionSignal.set({ createdAt });
+    await render();
+
+    const enableBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (b: unknown) => b instanceof HTMLButtonElement && b.textContent?.trim() === 'Enable MCP',
+    );
+    if (enableBtn instanceof HTMLButtonElement) {
+      enableBtn.click();
+    }
+    fixture.detectChanges();
+
+    // Advance 20s past the 24h mark without waiting for the 60s interval tick.
+    dateNowSpy.and.returnValue(startMs + 20_000);
+    const continueBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (b: unknown) =>
+        b instanceof HTMLButtonElement && b.textContent?.trim() === 'Enable MCP & continue',
+    );
+    if (continueBtn instanceof HTMLButtonElement) {
+      continueBtn.click();
+    }
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(updateProfileSpy).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('No token has been created yet');
+  });
 });
